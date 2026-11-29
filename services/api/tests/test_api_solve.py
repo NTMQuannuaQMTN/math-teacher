@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+import uuid
 from decimal import Decimal
 from typing import Any
 
 import httpx
 
 from app.container import Container
+from app.models import Solution
 from app.workers.runner import Worker
 from tests.conftest import ScriptedProvider, new_user
 from tests.test_api_documents import processed_document
@@ -115,9 +117,18 @@ async def test_incorrect_results_are_not_shared(client: httpx.AsyncClient, conta
     await client.post(f"/api/v1/questions/{q['id']}/solve", headers=auth, json={})
     await drain(container)
     solution = (await client.get(f"/api/v1/questions/{q['id']}/solution", headers=auth)).json()
-    assert solution["verification_status"] == "INCORRECT" and solution["hints_total"] == 0
+    # A refuted answer is withheld (verification.acceptance): no hints, no lesson, the reason in plain Vietnamese.
+    assert solution["verification_status"] == "UNSOLVED" and solution["hints_total"] == 0
+    assert solution["acceptance"] == "withheld" and solution["unresolved"] == "both"
     solution = (await client.post(f"/api/v1/questions/{q['id']}/solution/reveal", headers=auth)).json()
-    assert "Thiếu nghiệm" in solution["parts"][0]["verdict"]["reason_vi"]
+    assert solution["parts"] == [] and solution["solved"] is False
+    assert "bác bỏ" in solution["unsolved_reason_vi"]
+    async with container.db.sessionmaker() as session:  # the refuted attempt is kept for review, not served
+        row = await session.get(Solution, uuid.UUID(solution["id"]))
+        assert row is not None and row.result is not None
+        kept = row.result["withheld_attempt"]
+        assert "Thiếu nghiệm" in kept["verdicts"][0]["reason_vi"]
+        assert row.result["acceptance"]["attempt_status"] == "INCORRECT"
 
     other = await new_user(client)
     q_other = await confirmed_question(client, container, provider, other)

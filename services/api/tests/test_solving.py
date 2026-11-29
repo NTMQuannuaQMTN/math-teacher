@@ -647,3 +647,18 @@ def test_leak_detection_patterns() -> None:
     digit_solution = solution(part(kind="value", final="Vậy giá trị bằng $6$.", value="6"))
     assert find_leaks([Hint(level="concept", text_vi="Đây là phương trình bậc 2 với 6 số hạng.")], digit_solution) == {}
     assert find_leaks([Hint(level="key_step", text_vi="Ta tính được tổng bằng 6.")], digit_solution) == {0: ["6"]}
+
+
+async def test_retries_after_failures_stop_at_the_question_cost_cap(container: Container,
+                                                                    provider: ScriptedProvider) -> None:
+    """Seen live: failed calls, each charged at its reservation, took one problem to SGD 0.59 against a 0.30 cap."""
+    from decimal import Decimal
+
+    provider.push(FORMAL_REPLY)
+    for _ in range(8):
+        provider.push("garbage")
+    o = orchestrator(container, question_budget_sgd=Decimal("0.02"))  # below one worst-case plain call
+    outcome = await o.run_solve(SolveInput("Giải $x^2-5x+6=0$.", ["algebra"], None))
+    assert outcome.state == SolveState.FAILED
+    assert any(t.get("skipped") == "question_budget" for t in outcome.trace)
+    assert len(solver_calls(provider)) <= 4  # one try and its repair, then the cap stops it

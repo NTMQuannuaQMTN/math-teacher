@@ -18,6 +18,7 @@ import random
 from collections.abc import Callable
 from typing import Any
 
+import numpy as np
 import sympy as sp
 
 from .expr import ExpressionError, parse
@@ -423,7 +424,12 @@ def _value_by_sampling(expr: Any, expected: Any, variables: list[Any], solutions
 # --- inequality / extremum (sampling) -----------------------------------------------------------------------
 
 class _Sampler:
-    """Random points satisfying the conditions. One linear equality may be used to eliminate a variable."""
+    """Random points satisfying the conditions. The equalities are solved together for as many variables as there
+    are equalities (e.g. Vi-ét: x1 + x2 = S(m), x1*x2 = P(m) → x1, x2 as functions of m, two branches); the other
+    variables are drawn at random and every real branch gives a point. Seen live (2026-11-13): two Vi-ét equalities
+    made every check of a parameter problem "invalid", so all its parts stayed UNVERIFIED."""
+
+    MAX_BRANCHES = 8
 
     def __init__(self, variables: list[Any], conditions: list[Any], *, positive: bool, seed: int,
                  domain: str = "real") -> None:
@@ -431,23 +437,34 @@ class _Sampler:
         self.variables = variables
         self.positive = positive
         self.domain = domain
-        self.eliminated: tuple[Any, Callable[..., Any]] | None = None
-        inequalities = []
-        for cond in conditions:
-            if isinstance(cond, sp.Equality) and self.eliminated is None:
-                for var in reversed(variables):
-                    solved = sp.solve(cond, var)
-                    if len(solved) == 1:
-                        free = [v for v in variables if v != var]
-                        self.eliminated = (var, _compile(solved[0], free))
-                        break
-                if self.eliminated is None:
-                    raise ExpressionError("cannot sample under this equality constraint")
-            elif isinstance(cond, sp.Equality):
-                raise ExpressionError("only one equality constraint is supported for sampling")
-            else:
-                inequalities.append(cond)
+        equalities = [c for c in conditions if isinstance(c, sp.Equality)]
+        inequalities = [c for c in conditions if not isinstance(c, sp.Equality)]
+        # (dependent variables, free variables, one compiled function per dependent variable for each branch)
+        self.eliminated: tuple[list[Any], list[Any], list[list[Callable[..., Any]]]] | None = None
+        if equalities:
+            self.eliminated = self._solve(equalities)
+            if self.eliminated is None:
+                raise ExpressionError("cannot sample under these equality constraints")
         self.conditions = [_compile(c, variables) for c in inequalities]
+
+    def _solve(self, equalities: list[Any]) -> tuple[list[Any], list[Any], list[list[Callable[..., Any]]]] | None:
+        count = len(equalities)
+        if count >= len(self.variables):
+            return None
+        # Prefer eliminating the later variables (the unknowns usually follow the parameters).
+        for dependent in itertools.islice(itertools.combinations(list(reversed(self.variables)), count), 40):
+            try:
+                solutions = sp.solve(equalities, list(dependent), dict=True)
+            except (NotImplementedError, ValueError, TypeError):
+                continue
+            if not solutions or len(solutions) > self.MAX_BRANCHES:
+                continue
+            free = [v for v in self.variables if v not in dependent]
+            if any(set(sol) != set(dependent) or any(expr.free_symbols - set(free) for expr in sol.values())
+                   for sol in solutions):
+                continue
+            return list(dependent), free, [[_compile(sol[d], free) for d in dependent] for sol in solutions]
+        return None
 
     def _draw(self) -> float:
         r = self.rng.random()
@@ -474,25 +491,32 @@ class _Sampler:
             if accepted >= wanted:
                 return
             if self.eliminated is None:
-                values = [self._draw() for _ in self.variables]
+                candidates = [[self._draw() for _ in self.variables]]
             else:
-                var, solve_for = self.eliminated
-                free_values = [self._draw() for v in self.variables if v != var]
+                dependent, free, branches = self.eliminated
+                free_values = [self._draw() for _ in free]
+                candidates = []
+                for functions in branches:
+                    try:
+                        values_of = dict(zip(dependent, (float(fn(*free_values)) for fn in functions), strict=True))
+                    except (ValueError, ZeroDivisionError, OverflowError, TypeError):
+                        continue  # a complex or undefined branch at this point
+                    if not all(math.isfinite(v) for v in values_of.values()):
+                        continue
+                    if self.positive and any(v <= 0 for v in values_of.values()):
+                        continue
+                    it = iter(free_values)
+                    candidates.append([values_of[v] if v in values_of else next(it) for v in self.variables])
+            for values in candidates:
+                if accepted >= wanted:
+                    return
                 try:
-                    dependent = float(solve_for(*free_values))
+                    if not all(bool(c(*values)) for c in self.conditions):
+                        continue
                 except (ValueError, ZeroDivisionError, OverflowError, TypeError):
                     continue
-                if self.positive and dependent <= 0:
-                    continue
-                it = iter(free_values)
-                values = [dependent if v == var else next(it) for v in self.variables]
-            try:
-                if not all(bool(c(*values)) for c in self.conditions):
-                    continue
-            except (ValueError, ZeroDivisionError, OverflowError, TypeError):
-                continue
-            accepted += 1
-            yield values
+                accepted += 1
+                yield values
 
 
 def check_inequality(p: Payload) -> Evidence:
@@ -666,6 +690,195 @@ def check_example(p: Payload) -> Evidence:
     return _evidence("confirmed", "exact", "Ví dụ cụ thể thỏa mãn mọi điều kiện.")
 
 
+# --- parameter: 'tìm m để …' / '… khi và chỉ khi m = …' -----------------------------------------------------
+
+PARAMETER_LIMIT = 1000
+
+
+def _parameter_grid() -> list[float]:
+    return sorted({round(-10 + i * 0.002, 6) for i in range(10001)} | {
+        sign * 10 ** (1 + k / 400) for k in range(801) for sign in (-1, 1)})
+
+
+def check_parameter(p: Payload) -> Evidence:
+    """The roots of an equation with a parameter satisfy a property exactly for the claimed parameter values.
+
+    Both directions: every claimed value is checked exactly (roots found by SymPy, relations by exact zero tests),
+    and the parameter is scanned on [-1000, 1000] (every integer, or a fine real grid with bisection on the first
+    equality) for any other value where the property holds. The scan can find a counterexample but proves nothing,
+    so a confirmation is `bounded`."""
+    m_name, x_name, root_names = p["variables"][0], p["unknown"], list(p["roots"])
+    m, x = sp.Symbol(m_name), sp.Symbol(x_name)
+    root_syms = [sp.Symbol(n) for n in root_names]
+    k, distinct, integer = len(root_syms), bool(p.get("distinct")), p.get("domain") == "integer"
+    try:
+        poly = sp.Poly(sp.expand(_as_zero(parse(p["equation"], {m_name, x_name}))), x)
+    except sp.polys.polyerrors.PolynomialError:
+        return _evidence("inconclusive", "none", "Phương trình không phải đa thức theo ẩn, chưa kiểm tra được.")
+    if poly.degree() < 1:
+        return _evidence("inconclusive", "none", "Phương trình không chứa ẩn.")
+    relations = _parse_all(p.get("property", []), {m_name, *root_names})
+    equalities = [_as_zero(r) for r in relations if not isinstance(r, sp.core.relational.Relational)
+                  or isinstance(r, sp.Equality)]
+    others = [r for r in relations if isinstance(r, sp.core.relational.Relational) and not isinstance(r, sp.Equality)]
+    conditions = _parse_all(p.get("conditions", []), {m_name})
+    claimed = [parse(v, set()) for v in p.get("claimed", [])]
+
+    def exact_holds(m0: Any) -> bool | None:
+        """Property at an exact parameter value. None = undecided."""
+        if integer and not sp.nsimplify(m0).is_integer:
+            return False
+        if any(_holds(c, {m: m0}) is False for c in conditions):
+            return False
+        at = sp.expand(poly.as_expr().subs(m, m0))
+        if at == 0:
+            return None  # every x is a root
+        poly0 = sp.Poly(at, x)
+        if poly0.degree() < 1:
+            return False if k else None
+        found = sp.roots(poly0)
+        if sum(found.values()) == poly0.degree():
+            values = [r for r, mult in found.items() for _ in range(mult)]
+        else:
+            values = list(sp.Poly(poly0, x).nroots(n=40))
+        real = [r for r in values if abs(sp.im(sp.N(r, 40))) < 1e-30]
+        undecided = False
+        for perm in itertools.permutations(range(len(real)), k):
+            chosen = [real[i] for i in perm]
+            if distinct and any(_is_zero(a - b) is not False for a, b in itertools.combinations(chosen, 2)):
+                continue
+            point = {m: m0, **dict(zip(root_syms, chosen, strict=True))}
+            verdicts = [_is_zero(e.subs(point)) for e in equalities] + [_holds(r, point) for r in others]
+            if all(v is True for v in verdicts):
+                return True
+            undecided |= not any(v is False for v in verdicts)
+        return None if undecided else False
+
+    for value, text in zip(claimed, p.get("claimed", []), strict=True):
+        verdict = exact_holds(value)
+        if verdict is False:
+            return _evidence("refuted", "exact", f"Với {m_name} = {text}, điều kiện của đề không thỏa mãn.",
+                             value=text)
+        if verdict is None:
+            return _evidence("inconclusive", "none", f"Không kiểm tra chính xác được giá trị {m_name} = {text}.")
+
+    coeff_fns = [_compile(c, [m]) for c in poly.all_coeffs()]
+    eq_fns = [_compile(e, [m, *root_syms]) for e in equalities]
+    other_fns = [_compile(r, [m, *root_syms]) for r in others]
+    cond_fns = [_compile(c, [m]) for c in conditions]
+    claimed_floats = [float(sp.N(c, 30)) for c in claimed]
+
+    def real_roots(mv: float) -> list[float] | None:
+        try:
+            coeffs = [complex(f(mv)) for f in coeff_fns]
+        except (ValueError, ZeroDivisionError, OverflowError, TypeError):
+            return None
+        if any(abs(c.imag) > 1e-12 for c in coeffs):
+            return None
+        reals = [c.real for c in coeffs]
+        scale = max(abs(c) for c in reals)
+        if scale == 0 or not math.isfinite(scale):
+            return None
+        while abs(reals[0]) <= 1e-12 * scale:
+            reals.pop(0)
+        if len(reals) < 2:
+            return []
+        return sorted(float(r.real) for r in np.roots(reals) if abs(r.imag) <= 1e-6 * max(1.0, abs(r)))
+
+    def choices(roots: list[float]) -> list[tuple[int, ...]]:
+        perms = list(itertools.permutations(range(len(roots)), k))
+        if distinct:
+            perms = [q for q in perms if all(abs(roots[a] - roots[b]) > 1e-6 * max(1.0, abs(roots[a]))
+                                             for a, b in itertools.combinations(q, 2))]
+        return perms
+
+    def numeric_holds(mv: float) -> bool:
+        try:
+            if not all(bool(c(mv)) for c in cond_fns):
+                return False
+        except (ValueError, ZeroDivisionError, OverflowError, TypeError):
+            return False
+        roots = real_roots(mv)
+        for q in choices(roots or []):
+            args = [mv, *(roots[i] for i in q)]  # type: ignore[index]
+            try:
+                if all(abs(complex(f(*args))) <= 1e-6 * max(1.0, abs(mv)) for f in eq_fns) and \
+                        all(bool(f(*args)) for f in other_fns):
+                    return True
+            except (ValueError, ZeroDivisionError, OverflowError, TypeError):
+                continue
+        return False
+
+    def first_residual(mv: float, size: int, q: tuple[int, ...]) -> float | None:
+        roots = real_roots(mv)
+        if roots is None or len(roots) != size:
+            return None
+        try:
+            value = complex(eq_fns[0](mv, *(roots[i] for i in q)))
+        except (ValueError, ZeroDivisionError, OverflowError, TypeError):
+            return None
+        return value.real if abs(value.imag) <= 1e-12 and math.isfinite(value.real) else None
+
+    def new_value(mv: float) -> Evidence | None:
+        if any(abs(mv - c) <= 1e-5 * max(1.0, abs(c)) for c in claimed_floats) or not numeric_holds(mv):
+            return None
+        guess = sp.nsimplify(mv, tolerance=1e-8, rational=False) if not integer else sp.Integer(round(mv))
+        if exact_holds(guess) is True:
+            return _evidence("refuted", "exact", f"Còn giá trị {m_name} = {guess} cũng thỏa mãn.", value=str(guess))
+        if integer:
+            return None
+        return _evidence("refuted", "bounded", f"Còn giá trị {m_name} ≈ {mv:.6g} cũng thỏa mãn.", value=mv)
+
+    if integer:
+        for whole in range(-PARAMETER_LIMIT, PARAMETER_LIMIT + 1):
+            found = new_value(float(whole))
+            if found:
+                return found
+        scope = f"mọi số nguyên {m_name} trong [-{PARAMETER_LIMIT}; {PARAMETER_LIMIT}]"
+    else:
+        grid = _parameter_grid()
+        if not equalities:  # inequalities only: the property holds on whole intervals, a grid point finds them
+            for mv in grid:
+                found = new_value(mv)
+                if found:
+                    return found
+        else:
+            previous: dict[tuple[int, tuple[int, ...]], tuple[float, float]] = {}
+            for mv in grid:
+                roots = real_roots(mv)
+                current: dict[tuple[int, tuple[int, ...]], tuple[float, float]] = {}
+                for q in choices(roots or []):
+                    key = (len(roots or []), q)
+                    y = first_residual(mv, key[0], q)
+                    if y is None:
+                        continue
+                    current[key] = (mv, y)
+                    candidates = [mv] if abs(y) < 1e-9 else []
+                    if key in previous and previous[key][1] * y < 0:
+                        lo, flo, hi = previous[key][0], previous[key][1], mv
+                        for _ in range(80):
+                            mid = (lo + hi) / 2
+                            fm = first_residual(mid, key[0], q)
+                            if fm is None:
+                                break
+                            if flo * fm <= 0:
+                                hi = mid
+                            else:
+                                lo, flo = mid, fm
+                        candidates.append((lo + hi) / 2)
+                    for candidate in candidates:
+                        found = new_value(candidate)
+                        if found:
+                            return found
+                previous = current
+        scope = f"{m_name} trên đoạn [-{PARAMETER_LIMIT}; {PARAMETER_LIMIT}]"
+    if not claimed:
+        return _evidence("confirmed", "bounded",
+                         f"Quét {scope} không thấy giá trị nào thỏa mãn (chưa phải chứng minh).")
+    return _evidence("confirmed", "bounded", f"Các giá trị {m_name} nêu ra ({', '.join(p['claimed'])}) thỏa mãn (kiểm "
+                     f"tra chính xác); quét {scope} không thấy giá trị nào khác (chưa phải chứng minh).")
+
+
 REGISTRY: dict[str, Callable[[Payload], Evidence]] = {
     "solutions": check_solutions,
     "identity": check_identity,
@@ -675,6 +888,7 @@ REGISTRY: dict[str, Callable[[Payload], Evidence]] = {
     "divisibility": check_divisibility,
     "count": check_count,
     "example": check_example,
+    "parameter": check_parameter,
 }
 
 

@@ -177,3 +177,52 @@ def test_the_conclusion_and_the_derivation_of_the_answer_are_never_swept_away() 
     kept = apply_decisions(sol, decide(proposed), [])[0].parts[0].steps
     assert "Chờ đã, kiểm tra lại phép tính." not in kept
     assert "Vậy $M^2 = 2026$, suy ra $M = \\sqrt{2026}$." in kept
+
+
+def test_a_result_quoted_inside_a_later_formula_counts_as_used() -> None:
+    """Seen live: "M = √2026" was derived in a re-check run and only "Kết quả là √2026" was kept."""
+    steps = ["Ta có tử số $= 2026S^2$.", "Chờ đã, kiểm tra lại.", "Vậy $M^2 = 2026$, suy ra $M = \\sqrt{2026}$.",
+             "Thử $a = 1$, $b = 1012$.", "Kết quả là $\\sqrt{2026}$."]
+    sol = solution({**part(final="Vậy giá trị là $45$."), "steps": steps})
+    proposed = [{"step": i, "action": "delete"} for i in (2, 3, 4)]
+    kept = apply_decisions(sol, decide(proposed), [])[0].parts[0].steps
+    assert "Vậy $M^2 = 2026$, suy ra $M = \\sqrt{2026}$." in kept and "Chờ đã, kiểm tra lại." not in kept
+
+
+async def _solve_with_recheck(container: Container, provider: ScriptedProvider, recheck: object) -> Any:
+    from tests.conftest import CRITIQUE_OK
+
+    provider.edit_reply = lambda request: decisions_reply(DECISIONS)
+    provider.critique_reply = None  # the examiner's replies come from the queue: first read, then the re-check
+    provider.push(FORMAL_REPLY)
+    provider.push(reply(messy().model_dump()))
+    provider.push(CRITIQUE_OK)
+    provider.push(recheck)  # type: ignore[arg-type]
+    # No revision rounds: the messy text's self-talk would otherwise ask for one and take the queued replies.
+    return await orchestrator(container, max_revisions=0).run_solve(
+        SolveInput("Giải $x^2-5x+6=0$.", ["algebra"], None))
+
+
+async def test_post_cleaning_check_keeps_a_clean_edit(container: Container, provider: ScriptedProvider) -> None:
+    from tests.conftest import CRITIQUE_OK
+
+    outcome = await _solve_with_recheck(container, provider, CRITIQUE_OK)
+    assert outcome.best.solution.parts[0].steps == CLEAN
+    assert next(t for t in outcome.trace if t["state"] == "edit")["recheck"] == "kept"
+    assert len([r for r in provider.requests if r.schema_name == "critique"]) == 2
+
+
+async def test_an_edit_the_examiner_now_faults_is_reverted(container: Container, provider: ScriptedProvider) -> None:
+    worse = json.dumps({"verdict": "has_issues", "confidence": 0.8, "issues": [
+        {"part": "", "step": 2, "severity": "gap", "explanation_vi": "Thiếu lý do phân tích nhân tử."}]})
+    outcome = await _solve_with_recheck(container, provider, worse)
+    assert outcome.best.solution.parts[0].steps == STEPS  # the original text, as verified
+    entry = next(t for t in outcome.trace if t["state"] == "edit")
+    assert entry["recheck"] == "reverted" and entry["edited"] is False
+
+
+async def test_deletions_are_reverted_when_the_recheck_cannot_run(container: Container,
+                                                                   provider: ScriptedProvider) -> None:
+    outcome = await _solve_with_recheck(container, provider, ProviderError("bad_request", "nope"))
+    assert outcome.best.solution.parts[0].steps == STEPS
+    assert next(t for t in outcome.trace if t["state"] == "edit")["recheck"] == "reverted_unavailable"

@@ -243,3 +243,67 @@ def test_gcd_and_lcm_wait_for_numbers() -> None:
     wrong = checks.REGISTRY["count"]({"ranges": {"a": [1, 6], "b": [1, 6]}, "conditions": ["gcd(a, b) == 1"],
                                       "count": 36})
     assert wrong["outcome"] == "refuted"
+
+
+def test_vieta_equalities_are_sampled_through_the_roots() -> None:
+    """Seen live (2026-11-13): two Vi-ét equalities made the inequality check fail ("only one equality"), so every
+    part of a parameter problem stayed UNVERIFIED."""
+    from app.tools.checks import check_inequality
+
+    vieta = ["x1 + x2 = 2*(m+1)", "x1*x2 = 2*m"]
+    true = check_inequality({"variables": ["m", "x1", "x2"], "statement": "x1^4 + x2^4 > 9/2", "conditions": vieta})
+    assert true["outcome"] == "confirmed"
+    false = check_inequality({"variables": ["m", "x1", "x2"], "statement": "x1^4 + x2^4 > 7", "conditions": vieta})
+    assert false["outcome"] == "refuted"  # the minimum is about 6.06, near m = -3/4
+    point = false["data"]["counterexample"]
+    assert abs(point["x1"] + point["x2"] - 2 * (point["m"] + 1)) < 1e-9
+    assert abs(point["x1"] * point["x2"] - 2 * point["m"]) < 1e-9
+
+
+def test_a_nonlinear_equality_is_sampled_on_both_branches() -> None:
+    from app.tools.checks import check_inequality
+
+    circle = check_inequality({"variables": ["x", "y"], "statement": "x + y <= 3/2", "conditions": ["x^2 + y^2 = 1"]})
+    assert circle["outcome"] == "confirmed"  # max of x + y on the circle is √2 ≈ 1.414
+    tight = check_inequality({"variables": ["x", "y"], "statement": "x + y <= 1", "conditions": ["x^2 + y^2 = 1"]})
+    assert tight["outcome"] == "refuted"
+
+
+_PTNK = {"variables": ["m"], "equation": "x^2-2*(m+1)*x+2*m=0", "unknown": "x", "roots": ["x1", "x2"],
+         "property": ["(x1+sqrt(x1^2+1))*(x2+sqrt(x2^2+1))=1"]}
+_SUM_SQUARES = {"variables": ["m"], "equation": "x^2-2*(m-1)*x+m-3=0", "unknown": "x", "roots": ["x1", "x2"],
+                "property": ["x1^2+x2^2=10"]}  # 4(m-1)^2-2(m-3)=10 → m ∈ {0; 5/2}
+
+
+@pytest.mark.parametrize(("payload", "outcome", "strength"), [
+    ({**_PTNK, "claimed": ["-1"]}, "confirmed", "bounded"),  # both directions of "khi và chỉ khi m = -1"
+    ({**_PTNK, "claimed": ["-1", "2"]}, "refuted", "exact"),  # m = 2 does not work
+    ({**_PTNK, "claimed": []}, "refuted", "exact"),  # m = -1 is found
+    ({**_SUM_SQUARES, "claimed": ["0", "5/2"]}, "confirmed", "bounded"),
+    ({**_SUM_SQUARES, "claimed": ["0"]}, "refuted", "exact"),  # lost value 5/2
+    ({**_SUM_SQUARES, "claimed": ["0"], "domain": "integer"}, "confirmed", "bounded"),
+    # x1^2+x2^2=7 gives m = ±3; only m = -3 has both roots negative
+    ({"variables": ["m"], "equation": "x^2-m*x+1=0", "unknown": "x", "roots": ["x1", "x2"],
+      "property": ["x1^2+x2^2=7", "x1<0", "x2<0"], "claimed": ["-3", "3"]}, "refuted", "exact"),
+    # Vi-ét gives m = 3/2, but then the equation has no real root: no m works
+    ({"variables": ["m"], "equation": "x^2-2*x+m=0", "unknown": "x", "roots": ["x1", "x2"],
+      "property": ["x1^2+x2^2=1"], "claimed": ["3/2"]}, "refuted", "exact"),
+    ({"variables": ["m"], "equation": "x^2-2*x+m=0", "unknown": "x", "roots": ["x1", "x2"],
+      "property": ["x1^2+x2^2=1"], "claimed": []}, "confirmed", "bounded"),
+    # leading coefficient with m: at m = 1 the equation is linear (one root), so m = 1 is not an answer
+    ({"variables": ["m"], "equation": "(m-1)*x^2-2*m*x+m+1=0", "unknown": "x", "roots": ["x1", "x2"],
+      "distinct": True, "property": ["x1+x2=4"], "claimed": ["2"]}, "confirmed", "bounded"),
+    ({"variables": ["m"], "equation": "x^2-2*x+m=0", "unknown": "x", "roots": ["x1", "x2"], "distinct": True,
+      "property": ["x1<0"], "claimed": ["1/2"]}, "refuted", "exact"),  # a negative root needs m < 0
+])
+async def test_parameter_check_tests_both_directions(payload: dict[str, object], outcome: str, strength: str) -> None:
+    result = await run_check("parameter", payload)
+    assert result["ok"], result
+    assert (result["result"]["outcome"], result["result"]["strength"]) == (outcome, strength), result["result"]
+
+
+async def test_a_finite_answer_to_an_interval_question_is_refuted() -> None:
+    payload = {"variables": ["m"], "equation": "x^2-2*x+m=0", "unknown": "x", "roots": ["x1", "x2"],
+               "distinct": True, "property": ["x1*x2<0"], "claimed": ["-1"]}  # true for every m < 0
+    result = (await run_check("parameter", payload))["result"]
+    assert result["outcome"] == "refuted" and "m" in result["detail"]

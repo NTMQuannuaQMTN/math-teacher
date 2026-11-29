@@ -33,6 +33,15 @@ For each part (subquestion a), b), … or the whole problem if it has no parts) 
 - prove that something exists / construct → kind "example": the conditions a witness must satisfy.
 - plane geometry (prove, compute, or find a maximum/minimum: the figure is still built) → kind "geometry" with a
   "spec" (see GEOMETRY below).
+- a parameter question about the roots of ONE equation whose answer is a FINITE set of parameter values ("Tìm m để
+  phương trình có hai nghiệm x1, x2 thỏa mãn …", "Chứng minh … khi và chỉ khi m = …") → kind "parameter":
+  variables [the parameter], equation (as stated), unknown, roots (the names the problem uses, e.g. ["x1","x2"]),
+  distinct (true for "phân biệt"), property = the relations on the roots exactly as stated (NOT rewritten with Vi-ét),
+  conditions on the parameter if stated, domain "integer" if m must be an integer. For a proof "… khi và chỉ khi
+  m = a", task "prove" and values ["a"]; for "Tìm m", task "solve" and values []. Example: "x^2-2(m+1)x+2m=0 có hai nghiệm x1, x2 với
+  x1^2+x2^2=8" → {"kind":"parameter","variables":["m"],"equation":"x^2-2*(m+1)*x+2*m=0","unknown":"x",
+  "roots":["x1","x2"],"distinct":false,"property":["x1^2+x2^2=8"],"conditions":[],"domain":"real","values":[]}.
+  An answer that is an interval (m > 1) → template null.
 - anything else, including parameter (m) questions you cannot express → template null.
 
 GEOMETRY spec = {"objects": [...], "givens": [...], "goals": [...], "targets": [...]}.
@@ -159,7 +168,8 @@ Allowed techniques (put the ids you use in "techniques"):
 
 Machine answers (used by automatic verification; must match your final answer exactly):
 - solution sets → machine_answer.solutions as a list of {{variable: value}} using EXACTLY these variable names
-  when given: {variables}. Use [] when there is no solution.
+  when given: {variables}. Use [] when there is no solution. "Tìm m" → every value of m, e.g. [{{"m": "0"}},
+  {{"m": "5/2"}}].
 - a number / expression / count / optimum → machine_answer.value in plain ASCII maths (2*sqrt(3)/3, not LaTeX).
 - the point where an optimum is attained (or a construction's witness) → machine_answer.point.
 - proofs → all three null (unless an inequality's equality case: put it in point).

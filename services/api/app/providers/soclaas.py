@@ -25,6 +25,15 @@ from .base import ChatRequest, ChatResult, ImagePart, ProviderError, TextPart, U
 IDLE_SECONDS = 180.0  # a stream with no chunk for this long is dead (the server sends reasoning tokens as it thinks)
 
 
+def _stream_error_detail(error: Any) -> str:
+    """A short, printable description of an SSE error object (message, type, code), at most 200 characters."""
+    if isinstance(error, dict):
+        text = "; ".join(f"{k}={error[k]}" for k in ("message", "type", "code", "param") if error.get(k) is not None)
+    else:
+        text = str(error)
+    return " ".join((text or "no detail").split())[:200]
+
+
 class SoclaasProvider:
     name = "soclaas"
 
@@ -156,7 +165,9 @@ class SoclaasProvider:
             if not isinstance(chunk, dict):
                 continue
             if "error" in chunk:
-                raise ProviderError("server_error", "SoCLaaS stream error")
+                # The provider's own error text is kept in the message (diagnosis only: kind and retries unchanged).
+                raise ProviderError("server_error", f"SoCLaaS stream error: {_stream_error_detail(chunk['error'])} "
+                                    f"(after {'some' if seen else 'no'} content)")
             seen = True
             model = chunk.get("model") or model
             usage = chunk.get("usage") or usage

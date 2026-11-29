@@ -56,6 +56,9 @@ async def start_session(c: Container, session: AsyncSession, user_id: uuid.UUID,
     solution, _ = await solve_service.get_solution(session, user_id, question_id)
     if solution.status != "done" or not (solution.result or {}).get("solution", {}).get("solved"):
         raise Conflict("Hãy giải bài trước khi bắt đầu luyện tập với gợi ý.", code="solution_not_ready")
+    if not solve_service.presented(solution).trusted:  # an older row whose attempt the policy withholds
+        raise Conflict("Lời giải của bài này chưa được xác nhận nên chưa thể dùng để luyện tập.",
+                       code="solution_not_accepted")
     existing = await session.scalar(select(TutoringSession).where(
         TutoringSession.user_id == user_id, TutoringSession.question_id == question_id,
         TutoringSession.solution_id == solution.id))
@@ -112,7 +115,11 @@ async def submit_work(c: Container, session: AsyncSession, user_id: uuid.UUID, s
     question = await session.get(Question, tutoring.question_id)
     if solution_row is None or question is None:
         raise NotFound("Không tìm thấy lời giải của câu hỏi.")
-    model_solution = ModelSolution.model_validate((solution_row.result or {})["solution"])
+    view = solve_service.presented(solution_row)
+    if not view.trusted:  # the tutor's reference must be an accepted solution, never a withheld attempt
+        raise Conflict("Lời giải của bài này chưa được xác nhận nên chưa thể dùng để luyện tập.",
+                       code="solution_not_accepted")
+    model_solution = ModelSolution.model_validate(view.result["solution"])
     hints = [Hint.model_validate(h) for h in solve_service.solution_hints(solution_row)]
     access = await session.scalar(select(SolutionAccess).where(SolutionAccess.user_id == user_id,
                                                                SolutionAccess.solution_id == solution_row.id))

@@ -1,0 +1,338 @@
+{
+ "frozen_at": "2026-11-28T04:59:18+00:00",
+ "benchmark": "benchmarks/authentic/exams-2023-2026.jsonl",
+ "note": "Inputs are sent to the solver exactly as `input` (the benchmark problem_text) with the benchmark topic. References are for evaluation only and are never sent.",
+ "run_order": [
+  "hcm-2025-thuong/2b",
+  "quangnam-2025-chuyen/6",
+  "hanoi-2025-chuyen/IV.1",
+  "quangninh-2025-thuong/II.7",
+  "ptnk-2024-chuyen/1.1",
+  "dongnai-2024-chuyen/4.1",
+  "hcm-2025-chuyen/3a",
+  "ptnk-2023-chuyen/3a",
+  "hanoi-2025-chuyen/III.1b",
+  "haiphong-2025-chuyen-dubi/5a",
+  "khtn-2025-vong2/III.1",
+  "haiphong-2025-chuyen/5b"
+ ],
+ "items": [
+  {
+   "id": "hcm-2025-thuong/2b",
+   "topic": "algebra",
+   "benchmark_topic": "algebra",
+   "difficulty": "easy",
+   "split": "dev",
+   "kind": "compute",
+   "has_diagram": false,
+   "input": "Cho phương trình $2x^2-7x+4=0$ có hai nghiệm phân biệt $x_1,x_2$. Không giải phương trình, hãy tính giá trị của biểu thức $A=x_1(3x_2+x_1)+x_2^2$.",
+   "input_sha256": "065d44ee1f478ed6",
+   "difficulty_rationale": "General (đại trà) HCM paper; one-step Vi-ét computation (0.75 pt); solved and VERIFIED in all earlier runs.",
+   "reference_answer": "$A=\\frac{57}{4}$",
+   "answer_status": "official",
+   "expected": {
+    "value": "57/4"
+   },
+   "reference_source": "Sở GD&ĐT TP.HCM official marking guide (PDF p.3), read 2026-11-27; SymPy check 57/4.",
+   "source_url": "https://thcs.toanmath.com/thcs-pdf/de-tuyen-sinh-lop-10-mon-toan-nam-2025-2026-so-gddt-tp-ho-chi-minh.pdf",
+   "page": 1,
+   "transcription_status": "transcribed_needs_review"
+  },
+  {
+   "id": "ptnk-2024-chuyen/1.1",
+   "topic": "algebra",
+   "benchmark_topic": "algebra",
+   "difficulty": "medium",
+   "split": "dev",
+   "kind": "solve",
+   "has_diagram": false,
+   "input": "Giải hệ phương trình $\\begin{cases}x^3+z^3=y\\\\ y^3+x^3=z\\\\ z^3+y^3=x\\end{cases}$.",
+   "input_sha256": "241358a36c605f3a",
+   "difficulty_rationale": "PTNK chuyên Q1: cyclic cubic system; needs a symmetry/monotonicity argument, no heavy machinery. Broadens algebra coverage to equation systems.",
+   "reference_answer": "$x=y=z\\in\\{0;\\tfrac{1}{\\sqrt2};-\\tfrac{1}{\\sqrt2}\\}$",
+   "answer_status": "official",
+   "expected": {
+    "variables": [
+     "x",
+     "y",
+     "z"
+    ],
+    "solutions": [
+     [
+      "0",
+      "0",
+      "0"
+     ],
+     [
+      "1/sqrt(2)",
+      "1/sqrt(2)",
+      "1/sqrt(2)"
+     ],
+     [
+      "-1/sqrt(2)",
+      "-1/sqrt(2)",
+      "-1/sqrt(2)"
+     ]
+    ]
+   },
+   "reference_source": "PTNK official answer key (benchmark reference_answer, answer_status official); SymPy finds exactly the 3 real solutions.",
+   "source_url": "https://drive.google.com/file/d/1Pm9VW2WJbfwe2GK5-vEKviXSjQcgA7r_/view",
+   "page": 1,
+   "transcription_status": "transcribed_needs_review"
+  },
+  {
+   "id": "hanoi-2025-chuyen/III.1b",
+   "topic": "algebra",
+   "benchmark_topic": "algebra",
+   "difficulty": "hard",
+   "split": "dev",
+   "kind": "compute",
+   "has_diagram": false,
+   "input": "Với các số thực $a,b,c$ thỏa mãn $a^2b+b^2c+c^2a+16=ab^2+bc^2+ca^2$. Tìm giá trị nhỏ nhất của biểu thức $P=a^2+b^2+c^2$.",
+   "input_sha256": "55c2b36d60392863",
+   "difficulty_rationale": "Hà Nội chuyên extremum under a cyclic constraint; documented failures 2026-11-18/27/28.",
+   "reference_answer": "8",
+   "answer_status": "teacher",
+   "expected": {
+    "value": "8"
+   },
+   "reference_source": "CLB Toán Cơ Sở teacher solution (PDF p.3), read 2026-11-27; numeric minimum 8.",
+   "source_url": "https://thcs.toanmath.com/thcs-pdf/de-tuyen-sinh-lop-10-mon-toan-chuyen-nam-2025-2026-so-gddt-ha-noi.pdf",
+   "page": 1,
+   "transcription_status": "transcribed_needs_review"
+  },
+  {
+   "id": "quangnam-2025-chuyen/6",
+   "topic": "number_theory",
+   "benchmark_topic": "number_theory",
+   "difficulty": "easy",
+   "split": "dev",
+   "kind": "solve",
+   "has_diagram": false,
+   "input": "Tìm tất cả các cặp số nguyên $(x;y)$ thỏa mãn $x^2=y^2+140$.",
+   "input_sha256": "5ae29ff50c2f8fa4",
+   "difficulty_rationale": "Single factorisation (x−y)(x+y)=140 with a parity argument.",
+   "reference_answer": "$(36;34),(-36;34),(36;-34),(-36;-34),(12;2),(-12;2),(12;-2),(-12;-2)$",
+   "answer_status": "official",
+   "expected": {
+    "variables": [
+     "x",
+     "y"
+    ],
+    "solutions": [
+     [
+      "36",
+      "34"
+     ],
+     [
+      "36",
+      "-34"
+     ],
+     [
+      "-36",
+      "34"
+     ],
+     [
+      "-36",
+      "-34"
+     ],
+     [
+      "12",
+      "2"
+     ],
+     [
+      "12",
+      "-2"
+     ],
+     [
+      "-12",
+      "2"
+     ],
+     [
+      "-12",
+      "-2"
+     ]
+    ]
+   },
+   "reference_source": "Quảng Nam official answer (reference_answer); brute force over |x|,|y|≤200 gives the same 8 pairs.",
+   "source_url": "https://thcs.toanmath.com/thcs-pdf/de-tuyen-sinh-lop-10-mon-toan-chuyen-nam-2025-2026-so-gddt-quang-nam.pdf",
+   "page": 2,
+   "transcription_status": "transcribed_needs_review"
+  },
+  {
+   "id": "dongnai-2024-chuyen/4.1",
+   "topic": "number_theory",
+   "benchmark_topic": "number_theory",
+   "difficulty": "medium",
+   "split": "dev",
+   "kind": "solve",
+   "has_diagram": false,
+   "input": "Tìm các số nguyên dương $x$ và $y$ thỏa mãn $\\operatorname{lcm}(x,y)+2\\gcd(x,y)=61$ (lcm, gcd lần lượt là bội chung nhỏ nhất, ước chung lớn nhất).",
+   "input_sha256": "86b4f2cb30287a2a",
+   "difficulty_rationale": "gcd/lcm parametrisation (x=da, y=db, coprime a,b) and a short case analysis.",
+   "reference_answer": "$(x;y)\\in\\{(1;59);(59;1)\\}$",
+   "answer_status": "official",
+   "expected": {
+    "variables": [
+     "x",
+     "y"
+    ],
+    "solutions": [
+     [
+      "1",
+      "59"
+     ],
+     [
+      "59",
+      "1"
+     ]
+    ]
+   },
+   "reference_source": "Đồng Nai official answer; brute force gives (1,59),(59,1).",
+   "source_url": "https://thcs.toanmath.com/thcs-pdf/de-tuyen-sinh-lop-10-mon-toan-chuyen-nam-2024-2025-so-gddt-dong-nai.pdf",
+   "page": 1,
+   "transcription_status": "transcribed_needs_review"
+  },
+  {
+   "id": "haiphong-2025-chuyen-dubi/5a",
+   "topic": "number_theory",
+   "benchmark_topic": "number_theory",
+   "difficulty": "hard",
+   "split": "dev",
+   "kind": "compute",
+   "has_diagram": false,
+   "input": "Tìm số dư của phép chia $T=\\prod_{1\\le x\\le 107}(1+x+\\dots+x^6)$ khi chia cho $107$.",
+   "input_sha256": "2e43a35a6b3a3be6",
+   "difficulty_rationale": "Product of geometric sums modulo the prime 107; needs Fermat/permutation of residues (x→x^7 is a bijection since gcd(7,106)=1). Backup (dự bị) paper.",
+   "reference_answer": "7",
+   "answer_status": "official",
+   "expected": {
+    "value": "7"
+   },
+   "reference_source": "Hải Phòng official answer 7; direct computation gives 7.",
+   "source_url": "https://thcs.toanmath.com/thcs-pdf/de-tuyen-sinh-lop-10-mon-toan-chuyen-nam-2025-2026-so-gddt-hai-phong.pdf",
+   "page": 6,
+   "transcription_status": "transcribed_needs_review"
+  },
+  {
+   "id": "hanoi-2025-chuyen/IV.1",
+   "topic": "geometry",
+   "benchmark_topic": "geometry",
+   "difficulty": "easy",
+   "split": "validation",
+   "kind": "prove",
+   "has_diagram": false,
+   "input": "Cho tam giác $ABC$ có ba góc nhọn ($AB<AC$), nội tiếp đường tròn $(O)$. Hai đường cao $AD,CF$ của tam giác $ABC$ cắt nhau tại điểm $H$. Gọi $M$ là trung điểm của đoạn thẳng $BC$. Tia $MH$ cắt đường tròn $(O)$ tại điểm $T$. Kẻ đường kính $AK$ của đường tròn $(O)$. Chứng minh ba điểm $T,H,K$ thẳng hàng.",
+   "input_sha256": "053ba7af4e8fac77",
+   "difficulty_rationale": "Part 1 of the chuyên geometry question: classic lemma (BHCK parallelogram). Easiest available text-only geometry with a trusted reference; VALIDATION split (no dev geometry this easy).",
+   "reference_answer": "proof",
+   "answer_status": "teacher",
+   "expected": null,
+   "reference_source": "CLB Toán Cơ Sở teacher solution (PDF p.4), read 2026-11-28: ∠ACK=∠ABK=90° ⇒ BH∥CK, CH∥BK ⇒ BHCK parallelogram ⇒ H,M,K collinear ⇒ T,H,K collinear.",
+   "source_url": "https://thcs.toanmath.com/thcs-pdf/de-tuyen-sinh-lop-10-mon-toan-chuyen-nam-2025-2026-so-gddt-ha-noi.pdf",
+   "page": 1,
+   "transcription_status": "transcribed_needs_review"
+  },
+  {
+   "id": "hcm-2025-chuyen/3a",
+   "topic": "geometry",
+   "benchmark_topic": "geometry",
+   "difficulty": "medium",
+   "split": "dev",
+   "kind": "prove",
+   "has_diagram": false,
+   "input": "Cho tam giác nhọn $ABC$ ($AB<AC$) nội tiếp đường tròn $(O)$ có $BE,CF$ là các đường cao. Gọi $M,K$ theo thứ tự là trung điểm của các đoạn thẳng $BC,EF$. Gọi $N$ là giao điểm của hai đường thẳng $AM$ và $EF$. Kẻ $ND$ vuông góc với $BC$ tại $D$. Chứng minh rằng $\\widehat{AKE}=\\widehat{AMB}$ và ba điểm $A,K,D$ thẳng hàng.",
+   "input_sha256": "af9624cd99b168d8",
+   "difficulty_rationale": "Part a of HCM chuyên Bài 3: two claims (angle equality via similar triangles; collinearity via a cyclic quadrilateral).",
+   "reference_answer": "proof",
+   "answer_status": "official",
+   "expected": null,
+   "reference_source": "HCM marking guide (toanmath PDF p.3–4 rendered), read 2026-11-28: BCEF cyclic ⇒ △ABC∼△AEF ⇒ AE/AB=EK/BM ⇒ △AEK∼△ABM ⇒ ∠AKE=∠AMB; MK⊥EF ⇒ MDKN cyclic ⇒ A,K,D collinear.",
+   "source_url": "https://thcs.toanmath.com/thcs-pdf/de-tuyen-sinh-lop-10-mon-toan-chuyen-nam-2025-2026-so-gddt-tp-ho-chi-minh.pdf",
+   "page": 1,
+   "transcription_status": "transcribed_needs_review"
+  },
+  {
+   "id": "khtn-2025-vong2/III.1",
+   "topic": "geometry",
+   "benchmark_topic": "geometry",
+   "difficulty": "hard",
+   "split": "dev",
+   "kind": "prove",
+   "has_diagram": false,
+   "input": "Cho tam giác $ABC$ cân tại $A$ có $O$ là trung điểm $BC$ và $\\widehat{BAC}<90^\\circ$. Xét đường tròn $(O)$ tiếp xúc các cạnh $CA,AB$ theo thứ tự tại $R,Q$. Trên các cạnh $CA,AB$ lần lượt lấy $E,F$ (không trùng các đỉnh tam giác) sao cho $EF$ tiếp xúc $(O)$ tại $P$ và $EF$ không song song $BC$. Gọi $H,K$ lần lượt là trực tâm các tam giác $OFB$, $OEC$. Gọi giao điểm của $FH,EK$ với $BC$ lần lượt là $M,N$. Chứng minh rằng hai tam giác $OHM$, $OKN$ đồng dạng và $\\frac{OK}{OH}=\\frac{AE}{AF}$.",
+   "input_sha256": "34d13048530a7c23",
+   "difficulty_rationale": "Part 1 of KHTN vòng 2 geometry (the hardest paper in the set): orthocentres, tangent lengths, Thales ratios.",
+   "reference_answer": "proof",
+   "answer_status": "teacher",
+   "expected": null,
+   "reference_source": "Teacher solution 'Lớp toán thầy Khánh' (scanned PDF p.4–5), read 2026-11-28: △HOM∼△KON ⇒ OH/OK=OM/ON; FM∥AO∥EN + △BFM∼△CEN ⇒ OM/ON=AF/AE.",
+   "source_url": "https://thcs.toanmath.com/thcs-pdf/de-tuyen-sinh-lop-10-mon-toan-vong-2-nam-2025-truong-chuyen-khtn-ha-noi.pdf",
+   "page": 1,
+   "transcription_status": "transcribed_needs_review"
+  },
+  {
+   "id": "quangninh-2025-thuong/II.7",
+   "topic": "combinatorics",
+   "benchmark_topic": "combinatorics",
+   "difficulty": "easy",
+   "split": "dev",
+   "kind": "compute",
+   "has_diagram": false,
+   "input": "Trên bàn có 40 thẻ chia thành 10 nhóm, mỗi nhóm có 4 thẻ. Mỗi thẻ của nhóm 1 được đánh số 1, mỗi thẻ của nhóm 2 được đánh số 2, cứ như vậy mỗi thẻ của nhóm 10 được đánh số 10. Mỗi lần, người chơi lấy ra 3 thẻ trên bàn sao cho tổng các số ghi trên 3 thẻ bằng 9 hoặc 19 rồi bỏ cả 3 thẻ này ra khỏi bàn. Cuối cùng, trên bàn còn đúng một thẻ. Hỏi thẻ còn lại trên bàn được đánh số bao nhiêu?",
+   "input_sha256": "a91bb4e521774773",
+   "difficulty_rationale": "General (đại trà) paper; invariant (sum mod 10).",
+   "reference_answer": "3",
+   "answer_status": "official",
+   "expected": {
+    "value": "3"
+   },
+   "reference_source": "Quảng Ninh official answer 3; invariant check: 220 − 13·(9 or 19) ≡ 3 (mod 10).",
+   "source_url": "https://thcs.toanmath.com/thcs-pdf/de-tuyen-sinh-lop-10-mon-toan-nam-2025-2026-so-gddt-quang-ninh.pdf",
+   "page": 2,
+   "transcription_status": "transcribed_needs_review"
+  },
+  {
+   "id": "ptnk-2023-chuyen/3a",
+   "topic": "combinatorics",
+   "benchmark_topic": "combinatorics",
+   "difficulty": "medium",
+   "split": "dev",
+   "kind": "compute",
+   "has_diagram": false,
+   "input": "Người ta tô màu mỗi ô của bảng hình vuông $4\\times4$ bằng một trong hai màu đen hoặc trắng thỏa mãn các điều kiện sau: i. Số ô đen trên các hàng đều bằng nhau. ii. Số ô đen trên các cột đôi một khác nhau. Tính số ô đen trên mỗi hàng.",
+   "input_sha256": "4dc931d87c94576f",
+   "difficulty_rationale": "PTNK chuyên 4×4 colouring; double counting rows/columns; previously answered wrong (2026-11-18).",
+   "reference_answer": "2",
+   "answer_status": "official",
+   "expected": {
+    "value": "2"
+   },
+   "reference_source": "PTNK official answer 2; exhaustive search over 2^16 colourings gives {2}.",
+   "source_url": "https://ptnk.edu.vn/wp-content/uploads/2023/06/De-thi-Toan-chuyen-2023-2024.pdf",
+   "page": 1,
+   "transcription_status": "transcribed_needs_review"
+  },
+  {
+   "id": "haiphong-2025-chuyen/5b",
+   "topic": "combinatorics",
+   "benchmark_topic": "combinatorics",
+   "difficulty": "hard",
+   "split": "dev",
+   "kind": "compute",
+   "has_diagram": false,
+   "input": "Cho tập hợp $S=\\{x\\in\\mathbb{Z}\\mid 1\\le x\\le 15\\}$. Xét $T$ là một tập con của $S$ và có tính chất: với $a,b,c$ bất kì thuộc $T$ ($a,b,c$ đôi một khác nhau) thì tích $abc$ không là số chính phương. Hỏi $T$ có nhiều nhất bao nhiêu phần tử?",
+   "input_sha256": "a296621b02cf69e1",
+   "difficulty_rationale": "Extremal subset problem (no three elements with square product), needs construction + optimality proof.",
+   "reference_answer": "10",
+   "answer_status": "official",
+   "expected": {
+    "value": "10"
+   },
+   "reference_source": "Hải Phòng official answer 10; exhaustive search over 2^15 subsets gives 10.",
+   "source_url": "https://thcs.toanmath.com/thcs-pdf/de-tuyen-sinh-lop-10-mon-toan-chuyen-nam-2025-2026-so-gddt-hai-phong.pdf",
+   "page": 1,
+   "transcription_status": "transcribed_needs_review"
+  }
+ ]
+}

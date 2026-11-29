@@ -1,0 +1,41 @@
+{
+ "_comment": "Model catalogue live during the 2026-11-28 four-topic evaluation (ids, prices, limits), for offline replay only.",
+ "models": [
+  {
+   "id": "qwen3.8:27b",
+   "vision": true,
+   "structured_output": "none",
+   "max_output_tokens": 8192,
+   "context_window": 262144,
+   "image_patch_px": 28,
+   "pricing": {
+    "currency": "USD",
+    "input_per_mtok": "0.404351",
+    "output_per_mtok": "2.365332"
+   },
+   "thinking_control": "chat_template_kwargs",
+   "thinking_max_output_tokens": 24000,
+   "thinking_timeout_seconds": 840
+  },
+  {
+   "id": "qwen3.6:35b",
+   "vision": false,
+   "structured_output": "none",
+   "max_output_tokens": 8192,
+   "context_window": 262144,
+   "pricing": {
+    "currency": "USD",
+    "input_per_mtok": "0.41181",
+    "output_per_mtok": "1.456571"
+   },
+   "thinking_control": "chat_template_kwargs",
+   "thinking_max_output_tokens": 24000,
+   "thinking_timeout_seconds": 840
+  }
+ ],
+ "routing": {
+  "ocr": "qwen3.8:27b",
+  "fast": "qwen3.6:35b",
+  "reasoning": "qwen3.8:27b"
+ }
+}

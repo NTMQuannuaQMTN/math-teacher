@@ -17,12 +17,15 @@ from ..curriculum.policy import load_policy
 from ..documents.service import get_owned_question
 from ..errors import Conflict, NotFound
 from ..models import GeometryFigure, Job, Question, Solution, SolutionAccess
+from ..verification import acceptance
 from ..workers.queue import enqueue
 from .schemas import PIPELINE_VERSION
 
 SOLVE_JOB = "solve_question"
-# Only trustworthy results are shared across users through the cache.
+# Only trustworthy results are shared across users through the cache: a checked label, and accepted by the
+# acceptance policy (older rows with unresolved examiner findings are skipped, not rewritten).
 CACHEABLE = {"VERIFIED", "PARTIALLY_VERIFIED"}
+CACHE_CANDIDATES = 20
 
 
 def problem_text(question: Question) -> str:
@@ -72,11 +75,12 @@ async def request_solve(c: Container, session: AsyncSession, owner_id: uuid.UUID
 
     policy = load_policy()
     if not force:
-        shared = await session.scalar(
+        candidates = await session.scalars(
             select(Solution).where(Solution.cache_key == key, Solution.status == "done",
                                    Solution.verification_status.in_(CACHEABLE),
                                    Solution.curriculum_status != "NON_COMPLIANT")
-            .order_by(Solution.created_at.desc()).limit(1))
+            .order_by(Solution.created_at.desc()).limit(CACHE_CANDIDATES))
+        shared = next((row for row in candidates if presented(row).trusted), None)
         if shared is not None:
             copy = Solution(question_id=question.id, owner_id=owner_id, question_version=question.version,
                             cache_key=key, status="done", verification_status=shared.verification_status,
@@ -117,8 +121,14 @@ async def get_solution(session: AsyncSession, owner_id: uuid.UUID, question_id: 
 
 # --- hints first, then the solution ---------------------------------------------------------------------------
 
+def presented(solution: Solution) -> acceptance.Presented:
+    """The stored solution as students may see it (the acceptance policy's single read path)."""
+    return acceptance.presented(solution.result, solution.verification_status, solution.curriculum_status)
+
+
 def solution_hints(solution: Solution) -> list[dict[str, str]]:
-    hints: list[dict[str, str]] = (solution.result or {}).get("hints") or []
+    """Hints of an accepted solution only: a withheld attempt's hints (older rows) would teach its mistake."""
+    hints: list[dict[str, str]] = presented(solution).hints
     return hints
 
 

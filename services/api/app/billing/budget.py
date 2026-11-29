@@ -223,8 +223,12 @@ class BudgetService:
             await session.execute(_SETTLE, {"reserved": row.reserved_sgd, "actual": actual, "day": row.day})
 
     async def expire_stale(self) -> int:
-        """Settle reservations left open by crashed processes at their full reserved amount."""
-        cutoff = datetime.now(UTC) - timedelta(seconds=self.settings.reservation_ttl_seconds)
+        """Settle reservations left open by crashed processes at their full reserved amount.
+
+        The cutoff uses the database clock, like `created_at`: comparing with this process's clock expired live calls
+        after as little as 13 s when the Postgres VM clock lagged the host (seen in the local ledger, Docker Desktop
+        after sleep)."""
+        cutoff = func.now() - timedelta(seconds=self.settings.reservation_ttl_seconds)
         async with self.sessionmaker() as session:
             ids = list((await session.scalars(
                 select(LlmCall.id).where(LlmCall.status == "reserved", LlmCall.created_at < cutoff).limit(500)

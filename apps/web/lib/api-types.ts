@@ -1113,6 +1113,11 @@ export interface components {
          * @description Before the student reveals the solution, steps, answers, evidence and the main idea are withheld (empty).
          */
         SolutionOut: {
+            /**
+             * Acceptance
+             * @description accepted: may be used as a lesson (its label says how far it was checked). not_solved: the solver found no solution. withheld: an attempt with a known, unresolved mathematical problem (refuted answer, examiner error or gap): not shown; `unsolved_reason_vi` explains. None until done.
+             */
+            acceptance?: ("accepted" | "not_solved" | "withheld") | null;
             /** Approach Vi */
             approach_vi: string | null;
             /** Attempts */
@@ -1136,6 +1141,11 @@ export interface components {
             error_message: string | null;
             /** Evidence */
             evidence: components["schemas"]["EvidenceItemOut"][];
+            /**
+             * Examiner
+             * @description For an accepted solution: whether the examiner read this exact text. Finding nothing is not a proof of correctness.
+             */
+            examiner?: ("reviewed" | "earlier_version" | "unavailable" | "unknown") | null;
             /**
              * Figure Id
              * @description Interactive figure for geometry questions.
@@ -1186,6 +1196,11 @@ export interface components {
             techniques: string[];
             /** Topics */
             topics: ("algebra" | "geometry" | "number_theory" | "combinatorics")[];
+            /**
+             * Unresolved
+             * @description For a withheld attempt: only the reasoning (the answer itself was checked exactly, or it is a proof), or the answer as well.
+             */
+            unresolved?: ("proof" | "both") | null;
             /** Unsolved Reason Vi */
             unsolved_reason_vi: string | null;
             /**

@@ -20,6 +20,7 @@ from pydantic import BaseModel, ValidationError
 
 from ..billing.budget import BudgetService, BudgetState
 from ..config import Settings
+from ..diagnostics import evidence, spend_guard
 from ..errors import AppError
 from ..logging_setup import request_id_var
 from .base import ChatMessage, ChatProvider, ChatRequest, ChatResult, ImagePart, ProviderError, TextPart
@@ -181,9 +182,15 @@ class LLMGateway:
         if input_estimate + request.max_tokens > spec.context_window:
             raise AppError("Nội dung quá dài để xử lý.", code="input_too_large")
         reserved_amount = cost_sgd(spec, input_estimate, request.max_tokens, self.settings.fx_usd_to_sgd)
+        # Diagnostic session allowance (app/diagnostics/spend_guard.py; no-op unless a diagnostic run is guarded):
+        # refuses the request before anything is reserved or sent.
+        spend_guard.before_reserve(reserved_amount, purpose=ctx.purpose, model=spec.id)
         reservation = await self.budget.reserve(
             amount_sgd=reserved_amount, purpose=ctx.purpose, provider=self.provider.name, model=spec.id,
             tier=tier, user_id=ctx.user_id, job_id=ctx.job_id, request_id=request_id_var.get())
+        spend_guard.reserved(reservation.id, reserved_amount)
+        evidence.annotate(ledger_call_id=reservation.id, reserved_sgd=reserved_amount, ledger_job_id=ctx.job_id,
+                          request_max_tokens=request.max_tokens, request_thinking=request.thinking)
         try:
             result = await self.provider.chat(request)
         except ProviderError as exc:
@@ -191,13 +198,19 @@ class LLMGateway:
                 exc.charged_sgd = await self.budget.settle(reservation, actual_sgd=None, prompt_tokens=None,
                                                            completion_tokens=None, latency_ms=None,
                                                            outcome=f"provider_{exc.kind}")
+                spend_guard.settled(reservation.id, exc.charged_sgd)
             else:
                 await self.budget.release(reservation, outcome=f"provider_{exc.kind}")
+                spend_guard.released(reservation.id)
+            evidence.annotate(outcome=f"provider_{exc.kind}", http_status=exc.status, request_sent=exc.request_sent,
+                              ledger_charged_sgd=exc.charged_sgd if exc.request_sent else None,
+                              ledger_released=not exc.request_sent, provider_message=str(exc)[:300])
             raise
         except BaseException:
             # Cancellation/unknown failure: the provider may have processed the call. Charge it.
             await asyncio.shield(self.budget.settle(reservation, actual_sgd=None, prompt_tokens=None,
                                                     completion_tokens=None, latency_ms=None, outcome="aborted"))
+            evidence.annotate(outcome="aborted")
             raise
         actual = (cost_sgd(spec, result.usage.prompt_tokens, result.usage.completion_tokens,
                            self.settings.fx_usd_to_sgd) if result.usage else None)
@@ -206,6 +219,12 @@ class LLMGateway:
             prompt_tokens=result.usage.prompt_tokens if result.usage else None,
             completion_tokens=result.usage.completion_tokens if result.usage else None,
             latency_ms=result.latency_ms, outcome="ok")
+        spend_guard.settled(reservation.id, charged)
+        evidence.annotate(outcome="ok", ledger_charged_sgd=charged, latency_ms=result.latency_ms,
+                          finish_reason=result.finish_reason, usage_reported=result.usage is not None,
+                          prompt_tokens=result.usage.prompt_tokens if result.usage else None,
+                          completion_tokens=result.usage.completion_tokens if result.usage else None,
+                          returned_model=result.model)
         return result, charged
 
     async def _call_with_retries(self, spec: ModelSpec, tier: Tier, request: ChatRequest, ctx: CallContext,
@@ -218,7 +237,8 @@ class LLMGateway:
             attempts += 1
             started = time.monotonic()
             try:
-                result, charged = await self._metered_call(spec, tier, request, ctx)
+                with evidence.span("provider_call", transport_attempt=attempts, model=spec.id, tier=tier):
+                    result, charged = await self._metered_call(spec, tier, request, ctx)
                 return result, total + charged, attempts
             except ProviderError as exc:
                 total += exc.charged_sgd
@@ -231,10 +251,16 @@ class LLMGateway:
                 quick = exc.kind in QUICK_RETRY_KINDS and time.monotonic() - started < QUICK_FAILURE_SECONDS
                 if exc.retryable and attempts > retries and quick and not quick_retry_used:
                     quick_retry_used = True
+                    evidence.emit("transport_retry", after_attempt=attempts, reason="quick_retry",
+                                  error_kind=exc.kind, pause_seconds=QUICK_RETRY_PAUSE_SECONDS)
                     await asyncio.sleep(QUICK_RETRY_PAUSE_SECONDS)
                     continue
                 if not exc.retryable or attempts > retries + int(quick_retry_used):
+                    evidence.emit("transport_give_up", after_attempt=attempts, error_kind=exc.kind,
+                                  retryable=exc.retryable)
                     raise ModelCallFailed(retryable=exc.retryable, kind=exc.kind, cost_sgd=total) from exc
+                evidence.emit("transport_retry", after_attempt=attempts, reason="retry", error_kind=exc.kind,
+                              pause_seconds=min(2.0 * attempts, 8.0))
                 await asyncio.sleep(min(2.0 * attempts, 8.0))
 
     async def structured[T: BaseModel](self, *, tier: Tier, ctx: CallContext, messages: list[ChatMessage],
@@ -268,45 +294,69 @@ class LLMGateway:
         calls = 0
         prompt_tokens = completion_tokens = 0
         last_error = ""
-        for repair in range(self.max_repair_attempts + 1):
-            # A JSON repair needs no reasoning: it runs with thinking off, the normal budget and timeout.
-            think_now = bool(thinking) and repair == 0
-            request = ChatRequest(model=spec.id, messages=conversation,
-                                  max_tokens=max_tokens if think_now or not thinking
-                                  else min(spec.max_output_tokens, max_tokens),
-                                  temperature=temperature, response_schema=schema, schema_name=schema_name,
-                                  structured_mode=spec.structured_output,
-                                  thinking=(think_now if thinking else thinking) if controllable else None,
-                                  timeout_seconds=timeout if think_now or not thinking else timeout_seconds)
-            try:
-                result, cost, attempts = await self._call_with_retries(spec, tier, request, ctx, max_retries)
-            except ModelCallFailed as exc:
-                exc.cost_sgd += total_cost
-                raise
-            total_cost += cost
-            calls += attempts
-            if result.usage is not None:
-                prompt_tokens += result.usage.prompt_tokens
-                completion_tokens += result.usage.completion_tokens
-            try:
-                value = output.model_validate(extract_json(result.content))
-                return StructuredResult(value=value, model=spec.id, cost_sgd=total_cost, calls=calls,
-                                        prompt_tokens=prompt_tokens, completion_tokens=completion_tokens)
-            except (json.JSONDecodeError, ValidationError) as exc:
-                last_error = str(exc)[:1500]
-                truncated = result.finish_reason == "length"
-                logger.warning("invalid_structured_output", extra={"model": spec.id, "schema": schema_name,
-                                                                   "truncated": truncated})
-                if truncated:
-                    failure = InvalidModelOutput(details={"schema": schema_name, "truncated": True})
-                    failure.cost_sgd, failure.truncated = total_cost, True
-                    raise failure from exc  # a repair would hit the same output limit
-                conversation = [*messages,
-                                ChatMessage(role="assistant", content=result.content[:6000]),
-                                ChatMessage(role="user", content=(
-                                    "Your previous reply did not match the required JSON schema. "
-                                    f"Validation errors:\n{last_error}\n"
-                                    "Reply again with only a single JSON object that matches the schema."))]
-        failure = InvalidModelOutput(details={"schema": schema_name, "errors": last_error[:500]})
-        failure.cost_sgd = total_cost
-        raise failure
+        # Diagnostic evidence (app/diagnostics/evidence.py): no-ops unless a diagnostic run is recording.
+        with evidence.span("structured_call", purpose=ctx.purpose, schema=schema_name, tier=tier, model=spec.id,
+                           thinking_requested=thinking, max_tokens=max_tokens, timeout_seconds=timeout,
+                           temperature=temperature, structured_mode=spec.structured_output,
+                           max_retries=self.settings.soclaas_max_retries if max_retries is None else max_retries,
+                           max_repair_attempts=self.max_repair_attempts, budget_state=status.state.value,
+                           prompt_messages=len(messages)) as call_span:
+            for repair in range(self.max_repair_attempts + 1):
+                # A JSON repair needs no reasoning: it runs with thinking off, the normal budget and timeout.
+                think_now = bool(thinking) and repair == 0
+                request = ChatRequest(model=spec.id, messages=conversation,
+                                      max_tokens=max_tokens if think_now or not thinking
+                                      else min(spec.max_output_tokens, max_tokens),
+                                      temperature=temperature, response_schema=schema, schema_name=schema_name,
+                                      structured_mode=spec.structured_output,
+                                      thinking=(think_now if thinking else thinking) if controllable else None,
+                                      timeout_seconds=timeout if think_now or not thinking else timeout_seconds)
+                with evidence.span("format_round", round=repair, is_repair=repair > 0, thinking=request.thinking,
+                                   max_tokens=request.max_tokens, timeout_seconds=request.timeout_seconds
+                                   ) as round_span:
+                    try:
+                        result, cost, attempts = await self._call_with_retries(spec, tier, request, ctx, max_retries)
+                    except ModelCallFailed as exc:
+                        round_span.set(outcome="provider_failed", error_kind=exc.kind, charged_sgd=exc.cost_sgd)
+                        call_span.set(outcome="provider_failed", rounds=repair + 1)
+                        exc.cost_sgd += total_cost
+                        raise
+                    total_cost += cost
+                    calls += attempts
+                    if result.usage is not None:
+                        prompt_tokens += result.usage.prompt_tokens
+                        completion_tokens += result.usage.completion_tokens
+                    round_span.set(transport_attempts=attempts, charged_sgd=cost, finish_reason=result.finish_reason,
+                                   provider_truncated=result.finish_reason == "length",
+                                   prompt_tokens=result.usage.prompt_tokens if result.usage else None,
+                                   completion_tokens=result.usage.completion_tokens if result.usage else None,
+                                   returned_content=evidence.captured_text(result.content))
+                    try:
+                        value = output.model_validate(extract_json(result.content))
+                        round_span.set(outcome="valid")
+                        call_span.set(outcome="valid", rounds=repair + 1, charged_sgd=total_cost)
+                        return StructuredResult(value=value, model=spec.id, cost_sgd=total_cost, calls=calls,
+                                                prompt_tokens=prompt_tokens, completion_tokens=completion_tokens)
+                    except (json.JSONDecodeError, ValidationError) as exc:
+                        last_error = str(exc)[:1500]
+                        truncated = result.finish_reason == "length"
+                        round_span.set(outcome="truncated" if truncated else "schema_invalid",
+                                       parse_errors=lambda error=exc: evidence.parse_errors(error))
+                        logger.warning("invalid_structured_output", extra={"model": spec.id, "schema": schema_name,
+                                                                           "truncated": truncated})
+                        if truncated:
+                            call_span.set(outcome="truncated", rounds=repair + 1, charged_sgd=total_cost)
+                            failure = InvalidModelOutput(details={"schema": schema_name, "truncated": True})
+                            failure.cost_sgd, failure.truncated = total_cost, True
+                            raise failure from exc  # a repair would hit the same output limit
+                        conversation = [*messages,
+                                        ChatMessage(role="assistant", content=result.content[:6000]),
+                                        ChatMessage(role="user", content=(
+                                            "Your previous reply did not match the required JSON schema. "
+                                            f"Validation errors:\n{last_error}\n"
+                                            "Reply again with only a single JSON object that matches the schema."))]
+            call_span.set(outcome="invalid_after_repairs", rounds=self.max_repair_attempts + 1,
+                          charged_sgd=total_cost)
+            failure = InvalidModelOutput(details={"schema": schema_name, "errors": last_error[:500]})
+            failure.cost_sgd = total_cost
+            raise failure

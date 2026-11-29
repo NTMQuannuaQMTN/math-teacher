@@ -28,6 +28,7 @@ from ..solvers.schemas import (
     IdentityTemplate,
     InequalityTemplate,
     ModelSolution,
+    ParameterTemplate,
     PartFormalization,
     PartSolution,
     PartVerdict,
@@ -105,6 +106,17 @@ def build_check(form: PartFormalization, part: PartSolution) -> tuple[str, dict[
         if template.variables and set(answer.point) != set(template.variables):
             return "Tên ẩn trong ví dụ không khớp với đề bài."
         return "example", {"values": answer.point, "conditions": template.conditions}
+    if isinstance(template, ParameterTemplate):
+        name = template.variables[0]
+        if form.task == "prove":
+            claimed = list(template.values)
+        elif answer.solutions is not None:
+            if any(set(s) != {name} for s in answer.solutions):
+                return f"Đáp số cần nêu các giá trị của {name} ở dạng {{{name}: giá trị}}."
+            claimed = [s[name] for s in answer.solutions]
+        else:
+            return f"Lời giải chưa nêu tập giá trị của {name} ở dạng kiểm tra được."
+        return "parameter", {**template.model_dump(exclude={"kind", "values"}), "claimed": claimed}
     if isinstance(template, InequalityTemplate):
         payload: dict[str, Any] = template.model_dump(exclude={"kind"})
         if answer.point and set(answer.point) == set(template.variables):
@@ -133,9 +145,14 @@ def _display_mismatch(part: PartSolution) -> bool:
     return re.search(rf"(?<!\d){re.escape(value)}(?!\d)", shown) is None
 
 
+# The checked answer differs from the answer sentence the student reads (also read by verification.acceptance).
+DISPLAY_MISMATCH_VI = "Đáp số đã kiểm tra, nhưng câu trả lời hiển thị không khớp số liệu."
+
+
 def _status_for(form: PartFormalization, evidence: EvidenceOut) -> tuple[VerificationStatus, str]:
     proof = isinstance(form.template, PROOF_TEMPLATES) or (
-        isinstance(form.template, GeometryTemplate) and not form.template.spec.targets)
+        isinstance(form.template, GeometryTemplate) and not form.template.spec.targets) or (
+        isinstance(form.template, ParameterTemplate) and form.task == "prove")
     if evidence.outcome == "refuted":
         if proof:
             return "UNVERIFIED", "Mệnh đề sau khi hình thức hóa bị bác bỏ: có thể do chuyển đề chưa đúng."
@@ -189,7 +206,7 @@ async def verify_solution(formalization: Formalization | None, solution: ModelSo
         evidence.append(item)
         status, reason = _status_for(form, item)
         if status == "VERIFIED" and _display_mismatch(part):
-            status, reason = "PARTIALLY_VERIFIED", "Đáp số đã kiểm tra, nhưng câu trả lời hiển thị không khớp số liệu."
+            status, reason = "PARTIALLY_VERIFIED", DISPLAY_MISMATCH_VI
         verdicts.append(PartVerdict(label=part.label, status=status, reason_vi=reason))
 
     overall = min((v.status for v in verdicts), key=lambda s: _ORDER[s])

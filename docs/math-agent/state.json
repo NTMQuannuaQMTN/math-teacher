@@ -1,0 +1,88 @@
+{
+ "phase": "1 — audit and baseline",
+ "budget_sgd_per_day": "10.00",
+ "eval_stop_at_sgd": "8.5",
+ "steps": [
+  {
+   "id": "baseline-v1",
+   "kind": "eval",
+   "approved": true,
+   "status": "running",
+   "args": [
+    "--run",
+    "baseline-v1",
+    "--split",
+    "dev",
+    "--only-expected",
+    "--per-topic",
+    "10"
+   ],
+   "description": "Current pipeline (solve-2026.11.3, includes E3 post-clean check, E4 cost-cap fix, E5 multi-equality sampler) on 25 dev problems with reference answers (algebra 10, number theory 7, combinatorics 4, other 4).",
+   "note": "restarted 2026-11-18 after a SoCLaaS outage; provider-lost solves go to eval-baseline-v1.provider-failures.jsonl and are re-solved; 2 rows from solve-2026.11.2 in eval-baseline-v1.superseded.jsonl"
+  },
+  {
+   "id": "post-clean-verify",
+   "kind": "dev",
+   "approved": true,
+   "status": "done",
+   "description": "Phase 5: re-run the examiner on edited parts when steps were removed; revert a part that gains blocking issues.",
+   "note": "implemented + unit tests (E3); live effect measured in candidate-eval-v1"
+  },
+  {
+   "id": "adversarial-verifier-set",
+   "kind": "dev",
+   "approved": true,
+   "status": "done",
+   "description": "Phase 6: intentionally wrong solutions (division by zero, lost root, wrong inequality direction, non-exhaustive count, modular slip, right answer with invalid step) to measure verifier false acceptance deterministically.",
+   "note": "v1: 16 cases; deterministic tests + examiner 11/11 caught, 0/8 false alarms (E2)"
+  },
+  {
+   "id": "candidate-eval-v1",
+   "kind": "eval",
+   "approved": true,
+   "status": "dropped",
+   "args": [
+    "--run",
+    "candidate-v1",
+    "--split",
+    "dev",
+    "--only-expected",
+    "--per-topic",
+    "10"
+   ],
+   "description": "Same 25 dev problems as baseline-v1 with the changes since (post-cleaning check E3, cost-cap fix E4). Compare with E1; keep only if no regression.",
+   "note": "E3-E5 landed before the baseline could finish, so baseline-v1 measures them; the next candidate run measures the next change against baseline-v1"
+  },
+  {
+   "id": "formalizer-coverage",
+   "kind": "dev",
+   "approved": true,
+   "status": "done",
+   "description": "Raise how often tools can check: Vi-ét relations as equalities in inequality/value templates, 'khi và chỉ khi' split into two directions (seen live 2026-11-13: all parts UNVERIFIED).",
+   "note": "E5 (Vi-ét equalities) and E6 (parameter template, two-direction check); live effect in candidate-v2"
+  },
+  {
+   "id": "candidate-v2",
+   "kind": "eval",
+   "approved": true,
+   "status": "pending",
+   "args": [
+    "--run",
+    "candidate-v2",
+    "--split",
+    "dev",
+    "--only-expected",
+    "--per-topic",
+    "10"
+   ],
+   "description": "Same 25 dev problems as baseline-v1 with E6 (parameter template, value/set matcher). Keep only if nothing regresses against baseline-v1."
+  },
+  {
+   "id": "retrieval-v1",
+   "kind": "dev",
+   "approved": false,
+   "status": "pending",
+   "description": "Phase 2/3: retrieval of human-reviewed solutions as method hints. Needs reviewed data (rating page) first."
+  }
+ ]
+}

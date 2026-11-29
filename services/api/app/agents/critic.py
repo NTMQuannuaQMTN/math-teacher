@@ -15,6 +15,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from ..billing.budget import BudgetRestricted, UserBudgetExceeded
+from ..diagnostics import evidence
 from ..errors import BudgetExceeded
 from ..providers.base import ChatMessage
 from ..providers.gateway import CallContext, InvalidModelOutput, LLMGateway, ModelCallFailed
@@ -79,6 +80,18 @@ async def critique_solution(gateway: LLMGateway, ctx: CallContext, problem: str,
                             timeout_seconds: float = 150) -> CritiqueResult | None:
     """One examiner pass (a second try if the first reply is unusable); None when the critic could not answer, and
     the solve then continues on the tool checks alone."""
+    # Diagnostic evidence: links this examiner run to the exact solution version it read (no-op unless recording).
+    with evidence.span("examiner", purpose=ctx.purpose, reviewed_solution_digest=lambda: evidence.digest(solution),
+                       timeout_seconds=timeout_seconds) as span:
+        result = await _critique_solution(gateway, ctx, problem, solution, timeout_seconds)
+        span.set(outcome="unavailable" if result is None else "available",
+                 findings=result.critique if result is not None else None,
+                 cost_sgd_reported=result.cost_sgd if result is not None else None)
+        return result
+
+
+async def _critique_solution(gateway: LLMGateway, ctx: CallContext, problem: str, solution: ModelSolution,
+                             timeout_seconds: float) -> CritiqueResult | None:
     cost = Decimal(0)
     for _ in range(2):
         try:

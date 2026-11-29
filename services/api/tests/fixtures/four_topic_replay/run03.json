@@ -1,0 +1,82 @@
+{
+"n": 3,
+"item": "hanoi-2025-chuyen/IV.1",
+"run_id": "20261128T053616Z-2782a2",
+"topic": "geometry",
+"problem_text": "Cho tam giác $ABC$ có ba góc nhọn ($AB<AC$), nội tiếp đường tròn $(O)$. Hai đường cao $AD,CF$ của tam giác $ABC$ cắt nhau tại điểm $H$. Gọi $M$ là trung điểm của đoạn thẳng $BC$. Tia $MH$ cắt đường tròn $(O)$ tại điểm $T$. Kẻ đường kính $AK$ của đường tròn $(O)$. Chứng minh ba điểm $T,H,K$ thẳng hàng.",
+"settings": {
+"llm_provider": "soclaas",
+"soclaas_base_url": "https://soclaas-api.comp.nus.edu.sg/v1",
+"soclaas_timeout_seconds": "120.0",
+"soclaas_max_retries": "1",
+"daily_budget_sgd": "10.00",
+"restricted_budget_sgd": "9.00",
+"warning_budget_sgd": "7.00",
+"question_budget_sgd": "0.30",
+"solve_max_revisions": "4",
+"solve_critic_enabled": "True",
+"solve_editor_enabled": "True",
+"solve_escalate_thinking": "True",
+"solve_time_budget_seconds": "2400.0",
+"solve_call_timeout_seconds": "840.0",
+"solve_geometry_thinking_first": "True",
+"reasoning_mode": "single",
+"reservation_ttl_seconds": "1200"
+},
+"live": {
+"status": "PARTIALLY_VERIFIED",
+"ledger_sgd": "0.042039"
+},
+"calls": [
+{
+"schema": "formalization",
+"model": "qwen3.8:27b",
+"outcome": "ok",
+"error_kind": null,
+"finish_reason": "stop",
+"prompt_tokens": 9861,
+"completion_tokens": 1002,
+"content": "{\n  \"parts\": [\n    {\n      \"label\": \"\",\n      \"task\": \"prove\",\n      \"template\": {\n        \"kind\": \"geometry\",\n        \"spec\": {\n          \"objects\": [\n            {\n              \"kind\": \"free_point\",\n              \"id\": \"A\",\n              \"x\": null,\n              \"y\": null\n            },\n            {\n              \"kind\": \"free_point\",\n              \"id\": \"B\",\n              \"x\": null,\n              \"y\": null\n            },\n            {\n              \"kind\": \"free_point\",\n              \"id\": \"C\",\n              \"x\": null,\n              \"y\": null\n            },\n            {\n              \"kind\": \"segment\",\n              \"id\": \"AB\",\n              \"through\": [\n                \"A\",\n                \"B\"\n              ]\n            },\n            {\n              \"kind\": \"segment\",\n              \"id\": \"BC\",\n              \"through\": [\n                \"B\",\n                \"C\"\n              ]\n            },\n            {\n              \"kind\": \"segment\",\n              \"id\": \"CA\",\n              \"through\": [\n                \"C\",\n                \"A\"\n              ]\n            },\n            {\n              \"kind\": \"circumcenter\",\n              \"id\": \"O\",\n              \"points\": [\n                \"A\",\n                \"B\",\n                \"C\"\n              ]\n            },\n            {\n              \"kind\": \"circle\",\n              \"id\": \"cO\",\n              \"center\": \"O\",\n              \"through\": \"A\",\n              \"radius\": null\n            },\n            {\n              \"kind\": \"projection\",\n              \"id\": \"D\",\n              \"point\": \"A\",\n              \"line\": \"BC\"\n            },\n            {\n              \"kind\": \"projection\",\n              \"id\": \"F\",\n              \"point\": \"C\",\n              \"line\": \"AB\"\n            },\n            {\n              \"kind\": \"line\",\n              \"id\": \"AD\",\n              \"through\": [\n                \"A\",\n                \"D\"\n              ]\n            },\n            {\n              \"kind\": \"line\",\n              \"id\": \"CF\",\n              \"through\": [\n                \"C\",\n                \"F\"\n              ]\n            },\n            {\n              \"kind\": \"intersection\",\n              \"id\": \"H\",\n              \"of\": [\n                \"AD\",\n                \"CF\"\n              ],\n              \"exclude\": null,\n              \"near\": null\n            },\n            {\n              \"kind\": \"midpoint\",\n              \"id\": \"M\",\n              \"a\": \"B\",\n              \"b\": \"C\"\n            },\n            {\n              \"kind\": \"ray\",\n              \"id\": \"rMH\",\n              \"through\": [\n                \"M\",\n                \"H\"\n              ]\n            },\n            {\n              \"kind\": \"intersection\",\n              \"id\": \"T\",\n              \"of\": [\n                \"rMH\",\n                \"cO\"\n              ],\n              \"exclude\": null,\n              \"near\": null\n            },\n            {\n              \"kind\": \"line\",\n              \"id\": \"AO\",\n              \"through\": [\n                \"A\",\n                \"O\"\n              ]\n            },\n            {\n              \"kind\": \"intersection\",\n              \"id\": \"K\",\n              \"of\": [\n                \"AO\",\n                \"cO\"\n              ],\n              \"exclude\": \"A\",\n              \"near\": null\n            }\n          ],\n          \"givens\": [\n            {\n              \"kind\": \"acute\",\n              \"points\": [\n                \"A\",\n                \"B\",\n                \"C\"\n              ]\n            },\n            {\n              \"kind\": \"length_less\",\n              \"segments\": [\n                [\n                  \"A\",\n                  \"B\"\n                ],\n                [\n                  \"A\",\n                  \"C\"\n                ]\n              ]\n            }\n          ],\n          \"goals\": [\n            {\n              \"kind\": \"collinear\",\n              \"points\": [\n                \"T\",\n                \"H\",\n                \"K\"\n              ]\n            }\n          ],\n          \"targets\": []\n        }\n      }\n    }\n  ],\n  \"figure\": null\n}"
+},
+{
+"schema": "solution",
+"model": "qwen3.8:27b",
+"outcome": "ok",
+"error_kind": null,
+"finish_reason": "stop",
+"prompt_tokens": 3653,
+"completion_tokens": 9025,
+"content": "\n\n{\n  \"solved\": true,\n  \"unsolved_reason_vi\": null,\n  \"approach_vi\": \"Chứng minh tứ giác $BHCK$ là hình bình hành nhờ các góc vuông do đường kính $AK$ tạo ra; từ đó $M$ là trung điểm của $HK$, suy ra $M,H,K$ thẳng hàng. Vì $T$ nằm trên tia $MH$, nên $T,H,K$ thẳng hàng.\",\n  \"techniques\": [\n    \"angle_chasing\"\n  ],\n  \"parts\": [\n    {\n      \"label\": \"\",\n      \"answer_kind\": \"proof\",\n      \"final_answer_latex\": \"Vậy ba điểm $T, H, K$ thẳng hàng.\",\n      \"machine_answer\": {\n        \"solutions\": null,\n        \"value\": null,\n        \"point\": null\n      },\n      \"steps\": [\n        \"Vì $AD$ và $CF$ là hai đường cao của tam giác $ABC$ và cắt nhau tại $H$ nên $H$ là trực tâm của tam giác $ABC$. Do đó $BH$ là đường cao thứ ba, suy ra $BH \\\\perp AC$.\",\n        \"Vì $AK$ là đường kính của $(O)$ và $B,C$ thuộc $(O)$ nên $\\\\widehat{ABK}=90^\\\\circ$ và $\\\\widehat{ACK}=90^\\\\circ$ (góc nội tiếp chắn nửa đường tròn). Suy ra $BK \\\\perp AB$ và $CK \\\\perp AC$.\",\n        \"Mà $CH \\\\perp AB$ (do $CF$ là đường cao) và $BH \\\\perp AC$ (do $H$ là trực tâm), nên $BK // CH$ và $BH // CK$.\",\n        \"Tứ giác $BHCK$ có hai cặp cạnh đối song song nên là hình bình hành.\",\n        \"Hai đường chéo $BC$ và $HK$ của hình bình hành $BHCK$ cắt nhau tại trung điểm của mỗi đường. Vì $M$ là trung điểm của $BC$ nên $M$ chính là giao điểm của hai đường chéo, do đó $M$ nằm trên $HK$ và $M$ là trung điểm của $HK$. Vậy $M,H,K$ thẳng hàng.\",\n        \"Tia $MH$ cắt $(O)$ tại $T$ nên $T$ thuộc đường thẳng $MH$. Mà $M,H,K$ thẳng hàng, nên $T,H,K$ thẳng hàng.\"\n      ]\n    }\n  ]\n}"
+},
+{
+"schema": "critique",
+"model": "qwen3.8:27b",
+"outcome": "ok",
+"error_kind": null,
+"finish_reason": "stop",
+"prompt_tokens": 1369,
+"completion_tokens": 28,
+"content": "{\n  \"verdict\": \"correct\",\n  \"issues\": [],\n  \"confidence\": 1.0\n}"
+},
+{
+"schema": "edited_solution",
+"model": "qwen3.6:35b",
+"outcome": "ok",
+"error_kind": null,
+"finish_reason": "stop",
+"prompt_tokens": 1234,
+"completion_tokens": 40,
+"content": "{\n  \"approach_remove\": [],\n  \"parts\": [\n    {\n      \"label\": \"\",\n      \"decisions\": []\n    }\n  ]\n}"
+},
+{
+"schema": "hints",
+"model": "qwen3.6:35b",
+"outcome": "ok",
+"error_kind": null,
+"finish_reason": "stop",
+"prompt_tokens": 928,
+"completion_tokens": 267,
+"content": "{\n  \"hints\": [\n    {\n      \"level\": \"concept\",\n      \"text_vi\": \"Em hãy nhớ lại tính chất của trực tâm $H$ trong tam giác nhọn và mối liên hệ giữa các đường cao với các cạnh của tam giác.\"\n    },\n    {\n      \"level\": \"observation\",\n      \"text_vi\": \"Vì $AK$ là đường kính của đường tròn ngoại tiếp, em hãy xét các góc nội tiếp chắn nửa đường tròn tại $B$ và $C$ để suy ra quan hệ vuông góc giữa $BK, CK$ với các cạnh tam giác.\"\n    },\n    {\n      \"level\": \"strategy\",\n      \"text_vi\": \"Em hãy chứng minh tứ giác $BHCK$ là hình bình hành bằng cách chỉ ra hai cặp cạnh đối song song, sau đó sử dụng tính chất đường chéo của hình bình hành để chứng minh $M, H, K$ thẳng hàng.\"\n    },\n    {\n      \"level\": \"key_step\",\n      \"text_vi\": \"Kết luận quan trọng: $M$ là trung điểm của đoạn thẳng $HK$ do $M$ là giao điểm hai đường chéo của hình bình hành $BHCK$.\"\n    }\n  ]\n}"
+}
+]
+}

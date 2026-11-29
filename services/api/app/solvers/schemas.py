@@ -13,9 +13,10 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
+from ..diagnostics import evidence
 from ..geometry.dsl import GeometrySpec
 
-PIPELINE_VERSION = "solve-2026.11.2"
+PIPELINE_VERSION = "solve-2026.11.5"
 
 Domain = Literal["real", "rational", "integer", "positive_integer", "natural"]
 Expr = Annotated[str, Field(max_length=400, description="Plain ASCII maths, explicit *, ^ for powers, e.g. 2*x^2-3")]
@@ -89,6 +90,30 @@ class DivisibilityTemplate(_Template):
     domain: Domain = "integer"
 
 
+class ParameterTemplate(_Template):
+    """A property of the roots of an equation with a parameter, true for exactly a finite set of parameter values:
+    'tìm m để phương trình có hai nghiệm x1, x2 thỏa mãn …' or 'chứng minh … khi và chỉ khi m = …'. `variables` is
+    the parameter alone; the answer (or `values`, for a proof) is the full set of parameter values."""
+    kind: Literal["parameter"]
+    equation: Expr = Field(description="The equation in the unknown, with the parameter, e.g. x^2-2*(m+1)*x+2*m=0")
+    unknown: str = Field(max_length=16, description="The equation's unknown, e.g. x")
+    roots: list[str] = Field(min_length=1, max_length=4, description="Names the problem gives the roots, e.g. x1, x2")
+    distinct: bool = Field(default=False, description="True for 'nghiệm phân biệt'")
+    property: list[Expr] = Field(default_factory=list, max_length=4,
+                                 description="Relations the roots must satisfy (empty: the roots just exist)")
+    conditions: list[Expr] = Field(default_factory=list, max_length=4, description="Conditions on the parameter")
+    domain: Literal["real", "integer"] = "real"
+    values: list[Expr] = Field(default_factory=list, max_length=8,
+                               description="For a proof 'khi và chỉ khi m = …': the stated values; else empty")
+
+    @field_validator("variables")
+    @classmethod
+    def _one_parameter(cls, value: list[str]) -> list[str]:
+        if len(value) != 1:
+            raise ValueError("variables must be exactly the parameter, e.g. [\"m\"]")
+        return value
+
+
 class GeometryTemplate(BaseModel):
     kind: Literal["geometry"]
     spec: GeometrySpec
@@ -101,7 +126,7 @@ class ExampleTemplate(_Template):
 
 Template = Annotated[
     SolveTemplate | ValueTemplate | CountTemplate | ExtremumTemplate | InequalityTemplate | IdentityTemplate
-    | DivisibilityTemplate | ExampleTemplate | GeometryTemplate,
+    | DivisibilityTemplate | ExampleTemplate | ParameterTemplate | GeometryTemplate,
     Field(discriminator="kind"),
 ]
 TaskKind = Literal["solve", "compute", "count", "extremum", "prove", "construct", "other"]
@@ -111,6 +136,12 @@ class PartFormalization(BaseModel):
     label: str = Field(max_length=16, description="Subpart label as in the problem ('a)'), or '' if none.")
     task: TaskKind
     template: Template | None = Field(description="null when the part cannot be expressed by a template.")
+
+    @field_validator("task", mode="before")
+    @classmethod
+    def _kind_given_as_task(cls, value: object) -> object:
+        """Seen live: the template kind written as the task ("parameter" for 'tìm m'). A 'tìm m' is a solve task."""
+        return "solve" if value == "parameter" else value
 
 
 class Formalization(BaseModel):
@@ -164,6 +195,20 @@ class FormalizationReply(BaseModel):
 AnswerKind = Literal["solution_set", "value", "count", "extremum", "proof", "construction", "other"]
 
 
+MAX_STEPS = 40
+
+
+def merge_steps(steps: list[str], limit: int) -> list[str]:
+    """Join consecutive steps into `limit` groups as even as possible, in order; every step's text is kept intact."""
+    size, extra = divmod(len(steps), limit)
+    groups, start = [], 0
+    for index in range(limit):
+        end = start + size + (1 if index < extra else 0)
+        groups.append("\n".join(step.strip() for step in steps[start:end]))
+        start = end
+    return groups
+
+
 class MachineAnswer(BaseModel):
     solutions: list[Assignment] | None = Field(
         description="Every solution as {variable: value}; [] means no solution. null if not a solution set.")
@@ -177,8 +222,21 @@ class PartSolution(BaseModel):
     answer_kind: AnswerKind
     final_answer_latex: str = Field(max_length=2000, description="Vietnamese answer sentence with LaTeX in $...$.")
     machine_answer: MachineAnswer
-    steps: list[str] = Field(min_length=1, max_length=40,
+    steps: list[str] = Field(min_length=1, max_length=MAX_STEPS,
                              description="Numbered-in-order Vietnamese steps with LaTeX in $...$.")
+
+    @field_validator("steps", mode="before")
+    @classmethod
+    def _fit_long_step_lists(cls, value: object) -> object:
+        """Seen live (2026-11-28, hanoi-2025-chuyen/III.1b): 4 of 4 plain solver replies were otherwise valid but had
+        50-59 steps, so the 40-step limit discarded them (and the JSON repair produced 56 and 50). Lossless recovery:
+        consecutive steps are joined (one per line, order and text kept) into at most MAX_STEPS. Nothing else changes:
+        the answer is still judged by the tools, the curriculum check and the examiner."""
+        if isinstance(value, list) and len(value) > MAX_STEPS and all(isinstance(v, str) for v in value):
+            merged = merge_steps(value, MAX_STEPS)
+            evidence.emit("steps_merged", steps_returned=len(value), steps_kept=len(merged))
+            return merged
+        return value
 
 
 class ModelSolution(BaseModel):

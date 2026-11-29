@@ -24,11 +24,12 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from ..billing.budget import BudgetRestricted, UserBudgetExceeded
+from ..diagnostics import evidence
 from ..errors import BudgetExceeded
 from ..providers.base import ChatMessage
 from ..providers.gateway import CallContext, InvalidModelOutput, LLMGateway, ModelCallFailed
 from ..solvers.schemas import ModelSolution
-from .critic import Critique
+from .critic import CriticIssue, Critique
 
 EDITOR_SYSTEM = """You are the final copy editor of a Vietnamese maths solution (Grade 9, toán chuyên vào 10) before a
 student sees it. The mathematics is final. You do not write text: you decide, for each numbered step, what to do.
@@ -83,6 +84,16 @@ def _formula_set(text: str) -> set[str]:
     return {re.sub(r"\s+", "", m.group(1) or m.group(2) or "") for m in _MATH.finditer(text)} - {""}
 
 
+_RELATION = re.compile(r"=|<|>|\\le(?:q)?\b|\\ge(?:q)?\b|\\Rightarrow|\\Leftrightarrow|\\iff|\\implies|,|;")
+
+
+def _atoms(text: str) -> set[str]:
+    """The sides of every relation in the text's formulas ("$M = \\sqrt{2026}$" → {"M", "\\sqrt{2026}"}), without
+    trivial pieces (a single letter or a short number), to tell whether a later step uses a result."""
+    return {piece for formula in _formula_set(text) for piece in _RELATION.split(formula)
+            if len(piece) >= 4 or (len(piece) >= 3 and not piece.isalnum())}
+
+
 def _tidy(text: str) -> str:
     text = re.sub(r"[ \t]{2,}", " ", text)
     text = re.sub(r"\s+([.,;:!?])", r"\1", text)
@@ -111,29 +122,32 @@ _SCRATCH = re.compile(r"chờ đã|kiểm tra lại|thử lại|tính lại|\?\s
                       r"phép biến đổi (?:đúng|chính xác)|ta sẽ trình bày|cần kiểm tra|có vẻ như|sửa lại", re.IGNORECASE)
 
 
+_FOLLOWS = re.compile(r"^\s*(?:\$\$?\s*=|=|vậy|do đó|suy ra|khi đó|từ đó|nên|thay vào|rút gọn)", re.IGNORECASE)
 _CONCLUSION = re.compile(r"^\s*(?:vậy|do đó|suy ra|kết luận|kết quả|ta có điều phải chứng minh)", re.IGNORECASE)
 
 
 def _unexplained_deletions(steps: list[str], deleted: set[int], final: str = "") -> set[int]:
-    """Deleted steps (1-based) that nothing shows to be scratch work; such a deletion is not applied. A deleted step
-    is scratch work when it carries a scratch word, or repeats only formulas of EARLIER kept steps, or belongs to a
-    deleted run that starts with a scratch word (an abandoned attempt) — unless some step of that run derives a result
-    a LATER kept step uses: then the run's unmarked steps are the derivation and stay. Seen live: a 22-step case check
-    that was the only derivation of the answer; two justification steps of a geometry proof; and a corrected
-    derivation ("$\\frac{HD}{HC} = \\frac{\\tan \\widehat{PCD}}{\\tan \\widehat{PDC}}$") inside a run of dead ends,
-    whose result the kept text used three steps later."""
-    unexplained: set[int] = set()
-    # The part's last concluding step stays unless it is itself marked as scratch work (seen live: a tail run of
-    # re-checks that started with "Chờ đã" also swept away "Vậy … suy ra $M = \\sqrt{2026}$").
-    last_conclusion = max((i for i, text in enumerate(steps, start=1) if _CONCLUSION.search(text)), default=None)
-    if last_conclusion in deleted and not _SCRATCH.search(steps[last_conclusion - 1]):
-        unexplained.add(last_conclusion)  # runs below are still taken as proposed, so its derivation stays with it
-    # The final answer counts as a later kept step: a run that derives what it states is the derivation.
-    formulas = [_formula_set(text) for text in steps] + [_formula_set(final)]
-    kept = [i not in deleted for i in range(1, len(steps) + 1)] + [True]
+    """Proposed deletions (1-based) that are not applied, because the step may be part of the argument.
 
-    def kept_formulas(indices: range) -> set[str]:
-        return {f for j in indices if kept[j] for f in formulas[j]}
+    A deleted step is scratch work when it carries a scratch word, or repeats only formulas of earlier kept steps.
+    In a deleted run that starts with a scratch word (an announced re-check or abandoned attempt), the other steps go
+    too, EXCEPT those that derive what the kept text after the run (or the final answer) uses: for each result used
+    later, the earliest unmarked step of the run that states it stays, and so do, in turn, the steps it relies on.
+    The part's last concluding step ("Vậy …", "Kết quả …") always stays unless it is itself marked.
+    Seen live: a 22-step case check that was the only derivation of the answer; two justification steps of a
+    geometry proof; a corrected derivation inside a run of dead ends; and "Vậy … suy ra $M = \\sqrt{2026}$" swept away
+    with the re-check around it while "Kết quả là $\\sqrt{2026}$" was kept."""
+    unexplained: set[int] = set()
+    last_conclusion = max((i for i, text in enumerate(steps, start=1) if _CONCLUSION.search(text)), default=None)
+    protected = {last_conclusion} if last_conclusion in deleted and \
+        not _SCRATCH.search(steps[last_conclusion - 1]) else set()
+    unexplained |= protected
+    formulas = [_formula_set(text) for text in steps]
+    atoms = [_atoms(text) for text in steps] + [_atoms(final)]  # the final answer acts as a last kept step
+    kept = [(i not in deleted) or (i in protected) for i in range(1, len(steps) + 1)] + [True]
+
+    def marked(k: int) -> bool:
+        return bool(_SCRATCH.search(steps[k - 1]))
 
     i = 1
     while i <= len(steps):
@@ -144,15 +158,33 @@ def _unexplained_deletions(steps: list[str], deleted: set[int], final: str = "")
         while i in deleted:
             run.append(i)
             i += 1
-        announced = bool(_SCRATCH.search(steps[run[0] - 1]))
-        # A NEW result of the run (not already in an earlier kept step) that a later kept step uses.
-        used_later = any((formulas[k - 1] - kept_formulas(range(0, k - 1))) & kept_formulas(range(k, len(steps) + 1))
-                         for k in run if not _SCRATCH.search(steps[k - 1]))
-        for k in run:
-            marked = bool(_SCRATCH.search(steps[k - 1]))
-            repeated = bool(formulas[k - 1]) and formulas[k - 1] <= kept_formulas(range(0, k - 1))
-            if not (marked or repeated or (announced and not used_later)):
-                unexplained.add(k)
+        earlier_formulas = {f for j in range(run[0] - 1) if kept[j] for f in formulas[j]}
+        before = {a for j in range(run[0] - 1) if kept[j] for a in atoms[j]}
+        if not marked(run[0]):  # not announced as scratch: each step must show it is scratch on its own
+            for k in run:
+                repeated = bool(formulas[k - 1]) and formulas[k - 1] <= earlier_formulas
+                if not (marked(k) or repeated) and k not in protected:
+                    unexplained.add(k)
+            continue
+        needed = [a for j in range(run[-1], len(steps) + 1) if kept[j] for a in atoms[j] if a not in before]
+        needed += [a for k in run if k in protected for a in atoms[k - 1] if a not in before]
+        seen: set[str] = set()
+        while needed:
+            atom = needed.pop()
+            if atom in seen:
+                continue
+            seen.add(atom)
+            provider = next((k for k in run if not marked(k) and k not in protected and atom in atoms[k - 1]), None)
+            if provider is not None and provider not in unexplained:
+                unexplained.add(provider)
+                needed.extend(a for a in atoms[provider - 1] if a not in before)
+        # A kept step that draws its conclusion from the step before it ("Vậy …", "Do đó …", "= …") keeps that step
+        # too (seen live: "Vậy HD/HC = …" rests on the previous step's HD and HC, written differently).
+        for k in sorted((k for k in run if k in unexplained), reverse=True):
+            j = k
+            while _FOLLOWS.match(steps[j - 1]) and (j - 1) in run and not marked(j - 1):
+                unexplained.add(j - 1)
+                j -= 1
     return unexplained
 
 
@@ -193,16 +225,29 @@ def apply_decisions(solution: ModelSolution, decisions: dict[str, PartDecisions]
     return solution.model_copy(update={"parts": parts, "approach_vi": approach}), step_map, edited_count
 
 
+def _mapping(issue: CriticIssue, step_map: dict[str, dict[int, int]]) -> dict[int, int]:
+    return step_map.get(issue.part) or (next(iter(step_map.values())) if len(step_map) == 1 else {})
+
+
+def step_deleted(issue: CriticIssue, step_map: dict[str, dict[int, int]]) -> bool:
+    """Does the note point at a step the edit deleted?"""
+    return issue.step is not None and _mapping(issue, step_map).get(issue.step) is None
+
+
+def remap_issues(issues: list[CriticIssue], step_map: dict[str, dict[int, int]]) -> list[CriticIssue]:
+    """Examiner notes renumbered onto the edited steps; a note on a removed step keeps its part only (never dropped)."""
+    remapped = []
+    for issue in issues:
+        step = _mapping(issue, step_map).get(issue.step) if issue.step else None
+        remapped.append(issue.model_copy(update={"step": step}))
+    return remapped
+
+
 def remap_critique(critique: Critique | None, step_map: dict[str, dict[int, int]]) -> Critique | None:
     """The examiner's notes point at the edited step numbers; a note on a removed step keeps its part only."""
     if critique is None:
         return None
-    issues = []
-    for issue in critique.issues:
-        mapping = step_map.get(issue.part) or (next(iter(step_map.values())) if len(step_map) == 1 else {})
-        step = mapping.get(issue.step) if issue.step else None
-        issues.append(issue.model_copy(update={"step": step}))
-    return critique.model_copy(update={"issues": issues})
+    return critique.model_copy(update={"issues": remap_issues(critique.issues, step_map)})
 
 
 def _payload(problem: str, solution: ModelSolution, index: int) -> str:
@@ -236,6 +281,19 @@ async def edit_solution(gateway: LLMGateway, ctx: CallContext, problem: str, sol
                         timeout_seconds: float | None = None) -> tuple[EditResult | None, Decimal]:
     """One decision call per part (fast tier, no hidden reasoning, two at a time) and the total cost. A part whose call
     fails keeps its text; None when no call answered."""
+    # Diagnostic evidence: the input and output solution versions of this edit (no-op unless recording).
+    with evidence.span("edit", purpose=ctx.purpose, input_solution_digest=lambda: evidence.digest(solution)) as span:
+        result, cost = await _edit_solution(gateway, ctx, problem, solution, timeout_seconds)
+        span.set(outcome="no_answer" if result is None else "answered", cost_sgd_reported=cost,
+                 output_solution_digest=lambda: evidence.digest(result.solution) if result is not None else None,
+                 parts_edited=result.parts_edited if result is not None else None,
+                 steps_removed=result.steps_removed if result is not None else None,
+                 step_map=result.step_map if result is not None else None)
+        return result, cost
+
+
+async def _edit_solution(gateway: LLMGateway, ctx: CallContext, problem: str, solution: ModelSolution,
+                         timeout_seconds: float | None) -> tuple[EditResult | None, Decimal]:
     gate = asyncio.Semaphore(2)
 
     async def one(index: int) -> tuple[EditDecisions | None, Decimal]:

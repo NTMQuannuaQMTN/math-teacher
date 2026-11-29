@@ -16,6 +16,7 @@ import logging
 import re
 import time
 import uuid
+from collections import Counter
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from enum import StrEnum
@@ -25,6 +26,7 @@ from pydantic import BaseModel, Field
 
 from ..billing.budget import BudgetRestricted, UserBudgetExceeded
 from ..curriculum.policy import CurriculumReport, Policy, check_curriculum, load_policy
+from ..diagnostics import evidence as diag
 from ..errors import BudgetExceeded
 from ..providers.base import ChatMessage
 from ..providers.catalog import ModelNotConfigured, Tier, cost_sgd
@@ -41,6 +43,8 @@ from ..solvers.schemas import (
 )
 from ..tools.sandbox import run_check
 from ..tutoring.hints import generate_hints
+from ..verification import acceptance as acceptance_policy
+from ..verification.acceptance import Acceptance
 from ..verification.style import angle_letter_notes, degree_notes, set_equation_notes
 from ..verification.tables import case_list_notes, table_defects
 from ..verification.verdict import (
@@ -50,8 +54,8 @@ from ..verification.verdict import (
     template_errors,
     verify_solution,
 )
-from .critic import Critique, critique_solution, issue_text
-from .editor import edit_solution, remap_critique
+from .critic import CriticIssue, Critique, critique_solution, issue_text
+from .editor import edit_solution, remap_critique, remap_issues, step_deleted
 from .multipath import CandidateBatch, MultiPathConfig, generate_candidates
 
 logger = logging.getLogger(__name__)
@@ -132,11 +136,25 @@ class Attempt:
     critique: Critique | None = None
     # Deterministic defects found without any model (e.g. the same step written over and over).
     defects: list[str] = field(default_factory=list)
+    # The solution version the examiner read (diagnostics.evidence.digest), so its findings stay tied to that text.
+    reviewed_digest: str | None = None
+    # Blocking findings made on the pre-edit version about text the edit kept, renumbered onto the current steps:
+    # an edit only deletes and trims text, so it never resolves them (verification.acceptance).
+    carried: list[CriticIssue] = field(default_factory=list)
+    # Blocking findings on steps the edit deleted, kept for the record; the re-read of the edited text decided.
+    on_deleted_steps: list[CriticIssue] = field(default_factory=list)
+
+    def acceptance(self) -> Acceptance:
+        return acceptance_policy.assess(
+            solution=self.solution, status=self.status, verdicts=self.verdicts, evidence=self.evidence,
+            critique=self.critique, reviewed_digest=self.reviewed_digest, defects=self.defects, carried=self.carried,
+            on_deleted_steps=self.on_deleted_steps,
+            curriculum_status=self.curriculum.status if self.curriculum else None)
 
     def score(self) -> tuple[int, int, int, int]:
         # An attempt the examiner found wrong or incomplete ranks no higher than an honest "chưa giải được": a
-        # confident but flawed proof must not win.
-        flawed = bool(self.critique and self.critique.blocking) or bool(self.defects)
+        # confident but flawed proof must not win (and is never accepted as a lesson: verification.acceptance).
+        flawed = bool(acceptance_policy.blocking_findings(self.critique, self.defects, self.carried))
         rank = min(_RANK[self.status], _RANK["UNSOLVED"]) if flawed else _RANK[self.status]
         compliant = 1 if self.curriculum is None or self.curriculum.compliant else 0
         warnings = -len(self.curriculum.findings) if self.curriculum else 0
@@ -159,6 +177,8 @@ class SolveOutcome:
     error_message: str | None = None
     policy_version: str = ""
     hints: list[Hint] = field(default_factory=list)
+    # Whether `best` may be presented as a lesson (verification.acceptance); set once the best attempt is final.
+    acceptance: Acceptance | None = None
 
 
 def _templates(formalization: Formalization) -> int:
@@ -223,15 +243,16 @@ def mark_remaining_issues(attempt: Attempt) -> None:
     if attempt.defects and attempt.verdicts:
         first = attempt.verdicts[0]
         attempt.verdicts[0] = first.model_copy(update={"reason_vi": first.reason_vi + " " + attempt.defects[0]})
-    if not attempt.critique or not attempt.critique.blocking:
+    blocking = acceptance_policy.blocking_issues(attempt.critique, attempt.carried)
+    if not blocking:
         return
     labels = {v.label for v in attempt.verdicts}
     for i, verdict in enumerate(attempt.verdicts):
-        issues = [x for x in attempt.critique.blocking if x.part == verdict.label or x.part not in labels]
+        issues = [x for x in blocking if x.part == verdict.label or x.part not in labels]
         if not issues:
             continue
         status: VerificationStatus = "PARTIALLY_VERIFIED" if verdict.status == "VERIFIED" else verdict.status
-        note = " Kiểm tra chéo còn phát hiện: " + "; ".join(issue_text(x) for x in issues[:3])
+        note = acceptance_policy.REMAINING_ISSUES_NOTE + "; ".join(issue_text(x) for x in issues[:3])
         attempt.verdicts[i] = verdict.model_copy(update={"status": status, "reason_vi": verdict.reason_vi + note})
     if attempt.status == "VERIFIED":
         attempt.status = "PARTIALLY_VERIFIED"
@@ -269,6 +290,15 @@ class Orchestrator:
         return (self.escalate_thinking and not thinking_used and calls <= self.max_revisions
                 and outcome.cost_sgd + self._next_cost(True, Decimal(0)) <= self.question_budget
                 and elapsed + THINKING_CALL_SECONDS <= self.time_budget)
+
+    def _plain_cost(self) -> Decimal:
+        """Upper bound of one plain solve call (a ~4k-token prompt and the whole output allowance)."""
+        spec = self.gateway.catalog.for_tier("reasoning")
+        try:
+            return cost_sgd(spec, 4000, min(self.solve_max_tokens, spec.max_output_tokens),
+                            self.gateway.settings.fx_usd_to_sgd)
+        except ModelNotConfigured:
+            return Decimal(0)
 
     def _next_cost(self, thinking: bool, last_cost: Decimal) -> Decimal:
         """Upper-bound estimate of the next solve call (a thinking call may use its whole output allowance)."""
@@ -417,6 +447,25 @@ class Orchestrator:
         return outcome, batch
 
     async def run_solve(self, data: SolveInput) -> SolveOutcome:
+        # Diagnostic evidence (app/diagnostics/evidence.py, as diag): no-ops unless a diagnostic run is recording.
+        with diag.span("solve_run", job_id=data.job_id, topics_given=data.topics, settings={
+                "max_revisions": self.max_revisions, "question_budget_sgd": self.question_budget,
+                "escalate_thinking": self.escalate_thinking, "time_budget_seconds": self.time_budget,
+                "geometry_thinking_first": self.geometry_thinking_first, "critic": self.critic,
+                "editor": self.editor, "call_timeout_seconds": self.call_timeout,
+                "solve_max_tokens": self.solve_max_tokens, "formalize_max_tokens": self.formalize_max_tokens,
+                "policy_version": self.policy.version}) as run_span, diag.attempts():
+            outcome = await self._run_solve(data)
+            run_span.set(state=outcome.state.value, error_code=outcome.error_code, topics=outcome.topics,
+                         attempts=outcome.attempts, cost_sgd_reported=outcome.cost_sgd,
+                         status=outcome.best.status if outcome.best else None,
+                         final_solution_digest=lambda: diag.digest(outcome.best.solution if outcome.best else None),
+                         final_solution=lambda: outcome.best.solution if outcome.best else None,
+                         formalization=outcome.formalization, trace=outcome.trace, hints=outcome.hints,
+                         acceptance=lambda: outcome.acceptance.record() if outcome.acceptance else None)
+            return outcome
+
+    async def _run_solve(self, data: SolveInput) -> SolveOutcome:
         outcome = SolveOutcome(state=SolveState.CLASSIFY, topics=[t for t in data.topics if t in TOPICS],
                                policy_version=self.policy.version)
         ctx = CallContext(purpose="solve", user_id=data.user_id, job_id=data.job_id)
@@ -449,6 +498,7 @@ class Orchestrator:
             started = time.monotonic()
             # A failed thinking call is not repeated (it can take minutes), nor is a revision: one solution exists.
             retries = 0 if thinking or outcome.best is not None else None
+            diag.next_attempt(index=calls, stage=outcome.state.value, tier=tier, thinking=thinking, max_retries=retries)
             try:
                 try:
                     solved = await self.gateway.structured(tier=tier, ctx=ctx, output=ModelSolution,
@@ -467,15 +517,27 @@ class Orchestrator:
                 if outcome.best is None:
                     raise
                 self._log(outcome, outcome.state, started, stopped="budget")
+                diag.annotate_attempt(outcome="stopped_budget")
                 break
             except (InvalidModelOutput, ModelCallFailed) as exc:
                 outcome.cost_sgd += exc.cost_sgd
                 self._log(outcome, outcome.state, started, error=exc.code, thinking=thinking,
                           cost_sgd=str(exc.cost_sgd))
+                diag.annotate_attempt(outcome="no_solution", error_code=exc.code, charged_sgd=exc.cost_sgd,
+                                      provider_truncated=getattr(exc, "truncated", False))
                 thinking_used = thinking_used or bool(thinking)  # a failed reasoning call is not tried again
                 if self._can_escalate(thinking_used, calls, outcome, time.monotonic() - run_started):
                     thinking, thinking_used = True, True
                     continue
+                # Every retry below must fit the question's cost cap (seen live: failed calls, each charged at its
+                # reservation, took one problem to SGD 0.59 against a cap of 0.30).
+                if outcome.cost_sgd + self._plain_cost() > self.question_budget:
+                    self._log(outcome, SolveState.REVISE, time.monotonic(), skipped="question_budget")
+                    if outcome.best is None:
+                        outcome.state = SolveState.FAILED
+                        outcome.error_code, outcome.error_message = exc.code, exc.message
+                        return outcome
+                    break
                 if thinking and outcome.best is None and calls == 1:
                     thinking = False  # geometry started with reasoning and it failed (often a timeout): one plain try
                     continue
@@ -499,10 +561,13 @@ class Orchestrator:
             outcome.cost_sgd += solved.cost_sgd
             self._log(outcome, outcome.state, started, model=solved.model, thinking=thinking,
                       cost_sgd=str(solved.cost_sgd))
+            diag.annotate_attempt(outcome="solution", model=solved.model, charged_sgd=solved.cost_sgd,
+                                  solution_digest=lambda value=solved.value: diag.digest(value), solution=solved.value)
 
             started = time.monotonic()
             verdicts, evidence, status = await verify_solution(outcome.formalization, solved.value, self.run)
             self._log(outcome, SolveState.VERIFY, started, status=status)
+            diag.annotate_attempt(verification={"status": status, "verdicts": verdicts, "evidence": evidence})
 
             started = time.monotonic()
             curriculum = None
@@ -511,6 +576,8 @@ class Orchestrator:
                                               self.policy)
             self._log(outcome, SolveState.CURRICULUM, started,
                       status=curriculum.status if curriculum else "NOT_CHECKED")
+            diag.annotate_attempt(curriculum=lambda report=curriculum: None if report is None else {
+                "status": report.status, "findings": report.findings, "policy_version": report.policy_version})
 
             critique: Critique | None = None
             if self.critic and solved.value.solved and status != "INCORRECT":
@@ -528,7 +595,8 @@ class Orchestrator:
                           gaps=sum(i.severity == "gap" for i in critique.issues) if critique else None)
 
             attempt = Attempt(solved.value, verdicts, evidence, status, curriculum, critique,
-                              repeated_steps(solved.value) + table_defects(solved.value))
+                              repeated_steps(solved.value) + table_defects(solved.value),
+                              reviewed_digest=diag.digest(solved.value) if critique is not None else None)
             if outcome.best is None or attempt.score() > outcome.best.score():
                 outcome.best = attempt
 
@@ -539,6 +607,9 @@ class Orchestrator:
             escalate = hard and self._can_escalate(thinking_used, calls, outcome, time.monotonic() - run_started)
             if not solved.value.solved and escalate:
                 feedback = ["Lời giải trước chưa giải được bài. Hãy suy nghĩ kỹ và giải lại từ đầu."]
+            diag.annotate_attempt(examiner_available=critique is not None, defects=attempt.defects,
+                                  became_best=outcome.best is attempt, hard=hard, escalate_next=escalate,
+                                  revision_feedback=feedback)
             if not feedback or calls > self.max_revisions:
                 break
             if outcome.cost_sgd + self._next_cost(escalate, solved.cost_sgd) > self.question_budget:
@@ -552,29 +623,80 @@ class Orchestrator:
             messages = [messages[0], ChatMessage(role="user", content=prompts.revise_user(
                 data.problem_text, solved.value.model_dump_json(), feedback))]
 
+        diag.end_attempts()
+
         # EDIT: a copy editor removes leftovers of scratch work (thinking aloud, abandoned attempts, broken fragments)
         # from the final text; it cannot change mathematics (enforced in app/agents/editor.py).
         if self.editor and outcome.best is not None and outcome.best.solution.solved:
             started = time.monotonic()
+            edit_input = outcome.best.solution
             edited, cost = await edit_solution(self.gateway, CallContext("edit", data.user_id, data.job_id),
                                                data.problem_text, outcome.best.solution,
                                                timeout_seconds=self.call_timeout)
             outcome.cost_sgd += cost
+            recheck = None
             if edited is not None and edited.parts_edited:
                 best = outcome.best
-                outcome.best = replace(
-                    best, solution=edited.solution, critique=remap_critique(best.critique, edited.step_map),
-                    curriculum=check_curriculum(solution_texts(edited.solution), edited.solution.techniques,
-                                                outcome.topics, self.policy))
+                critique = remap_critique(best.critique, edited.step_map)
+                reviewed = best.reviewed_digest  # until the examiner reads the edited text, notes are on the old one
+                # The pre-edit blocking findings on text the edit kept (unchanged or trimmed, or the whole part): an
+                # edit cannot repair mathematics, so they stay even if the re-read does not repeat them. A finding on
+                # a step the edit deleted is about text no longer shown: the re-read of the exact edited version
+                # decides, and the finding is recorded (Attempt.on_deleted_steps), not dropped silently.
+                pre_edit = acceptance_policy.blocking_issues(best.critique, best.carried)
+                gone = [i for i in pre_edit if step_deleted(i, edited.step_map)]
+                before_edit = remap_issues([i for i in pre_edit if i not in gone], edited.step_map)
+                carried = remap_issues(best.carried, edited.step_map)
+                on_deleted = best.on_deleted_steps
+                # POST-CLEANING VERIFICATION: the examiner reads the cleaned text again. A part with more errors or gaps
+                # than before means the edit removed reasoning: the whole edit is reverted.
+                recheck = "kept"
+                if self.critic and best.critique is not None:
+                    checked = await critique_solution(self.gateway, CallContext("critique", data.user_id, data.job_id),
+                                                      data.problem_text, edited.solution,
+                                                      timeout_seconds=self.call_timeout or 150)
+                    if checked is None:
+                        recheck = "unavailable"
+                        if edited.steps_removed:  # deletions are not trusted without the examiner's re-read
+                            edited, recheck = None, "reverted_unavailable"
+                    else:
+                        outcome.cost_sgd += checked.cost_sgd
+                        before = Counter(i.part for i in best.critique.blocking)
+                        after = Counter(i.part for i in checked.critique.blocking)
+                        if any(after[part] > before[part] for part in after):
+                            edited, recheck = None, "reverted"
+                        else:
+                            critique = checked.critique  # fresh, and already numbered on the edited steps
+                            reviewed, carried = diag.digest(edited.solution), before_edit
+                            on_deleted = [*best.on_deleted_steps, *gone]
+                if edited is not None:
+                    outcome.best = replace(
+                        best, solution=edited.solution, critique=critique, reviewed_digest=reviewed, carried=carried,
+                        on_deleted_steps=on_deleted,
+                        curriculum=check_curriculum(solution_texts(edited.solution), edited.solution.techniques,
+                                                    outcome.topics, self.policy))
             self._log(outcome, SolveState.EDIT, started, edited=edited is not None,
                       parts_edited=edited.parts_edited if edited else 0,
-                      steps_removed=edited.steps_removed if edited else 0)
+                      steps_removed=edited.steps_removed if edited else 0,
+                      **({"recheck": recheck} if recheck else {}))
+            diag.emit("edit_result", input_solution_digest=lambda: diag.digest(edit_input),
+                      output_solution_digest=lambda: diag.digest(outcome.best.solution if outcome.best else None),
+                      kept=edited is not None, recheck=recheck, parts_edited=edited.parts_edited if edited else 0,
+                      steps_removed=edited.steps_removed if edited else 0, step_map=edited.step_map if edited else None)
 
+        # ACCEPTANCE: may the final version of the best attempt be presented as a lesson? Decided on the exact text
+        # that would be shown, before the remaining findings are written into its verdicts.
         if outcome.best is not None:
+            outcome.acceptance = outcome.best.acceptance()
+            diag.emit("acceptance", **outcome.acceptance.record())
+            if not outcome.acceptance.accepted:
+                self._log(outcome, SolveState.HINTS, time.monotonic(),
+                          skipped=f"not_accepted:{outcome.acceptance.reason}")
             mark_remaining_issues(outcome.best)
 
-        # HINTS: derived once from the best solution, checked so they never reveal the answer.
-        if outcome.best is not None and outcome.best.solution.solved and outcome.best.status != "INCORRECT":
+        # HINTS: derived once from an accepted solution, checked so they never reveal the answer. A withheld attempt
+        # gets none: hints from a flawed solution would teach its mistake.
+        if outcome.best is not None and outcome.acceptance is not None and outcome.acceptance.accepted:
             outcome.state = SolveState.HINTS
             started = time.monotonic()
             try:

@@ -1,0 +1,98 @@
+run baseline-v1: 25 problems, 0 done, 25 to go
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+hanoi-2025-chuyen/I.2        155s SGD 0.017090  PARTIALLY_VERIFIED correct=True COMPLIANT
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+invalid_structured_output
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+invalid_structured_output
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+invalid_structured_output
+hanoi-2025-chuyen/III.1b     858s SGD 0.587040  None correct=False None
+khtn-2025-vong2/I.1          717s SGD 0.346413  PARTIALLY_VERIFIED correct=True COMPLIANT
+model_call_error
+model_call_error
+model_call_error
+invalid_structured_output
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+khtn-2025-vong2/I.2          205s SGD 0.556471  None correct=False None
+run baseline-v1: 25 problems, 0 done, 25 to go
+model_call_error
+hanoi-2025-chuyen/I.2         40s SGD 0.013602  PARTIALLY_VERIFIED correct=True COMPLIANT
+invalid_structured_output
+model_call_error
+model_call_error
+model_call_error
+hanoi-2025-chuyen/III.1b     541s SGD 0.269067  INCORRECT correct=False NON_COMPLIANT
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+khtn-2025-vong2/I.2           82s SGD 0.245163  INCORRECT correct=False COMPLIANT_WITH_WARNINGS
+invalid_structured_output
+ptnk-2023-chuyen/3a          144s SGD 0.027095  UNVERIFIED correct=False COMPLIANT
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+ptnk-2024-chuyen/1.1         255s SGD 0.222018  VERIFIED correct=True COMPLIANT
+hcm-2025-thuong/1b            28s SGD 0.012244  UNVERIFIED correct=True COMPLIANT
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+hcm-2025-thuong/2b            67s SGD 0.185469  VERIFIED correct=True COMPLIANT
+model_call_error
+model_call_error
+khtn-2025-vong2/I.1         1285s SGD 0.146728  PARTIALLY_VERIFIED correct=True COMPLIANT
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+hcm-2024-thuong/7            375s SGD 0.139455  UNVERIFIED correct=True COMPLIANT
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+model_call_error
+quangnam-2025-chuyen/7       117s SGD 0.304180  INCORRECT correct=False NON_COMPLIANT
+quangnam-2025-chuyen/6       287s SGD 0.150941  PARTIALLY_VERIFIED correct=True COMPLIANT

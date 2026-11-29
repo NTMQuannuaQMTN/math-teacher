@@ -109,8 +109,11 @@ async def test_streamed_reply_is_assembled_without_the_hidden_reasoning() -> Non
 
 async def test_stream_error_and_empty_stream_are_reported() -> None:
     with pytest.raises(ProviderError) as excinfo:
-        await provider(lambda r: sse({"error": {"message": "overloaded"}})).chat(REQ)
-    assert excinfo.value.kind == "server_error"
+        error = {"error": {"message": "overloaded", "type": "server_error", "code": 503}}
+        await provider(lambda r: sse(error)).chat(REQ)
+    assert excinfo.value.kind == "server_error" and excinfo.value.retryable
+    assert str(excinfo.value) == ("SoCLaaS stream error: message=overloaded; type=server_error; code=503 "
+                                  "(after no content)")
     with pytest.raises(ProviderError) as excinfo:
         await provider(lambda r: httpx.Response(200, headers={"content-type": "text/event-stream"},
                                                 content=b"data: [DONE]\n\n")).chat(REQ)

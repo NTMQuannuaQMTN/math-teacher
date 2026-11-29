@@ -56,7 +56,10 @@ def answer_matches(expected: dict[str, Any] | None, solution: ModelSolution | No
         return None if not expected else False
     answers = [p.machine_answer for p in solution.parts]
     if "value" in expected:
-        return any(a.value is not None and _equal(a.value, expected["value"]) for a in answers)
+        # A single value may also come as a one-element set ("tìm m" → [{"m": "0"}]); both forms are right.
+        return any((a.value is not None and _equal(a.value, expected["value"]))
+                   or (a.solutions is not None and len(a.solutions) == 1 and len(a.solutions[0]) == 1
+                       and _equal(str(next(iter(a.solutions[0].values()))), expected["value"])) for a in answers)
     names: list[str] = expected["variables"]
     want = {tuple(v) for v in expected["solutions"]}
     for answer in answers:
@@ -100,6 +103,8 @@ async def run_item(orchestrator: Orchestrator, item: dict[str, Any], semaphore: 
         row = {
             "id": item["id"], "topic": item["topic"], "kind": item["kind"], "state": outcome.state.value,
             "verification": best.status if best else None,
+            # Whether students would see it (app/verification/acceptance.py); `correct` judges the generated maths.
+            "acceptance": outcome.acceptance.reason if outcome.acceptance else None,
             "curriculum": (best.curriculum.status if best and best.curriculum else None),
             "curriculum_findings": [{"rule": f.rule_id, "severity": f.severity, "excerpt": f.excerpt}
                                     for f in best.curriculum.findings] if best and best.curriculum else [],

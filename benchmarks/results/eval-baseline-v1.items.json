@@ -1,0 +1,33 @@
+{
+ "run": "baseline-v1",
+ "split": "dev",
+ "pipeline_version": "solve-2026.11.2",
+ "created_at": "2026-11-18T01:08:52+00:00",
+ "ids": [
+  "hanoi-2025-chuyen/I.2",
+  "hanoi-2025-chuyen/III.1b",
+  "khtn-2025-vong2/I.1",
+  "khtn-2025-vong2/I.2",
+  "ptnk-2023-chuyen/3a",
+  "ptnk-2024-chuyen/1.1",
+  "hcm-2025-thuong/1b",
+  "hcm-2025-thuong/2b",
+  "hcm-2024-thuong/7",
+  "quangnam-2025-chuyen/6",
+  "quangnam-2025-chuyen/7",
+  "haiphong-2025-chuyen/1a",
+  "haiphong-2025-chuyen/5b",
+  "haiphong-2025-chuyen-dubi/5a",
+  "haiphong-2025-chuyen-dubi/5b",
+  "quangninh-2025-thuong/II.2",
+  "quangninh-2025-thuong/II.5",
+  "quangninh-2025-thuong/II.7",
+  "thanhhoa-2025-thuong/11",
+  "thanhhoa-2025-thuong/12",
+  "haiduong-2023-chuyen/3.1",
+  "haiduong-2023-chuyen/3.2",
+  "dongnai-2024-chuyen/2.1",
+  "dongnai-2024-chuyen/4.1",
+  "quangbinh-2022-chuyen/4"
+ ]
+}

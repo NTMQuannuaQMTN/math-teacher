@@ -1,0 +1,50 @@
+{
+ "all": {
+  "problems": 2,
+  "with_reference": 2,
+  "answer_accuracy": 1.0,
+  "correct": 2,
+  "wrong": 0,
+  "status": {
+   "PARTIALLY_VERIFIED": 2
+  },
+  "verified_rate": 0.0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "wrong_flagged_uncertain": 0,
+  "curriculum_compliant": 2,
+  "curriculum_warnings": 0,
+  "examiner_blocking_issues": 1,
+  "errors": 0,
+  "seconds_mean": 436,
+  "seconds_p95": 717.0,
+  "cost_sgd_total": "0.363503",
+  "cost_sgd_mean": "0.1818",
+  "cost_sgd_per_correct": "0.1818",
+  "attempts_mean": 1.5
+ },
+ "algebra": {
+  "problems": 2,
+  "with_reference": 2,
+  "answer_accuracy": 1.0,
+  "correct": 2,
+  "wrong": 0,
+  "status": {
+   "PARTIALLY_VERIFIED": 2
+  },
+  "verified_rate": 0.0,
+  "false_accept": 0,
+  "false_reject": 0,
+  "wrong_flagged_uncertain": 0,
+  "curriculum_compliant": 2,
+  "curriculum_warnings": 0,
+  "examiner_blocking_issues": 1,
+  "errors": 0,
+  "seconds_mean": 436,
+  "seconds_p95": 717.0,
+  "cost_sgd_total": "0.363503",
+  "cost_sgd_mean": "0.1818",
+  "cost_sgd_per_correct": "0.1818",
+  "attempts_mean": 1.5
+ }
+}

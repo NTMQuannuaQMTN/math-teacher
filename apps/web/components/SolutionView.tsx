@@ -71,6 +71,11 @@ export function SolutionView({ solution }: { solution: SolutionOut }) {
                 : "Lời giải chưa được công cụ kiểm chứng. Hãy đọc với tinh thần phản biện."}
           </p>
         )}
+        {solution.acceptance === "accepted" && solution.examiner === "unavailable" && (
+          <p className="mt-3 rounded-lg bg-wash px-3 py-2 text-sm">
+            Các bước lập luận của lời giải này chưa được giám khảo đọc lại; hãy tự kiểm tra từng bước.
+          </p>
+        )}
         {solution.stale && (
           <p className="mt-3 rounded-lg bg-wash px-3 py-2 text-sm">
             Đề bài đã được sửa sau khi giải. Bấm “Giải lại” để có lời giải mới.

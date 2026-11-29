@@ -2,14 +2,15 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, tzinfo
 from decimal import Decimal
 
 import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 
+import app.billing.budget as budget_module
 from app.billing.budget import BudgetRestricted, BudgetState, UserBudgetExceeded
 from app.container import Container
 from app.errors import BudgetExceeded
@@ -133,6 +134,30 @@ async def test_stale_reservations_expire_at_full_cost(container: Container) -> N
     async with container.db.sessionmaker() as session:
         call = await session.get(LlmCall, r.id)
         assert call is not None and call.status == "expired"
+
+
+async def test_expiry_age_is_measured_on_the_database_clock(container: Container,
+                                                            monkeypatch: pytest.MonkeyPatch) -> None:
+    """A reservation the database stamped seconds ago is live, even when this process's clock runs an hour ahead."""
+    r = await reserve(container, "2")
+    async with container.db.sessionmaker() as session:
+        await session.execute(update(LlmCall).where(LlmCall.id == r.id)
+                              .values(created_at=func.now() - timedelta(seconds=13)))
+        await session.commit()
+
+    class AheadClock(datetime):
+        @classmethod
+        def now(cls, tz: tzinfo | None = None) -> AheadClock:
+            return cls.fromtimestamp((datetime.now(tz) + timedelta(hours=1)).timestamp(), tz)
+
+    monkeypatch.setattr(budget_module, "datetime", AheadClock)
+    assert await container.budget.expire_stale() == 0
+    monkeypatch.undo()
+    async with container.db.sessionmaker() as session:
+        await session.execute(update(LlmCall).where(LlmCall.id == r.id).values(
+            created_at=func.now() - timedelta(seconds=container.settings.reservation_ttl_seconds + 5)))
+        await session.commit()
+    assert await container.budget.expire_stale() == 1
 
 
 async def test_settlement_applies_to_reservation_day(container: Container) -> None:

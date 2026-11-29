@@ -26,13 +26,19 @@ export function HintPanel({
 }) {
   const opened = solution.hints.length;
   const remaining = solution.hints_total - opened;
+  // No lesson: the solver found none, or the attempt was withheld for an unresolved mathematical problem.
+  const noLesson = solution.solved === false;
   return (
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Gợi ý</h2>
         <VerdictBadges solution={solution} />
       </div>
-      {solution.hints_total > 0 ? (
+      {noLesson ? (
+        <p role="status" className="mt-2 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-800">
+          {solution.unsolved_reason_vi ?? "Hệ thống chưa giải được bài này một cách đáng tin cậy."}
+        </p>
+      ) : solution.hints_total > 0 ? (
         <p className="mt-1 text-sm text-muted">
           Hãy thử tự giải sau mỗi gợi ý. Có {solution.hints_total} gợi ý, mỗi gợi ý cụ thể hơn gợi ý trước.
         </p>
@@ -59,12 +65,14 @@ export function HintPanel({
             {opened === 0 ? "Xem gợi ý đầu tiên" : `Xem gợi ý tiếp theo (${opened + 1}/${solution.hints_total})`}
           </Button>
         )}
-        <Button variant={remaining > 0 ? "secondary" : "primary"} onClick={onReveal}
-          disabled={busy || !solution.can_reveal_solution}>
-          Xem lời giải đầy đủ
-        </Button>
+        {!noLesson && (
+          <Button variant={remaining > 0 ? "secondary" : "primary"} onClick={onReveal}
+            disabled={busy || !solution.can_reveal_solution}>
+            Xem lời giải đầy đủ
+          </Button>
+        )}
       </div>
-      {!solution.can_reveal_solution && solution.reveal_locked_reason && (
+      {!noLesson && !solution.can_reveal_solution && solution.reveal_locked_reason && (
         <p className="mt-2 text-sm text-muted">{solution.reveal_locked_reason}</p>
       )}
     </Card>

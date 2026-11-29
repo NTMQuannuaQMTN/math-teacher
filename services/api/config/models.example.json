@@ -1,11 +1,11 @@
 {
   "provider": "soclaas",
-  "_comment": "Copy to config/models.json. Model ids MUST be checked against GET /v1/models for your key (scripts/soclaas_probe.py). Prices are never assumed: a model with pricing=null cannot be called. SoCLaaS publishes no price list; if your key is free, set prices to 0 explicitly after confirming. Use structured_output json_object, not json_schema: SoCLaaS's constrained json_schema decoding mangles LaTeX backslashes. Optional routing keys geometry_formalize and geometry_reasoning send geometry figures/proofs to another model (they default to the reasoning model); a model needs its SoCLaaS portal price before it can be routed.",
+  "_comment": "Copy to config/models.json. Model ids MUST be checked against GET /v1/models for your key (scripts/soclaas_probe.py). Prices are never assumed: a model with pricing=null cannot be called. SoCLaaS publishes no price list; if your key is free, set prices to 0 explicitly after confirming. Use structured_output json_object, not json_schema: SoCLaaS's constrained json_schema decoding mangles LaTeX backslashes. Optional routing keys geometry_formalize and geometry_reasoning send geometry figures/proofs to another model (they default to the reasoning model); a model needs its SoCLaaS portal price before it can be routed. structured_output is none for the Qwen models (2026-11-28): SoCLaaS rejected json_object requests on engines locked to another structured-output backend (\"only supports one backend per engine … 'guidance' … 'xgrammar'\"), 12 of 42 calls in the overnight diagnosis; the schema is in the prompt and every reply is validated locally either way.",
   "models": [
     {
       "id": "qwen3.8:27b",
       "vision": true,
-      "structured_output": "json_object",
+      "structured_output": "none",
       "max_output_tokens": 8192,
       "context_window": 32768,
       "image_patch_px": 28,
@@ -18,7 +18,7 @@
     {
       "id": "qwen3.6:35b",
       "vision": false,
-      "structured_output": "json_object",
+      "structured_output": "none",
       "max_output_tokens": 8192,
       "context_window": 32768,
       "pricing": null,

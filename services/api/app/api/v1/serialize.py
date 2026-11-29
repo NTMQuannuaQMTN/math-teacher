@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from ...models import Asset, Document, DocumentPage, Job, Question, Solution
-from ...solvers.service import SolutionView
+from ...solvers.service import SolutionView, presented
 from .schemas import (
     AssetOut,
     DocumentOut,
@@ -73,9 +73,13 @@ def _normalize(label: str) -> str:
 def solution_out(solution: Solution, question_version: int, *, hints_revealed: int = 0, revealed: bool = False,
                  can_reveal: bool = False, locked_reason: str | None = None,
                  figure_id: Any = None) -> SolutionOut:
-    """Serialize a solution for one student. Unrevealed solutions carry statuses and opened hints only."""
-    result = solution.result or {}
-    all_hints = result.get("hints") or []
+    """Serialize a solution for one student. Unrevealed solutions carry statuses and opened hints only. Everything is
+    read through the acceptance policy: a withheld attempt (new, or stored before the policy) is shown as "not
+    solved" with its explanation, never as a lesson."""
+    view = presented(solution)
+    result = view.result
+    all_hints = view.hints
+    decision = view.acceptance
     model = result.get("solution") or {}
     verdicts = result.get("verdicts") or []
     by_label = {_normalize(v["label"]): v for v in verdicts}
@@ -89,7 +93,10 @@ def solution_out(solution: Solution, question_version: int, *, hints_revealed: i
                       "verdict": {"status": verdict["status"], "reason_vi": verdict["reason_vi"]} if verdict else None})
     return SolutionOut.model_validate({
         "id": solution.id, "question_id": solution.question_id, "status": solution.status,
-        "verification_status": solution.verification_status, "curriculum_status": solution.curriculum_status,
+        "verification_status": view.verification_status, "curriculum_status": view.curriculum_status,
+        "acceptance": None if decision is None else ("withheld" if decision.withheld else decision.reason),
+        "unresolved": decision.unresolved if decision is not None and decision.withheld else None,
+        "examiner": decision.examiner if decision is not None and decision.accepted else None,
         "topics": [t for t in solution.topics if t in ("algebra", "geometry", "number_theory", "combinatorics")],
         "solved": model.get("solved"), "unsolved_reason_vi": model.get("unsolved_reason_vi"),
         "approach_vi": model.get("approach_vi") if revealed else None,

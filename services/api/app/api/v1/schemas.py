@@ -292,6 +292,16 @@ class SolutionOut(BaseModel):
     status: Literal["queued", "running", "done", "failed"]
     verification_status: VerificationStatusName | None
     curriculum_status: CurriculumStatusName | None
+    acceptance: Literal["accepted", "not_solved", "withheld"] | None = Field(
+        default=None, description="accepted: may be used as a lesson (its label says how far it was checked). "
+        "not_solved: the solver found no solution. withheld: an attempt with a known, unresolved mathematical problem "
+        "(refuted answer, examiner error or gap): not shown; `unsolved_reason_vi` explains. None until done.")
+    unresolved: Literal["proof", "both"] | None = Field(
+        default=None, description="For a withheld attempt: only the reasoning (the answer itself was checked exactly, "
+        "or it is a proof), or the answer as well.")
+    examiner: Literal["reviewed", "earlier_version", "unavailable", "unknown"] | None = Field(
+        default=None, description="For an accepted solution: whether the examiner read this exact text. Finding "
+        "nothing is not a proof of correctness.")
     topics: list[Topic]
     solved: bool | None
     unsolved_reason_vi: str | None
