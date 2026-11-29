@@ -32,6 +32,10 @@ const nextConfig: NextConfig = {
   // The repo root has its own lockfile (dev tooling); keep Turbopack rooted at the web app.
   turbopack: { root: fileURLToPath(new URL(".", import.meta.url)) },
   agentRules: false,
+  experimental: {
+    // Nudge coding agents only about security upgrades (Next.js's default, kept explicit).
+    agentUpgrade: "security",
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
