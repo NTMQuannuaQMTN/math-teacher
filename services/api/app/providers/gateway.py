@@ -304,16 +304,24 @@ class LLMGateway:
             for repair in range(self.max_repair_attempts + 1):
                 # A JSON repair needs no reasoning: it runs with thinking off, the normal budget and timeout.
                 think_now = bool(thinking) and repair == 0
+                # EXPERIMENTAL: a reasoning round samples at no less than the model's thinking_min_temperature
+                # (ModelSpec; hypothesis: near-greedy hidden reasoning repeats itself until the output limit).
+                round_temperature = temperature
+                if think_now and controllable and spec.thinking_min_temperature is not None:
+                    round_temperature = max(temperature, spec.thinking_min_temperature)
                 request = ChatRequest(model=spec.id, messages=conversation,
                                       max_tokens=max_tokens if think_now or not thinking
                                       else min(spec.max_output_tokens, max_tokens),
-                                      temperature=temperature, response_schema=schema, schema_name=schema_name,
+                                      temperature=round_temperature, response_schema=schema, schema_name=schema_name,
                                       structured_mode=spec.structured_output,
                                       thinking=(think_now if thinking else thinking) if controllable else None,
+                                      reasoning_effort=spec.thinking_reasoning_effort
+                                      if think_now and controllable else None,
                                       timeout_seconds=timeout if think_now or not thinking else timeout_seconds)
                 with evidence.span("format_round", round=repair, is_repair=repair > 0, thinking=request.thinking,
-                                   max_tokens=request.max_tokens, timeout_seconds=request.timeout_seconds
-                                   ) as round_span:
+                                   max_tokens=request.max_tokens, timeout_seconds=request.timeout_seconds,
+                                   temperature=request.temperature,
+                                   reasoning_effort=request.reasoning_effort) as round_span:
                     try:
                         result, cost, attempts = await self._call_with_retries(spec, tier, request, ctx, max_retries)
                     except ModelCallFailed as exc:

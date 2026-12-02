@@ -13,7 +13,8 @@
       "notes": "Vision model used in public SoCLaaS labs (lab 112). Unverified for this key.",
       "thinking_control": "chat_template_kwargs",
       "thinking_max_output_tokens": 24000,
-      "thinking_timeout_seconds": 840
+      "thinking_timeout_seconds": 840,
+      "thinking_min_temperature": 0.6
     },
     {
       "id": "qwen3.6:35b",
