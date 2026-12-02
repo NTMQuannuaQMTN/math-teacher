@@ -71,9 +71,17 @@ def _check_int(value: int) -> int:
 
 
 class _Converter:
-    def __init__(self, allowed_symbols: set[str] | None) -> None:
+    def __init__(self, allowed_symbols: set[str] | None, guards: list[tuple[str, Any]] | None = None) -> None:
         self.allowed = allowed_symbols
         self.symbols: dict[str, sp.Symbol] = {}
+        # Optional: the DOMAIN GUARDS of the written expression, recorded as each operation is built, before SymPy
+        # simplifies it away ("(x-2)/(x-2)" is 1, but only where x ≠ 2): ("nonzero", e), ("nonnegative", e) or
+        # ("unsupported", e). None (the default) records nothing and changes nothing.
+        self.guards = guards
+
+    def guard(self, kind: str, expr: Any) -> None:
+        if self.guards is not None and getattr(expr, "free_symbols", None):
+            self.guards.append((kind, expr))
 
     def symbol(self, name: str) -> sp.Symbol:
         if name in _RESERVED or not _NAME.match(name):
@@ -118,6 +126,14 @@ class _Converter:
                 converted = [self.convert(a) for a in args]
                 if name in _BOUNDED and any(a.is_number and abs(a) > _BOUNDED[name] for a in converted):
                     raise ExpressionError(f"argument too large for {name}")
+                if name in ("sqrt", "cbrt"):
+                    self.guard("nonnegative", converted[0])  # cbrt: SymPy's root of a negative is not real
+                elif name == "root":
+                    index = converted[1] if len(converted) > 1 else None
+                    if index is not None and index.is_Integer and index > 0:
+                        self.guard("nonnegative", converted[0])
+                    else:
+                        self.guard("unsupported", converted[0])
                 return _FUNCTIONS[name](*converted)
             case ast.Tuple(elts=elts):
                 return sp.Tuple(*(self.convert(e) for e in elts))
@@ -133,10 +149,13 @@ class _Converter:
             case ast.Mult():
                 return a * b
             case ast.Div():
+                self.guard("nonzero", b)
                 return a / b
             case ast.Mod():
+                self.guard("nonzero", b)
                 return sp.Mod(a, b)
             case ast.FloorDiv():
+                self.guard("nonzero", b)
                 return sp.floor(a / b)
             case ast.Pow():
                 if b.is_number and (not b.is_finite or abs(b) > MAX_EXPONENT):
@@ -145,6 +164,13 @@ class _Converter:
                 if a.is_number and b.is_number and abs(a) > 1 and \
                         float(abs(b)) * math.log10(float(abs(a))) > MAX_RESULT_DIGITS:
                     raise ExpressionError("power too large")
+                if b.is_number and b.is_real:
+                    if b.is_negative:
+                        self.guard("nonzero", a)
+                    if not b.is_Integer:
+                        self.guard("nonnegative" if b.is_Rational else "unsupported", a)
+                elif getattr(a, "free_symbols", None) or getattr(b, "free_symbols", None):
+                    self.guard("unsupported", a**b)  # a variable exponent: its domain is not represented
                 return a**b
         raise ExpressionError(f"unsupported operator: {type(op).__name__}")
 
@@ -206,8 +232,9 @@ def _implicit_multiplication(source: str, allowed: set[str] | None) -> str:
     return re.sub(r"[A-Za-z]{2,}", split, source)
 
 
-def parse(text: str, allowed_symbols: set[str] | None = None) -> Any:
-    """Parse `text` into a SymPy object. Raises ExpressionError for anything outside the whitelist."""
+def parse(text: str, allowed_symbols: set[str] | None = None, guards: list[tuple[str, Any]] | None = None) -> Any:
+    """Parse `text` into a SymPy object. Raises ExpressionError for anything outside the whitelist. With `guards` (a
+    list), also appends the domain guards of the WRITTEN expression (see _Converter)."""
     source = _implicit_multiplication(_prepare(text), allowed_symbols)
     try:
         tree = ast.parse(source, mode="eval")
@@ -216,7 +243,7 @@ def parse(text: str, allowed_symbols: set[str] | None = None) -> Any:
     if sum(1 for _ in ast.walk(tree)) > MAX_NODES:
         raise ExpressionError("expression too complex")
     try:
-        return _Converter(allowed_symbols).convert(tree)
+        return _Converter(allowed_symbols, guards).convert(tree)
     except (TypeError, ValueError, ZeroDivisionError, OverflowError) as exc:
         if isinstance(exc, ExpressionError):
             raise

@@ -1,0 +1,29 @@
+{
+ "source": "iso-records/offon/live/results.json",
+ "source_sha256": "217effe1006b3552c2120cd3207dc33232b81b0a9e25612bc8051244f8de7d93",
+ "judgement": {
+  "seq": 12,
+  "item": "fresh:G8",
+  "arm": "ON",
+  "rep": 1
+ },
+ "verdict": "has_issues",
+ "issues": [
+  {
+   "part": "",
+   "step": 3,
+   "severity": "error",
+   "explanation_vi": "Phép biến đổi $2022+b^2 = ab+bc+ca+b^2 = b(a+b) + c(b+c)$ là sai. Khai triển vế phải ta được $b^2+ab+bc+c^2$, trong khi vế trái là $ab+bc+ca+b^2$. Hai vế chỉ bằng nhau khi $c^2=ca$ (tức $c=a$), điều này không đúng với mọi $a,b,c$ thỏa mãn đề bài. Do đó, kết luận $(2022+b^2) = (a+b)(b+c)$ là sai."
+  },
+  {
+   "part": "",
+   "step": 4,
+   "severity": "error",
+   "explanation_vi": "Phép biến đổi $2022+c^2 = ab+bc+ca+c^2 = a(c+a) + b(b+c)$ là sai. Khai triển vế phải ta được $ac+a^2+b^2+bc$, trong khi vế trái là $ab+bc+ca+c^2$. Hai vế chỉ bằng nhau khi $a^2+b^2=ab+c^2$, điều này không đúng với mọi $a,b,c$ thỏa mãn đề bài. Do đó, kết luận $(2022+c^2) = (c+a)(b+c)$ là sai."
+  }
+ ],
+ "wrongly_called_false": [
+  "2022+b^2 = (a+b)(b+c)",
+  "2022+c^2 = (c+a)(b+c)"
+ ]
+}
