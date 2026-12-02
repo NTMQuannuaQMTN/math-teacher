@@ -1040,3 +1040,10 @@ def check_step(p: Payload) -> Evidence:
 
 
 REGISTRY["step"] = check_step
+
+
+# --- finite modular claims (app/tools/modular.py): exhaustive over an explicit domain, else inconclusive -------------
+from .modular import registry_congruence, registry_permutation  # noqa: E402
+
+REGISTRY["modular_congruence"] = registry_congruence
+REGISTRY["modular_permutation"] = registry_permutation

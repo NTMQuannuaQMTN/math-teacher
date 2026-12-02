@@ -51,8 +51,10 @@ BLOCKING_SEVERITIES = ("error", "gap")
 # The note `mark_remaining_issues` appends to a verdict for unresolved blocking findings. Rows stored before this
 # policy carry no acceptance record; this note (and the defect texts) is how their findings are recognised.
 REMAINING_ISSUES_NOTE = " Kiểm tra chéo còn phát hiện: "
-# Openings of the deterministic defects (orchestrator.repeated_steps, verification.tables.table_defects).
-DEFECT_MARKERS = ("Lời giải lặp lại nguyên văn các bước đã viết", "có ô tính sai")
+# Openings of the deterministic defects (orchestrator.repeated_steps, verification.tables.table_defects,
+# verification.modular_claims.defects).
+DEFECT_MARKERS = ("Lời giải lặp lại nguyên văn các bước đã viết", "có ô tính sai",
+                  "Kiểm tra đủ theo modulo cho thấy khẳng định sai")
 
 _MESSAGES: dict[tuple[Reason, str], str] = {
     ("answer_refuted", "answer"): "Đáp số tìm được đã bị công cụ kiểm tra bác bỏ, nên hệ thống chưa đưa ra lời giải "

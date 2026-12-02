@@ -1,0 +1,3874 @@
+{
+ "_comment": "Captured 2026-11-29 production solves of stored question 18fa6d70 (= benchmark ptnk-2026-chuyen/4, TEST split): solution rows read-only from the local database, user/owner/job ids removed. Used only to test the acceptance decision and finding/version association; never shown to the solver.",
+ "runs": [
+  {
+   "solution_id": "6c690bc8-43d0-42e2-99db-a682ac5cdd78",
+   "created_at": "2026-11-29T03:25:56.294948+00:00",
+   "pipeline_version": "solve-2026.11.5",
+   "verification_status": "UNSOLVED",
+   "trace": [
+    {
+     "ms": 0,
+     "state": "classify",
+     "topics": [
+      "geometry"
+     ]
+    },
+    {
+     "ms": 33234,
+     "parts": 3,
+     "state": "formalize",
+     "repaired": false,
+     "templates": [
+      "geometry",
+      "geometry",
+      "geometry"
+     ],
+     "figure_problems": 1,
+     "figure_repaired": true,
+     "figure_problems_after_repair": 0
+    },
+    {
+     "ms": 363072,
+     "error": "invalid_model_output",
+     "state": "solve",
+     "cost_sgd": "0.078699",
+     "thinking": true
+    },
+    {
+     "ms": 47201,
+     "model": "qwen3.8:27b",
+     "state": "revise",
+     "cost_sgd": "0.012542",
+     "thinking": false
+    },
+    {
+     "ms": 1452,
+     "state": "verify",
+     "status": "UNVERIFIED"
+    },
+    {
+     "ms": 4,
+     "state": "curriculum",
+     "status": "COMPLIANT_WITH_WARNINGS"
+    },
+    {
+     "ms": 13706,
+     "gaps": 4,
+     "state": "critique",
+     "errors": 2,
+     "verdict": "has_issues"
+    },
+    {
+     "ms": 215358,
+     "error": "invalid_model_output",
+     "state": "revise",
+     "cost_sgd": "0.036456",
+     "thinking": false
+    },
+    {
+     "ms": 27593,
+     "state": "edit",
+     "edited": false,
+     "recheck": "reverted",
+     "parts_edited": 0,
+     "steps_removed": 0
+    },
+    {
+     "ms": 0,
+     "state": "hints",
+     "skipped": "not_accepted:blocking_findings"
+    }
+   ],
+   "acceptance": {
+    "reason": "blocking_findings",
+    "version": 1,
+    "examiner": "reviewed",
+    "findings": [
+     "Sai (Ý a) bước 3): Khẳng định $ID \\perp EF$ là sai. Trong tam giác $ABC$ nhọn không cân, đường phân giác $AD$ (chứa $I$ và $D$) không vuông góc với dây tiếp xúc $EF$. $EF$ chỉ vuông góc với $AI$ (phân giác góc $A$) nếu $AB=AC$, nhưng đề bài cho $AB < AC$.",
+     "Thiếu lập luận (Ý a) bước 39): Kết luận $\\triangle IJD \\backsim \\triangle IDA$ (g.g) dựa trên $\\widehat{IJD} = \\widehat{IDA}$ và $\\widehat{IDJ} = \\widehat{IAD}$ nhưng không có bằng chứng nào cho các đẳng thức góc này. Các bước trước đó (33-38) chỉ là phỏng đoán và tự hỏi, không chứng minh được.",
+     "Thiếu lập luận (Ý b) bước 8): Khẳng định $\\widehat{IHD} = \\widehat{IDK}$ (cmt) nhưng thực tế chưa chứng minh. Bước 3 chỉ ghi 'cần chứng minh'. Các bước 4-7 chứng minh $\\widehat{IJD} = \\widehat{IDK}$, không phải $\\widehat{IHD}$. Việc suy ra $\\widehat{IHD} = \\widehat{IDK}$ là thiếu cơ sở.",
+     "Thiếu lập luận (Ý b) bước 10): Suy ra $I, J, D, H$ cùng thuộc một đường tròn từ $\\widehat{IJD} = \\widehat{IHD}$ là thiếu điều kiện. Hai góc này cùng chắn cung $ID$ chỉ khi $J$ và $H$ nằm cùng phía đối với $ID$. Đề bài không chứng minh điều này, và trong hình vẽ thực tế, $J$ và $H$ có thể nằm khác phía.",
+     "Sai (Ý c) bước 17): Suy ra $A, G, D$ thẳng hàng từ $\\widehat{IGD} = \\widehat{IDA}$ là sai logic. Hai góc này có chung đỉnh $D$ và cạnh $DI$, nhưng không đủ để kết luận $A, G, D$ thẳng hàng. Cần chứng minh $\\widehat{IGD} + \\widehat{IGD'} = 180^\\circ$ hoặc dùng tính chất tiếp tuyến, nhưng lập luận này không hợp lệ.",
+     "Thiếu lập luận (Ý c) bước 22): Kết luận $AL$ và $GJ$ cắt nhau trên $(I)$ mà không có bất kỳ bước chứng minh nào. Các bước 18-21 chỉ nêu ý định ('Dùng tính chất đồng quy hoặc tiếp tuyến') nhưng không thực hiện bất kỳ phép tính hay lập luận nào.",
+     "Lời giải lặp lại nguyên văn các bước đã viết (ý a) bước 25): đây là bế tắc. Hãy giải lại bằng một hướng khác, không lặp lại bước nào."
+    ],
+    "message_vi": "Chứng minh tìm được còn lỗi hoặc thiếu lập luận chưa được khắc phục, nên hệ thống chưa đưa ra lời giải cho bài này. Em có thể bấm “Giải lại”.",
+    "unresolved": "proof",
+    "attempt_status": "UNVERIFIED",
+    "reviewed_digest": "a7934f41363414ce",
+    "solution_digest": "a7934f41363414ce",
+    "carried_findings": 0,
+    "on_deleted_steps": [],
+    "attempt_curriculum_status": "COMPLIANT_WITH_WARNINGS"
+   },
+   "formalization": {
+    "parts": [
+     {
+      "task": "prove",
+      "label": "a",
+      "template": {
+       "kind": "geometry",
+       "spec": {
+        "goals": [],
+        "givens": [
+         {
+          "kind": "acute",
+          "points": [
+           "A",
+           "B",
+           "C"
+          ]
+         },
+         {
+          "kind": "length_less",
+          "segments": [
+           [
+            "A",
+            "B"
+           ],
+           [
+            "A",
+            "C"
+           ]
+          ]
+         },
+         {
+          "kind": "on_circle",
+          "point": "E",
+          "circle": "cI"
+         },
+         {
+          "kind": "on_circle",
+          "point": "F",
+          "circle": "cI"
+         }
+        ],
+        "objects": [
+         {
+          "x": null,
+          "y": null,
+          "id": "A",
+          "kind": "free_point"
+         },
+         {
+          "x": null,
+          "y": null,
+          "id": "B",
+          "kind": "free_point"
+         },
+         {
+          "x": null,
+          "y": null,
+          "id": "C",
+          "kind": "free_point"
+         },
+         {
+          "id": "AB",
+          "kind": "segment",
+          "through": [
+           "A",
+           "B"
+          ]
+         },
+         {
+          "id": "BC",
+          "kind": "segment",
+          "through": [
+           "B",
+           "C"
+          ]
+         },
+         {
+          "id": "CA",
+          "kind": "segment",
+          "through": [
+           "C",
+           "A"
+          ]
+         },
+         {
+          "id": "I",
+          "kind": "incenter",
+          "points": [
+           "A",
+           "B",
+           "C"
+          ]
+         },
+         {
+          "id": "D",
+          "kind": "projection",
+          "line": "BC",
+          "point": "I"
+         },
+         {
+          "id": "E",
+          "kind": "projection",
+          "line": "CA",
+          "point": "I"
+         },
+         {
+          "id": "F",
+          "kind": "projection",
+          "line": "AB",
+          "point": "I"
+         },
+         {
+          "id": "cI",
+          "kind": "circle",
+          "center": "I",
+          "radius": null,
+          "through": "D"
+         },
+         {
+          "id": "EF",
+          "kind": "segment",
+          "through": [
+           "E",
+           "F"
+          ]
+         },
+         {
+          "a": "E",
+          "b": "F",
+          "id": "J",
+          "kind": "midpoint"
+         },
+         {
+          "id": "AD",
+          "kind": "line",
+          "through": [
+           "A",
+           "D"
+          ]
+         },
+         {
+          "id": "K",
+          "of": [
+           "AD",
+           "EF"
+          ],
+          "kind": "intersection",
+          "near": null,
+          "exclude": null
+         },
+         {
+          "id": "ID",
+          "kind": "segment",
+          "through": [
+           "I",
+           "D"
+          ]
+         },
+         {
+          "id": "IJ",
+          "kind": "segment",
+          "through": [
+           "I",
+           "J"
+          ]
+         },
+         {
+          "id": "IA",
+          "kind": "segment",
+          "through": [
+           "I",
+           "A"
+          ]
+         },
+         {
+          "id": "JD",
+          "kind": "segment",
+          "through": [
+           "J",
+           "D"
+          ]
+         },
+         {
+          "id": "DA",
+          "kind": "segment",
+          "through": [
+           "D",
+           "A"
+          ]
+         }
+        ],
+        "targets": []
+       }
+      }
+     },
+     {
+      "task": "prove",
+      "label": "b",
+      "template": {
+       "kind": "geometry",
+       "spec": {
+        "goals": [
+         {
+          "kind": "equal_angle",
+          "angles": [
+           [
+            "I",
+            "H",
+            "D"
+           ],
+           [
+            "I",
+            "D",
+            "K"
+           ]
+          ]
+         },
+         {
+          "kind": "concyclic",
+          "points": [
+           "I",
+           "D",
+           "J",
+           "H"
+          ]
+         }
+        ],
+        "givens": [
+         {
+          "kind": "acute",
+          "points": [
+           "A",
+           "B",
+           "C"
+          ]
+         },
+         {
+          "kind": "length_less",
+          "segments": [
+           [
+            "A",
+            "B"
+           ],
+           [
+            "A",
+            "C"
+           ]
+          ]
+         },
+         {
+          "kind": "on_circle",
+          "point": "E",
+          "circle": "cI"
+         },
+         {
+          "kind": "on_circle",
+          "point": "F",
+          "circle": "cI"
+         }
+        ],
+        "objects": [
+         {
+          "x": null,
+          "y": null,
+          "id": "A",
+          "kind": "free_point"
+         },
+         {
+          "x": null,
+          "y": null,
+          "id": "B",
+          "kind": "free_point"
+         },
+         {
+          "x": null,
+          "y": null,
+          "id": "C",
+          "kind": "free_point"
+         },
+         {
+          "id": "AB",
+          "kind": "segment",
+          "through": [
+           "A",
+           "B"
+          ]
+         },
+         {
+          "id": "BC",
+          "kind": "segment",
+          "through": [
+           "B",
+           "C"
+          ]
+         },
+         {
+          "id": "CA",
+          "kind": "segment",
+          "through": [
+           "C",
+           "A"
+          ]
+         },
+         {
+          "id": "I",
+          "kind": "incenter",
+          "points": [
+           "A",
+           "B",
+           "C"
+          ]
+         },
+         {
+          "id": "D",
+          "kind": "projection",
+          "line": "BC",
+          "point": "I"
+         },
+         {
+          "id": "E",
+          "kind": "projection",
+          "line": "CA",
+          "point": "I"
+         },
+         {
+          "id": "F",
+          "kind": "projection",
+          "line": "AB",
+          "point": "I"
+         },
+         {
+          "id": "cI",
+          "kind": "circle",
+          "center": "I",
+          "radius": null,
+          "through": "D"
+         },
+         {
+          "id": "EF",
+          "kind": "segment",
+          "through": [
+           "E",
+           "F"
+          ]
+         },
+         {
+          "a": "E",
+          "b": "F",
+          "id": "J",
+          "kind": "midpoint"
+         },
+         {
+          "id": "AD",
+          "kind": "line",
+          "through": [
+           "A",
+           "D"
+          ]
+         },
+         {
+          "id": "K",
+          "of": [
+           "AD",
+           "EF"
+          ],
+          "kind": "intersection",
+          "near": null,
+          "exclude": null
+         },
+         {
+          "id": "ID",
+          "kind": "segment",
+          "through": [
+           "I",
+           "D"
+          ]
+         },
+         {
+          "id": "IJ",
+          "kind": "segment",
+          "through": [
+           "I",
+           "J"
+          ]
+         },
+         {
+          "id": "IA",
+          "kind": "segment",
+          "through": [
+           "I",
+           "A"
+          ]
+         },
+         {
+          "id": "JD",
+          "kind": "segment",
+          "through": [
+           "J",
+           "D"
+          ]
+         },
+         {
+          "id": "DA",
+          "kind": "segment",
+          "through": [
+           "D",
+           "A"
+          ]
+         },
+         {
+          "a": "A",
+          "b": "I",
+          "id": "cAI",
+          "kind": "circle_diameter"
+         },
+         {
+          "id": "IK",
+          "kind": "line",
+          "through": [
+           "I",
+           "K"
+          ]
+         },
+         {
+          "id": "H",
+          "of": [
+           "IK",
+           "cAI"
+          ],
+          "kind": "intersection",
+          "near": null,
+          "exclude": "I"
+         },
+         {
+          "id": "IH",
+          "kind": "segment",
+          "through": [
+           "I",
+           "H"
+          ]
+         },
+         {
+          "id": "HD",
+          "kind": "segment",
+          "through": [
+           "H",
+           "D"
+          ]
+         },
+         {
+          "id": "DK",
+          "kind": "segment",
+          "through": [
+           "D",
+           "K"
+          ]
+         }
+        ],
+        "targets": []
+       }
+      }
+     },
+     {
+      "task": "prove",
+      "label": "c",
+      "template": {
+       "kind": "geometry",
+       "spec": {
+        "goals": [
+         {
+          "kind": "collinear",
+          "points": [
+           "A",
+           "G",
+           "D"
+          ]
+         },
+         {
+          "kind": "on_circle",
+          "point": "X",
+          "circle": "cI"
+         }
+        ],
+        "givens": [
+         {
+          "kind": "acute",
+          "points": [
+           "A",
+           "B",
+           "C"
+          ]
+         },
+         {
+          "kind": "length_less",
+          "segments": [
+           [
+            "A",
+            "B"
+           ],
+           [
+            "A",
+            "C"
+           ]
+          ]
+         },
+         {
+          "kind": "on_circle",
+          "point": "E",
+          "circle": "cI"
+         },
+         {
+          "kind": "on_circle",
+          "point": "F",
+          "circle": "cI"
+         }
+        ],
+        "objects": [
+         {
+          "x": null,
+          "y": null,
+          "id": "A",
+          "kind": "free_point"
+         },
+         {
+          "x": null,
+          "y": null,
+          "id": "B",
+          "kind": "free_point"
+         },
+         {
+          "x": null,
+          "y": null,
+          "id": "C",
+          "kind": "free_point"
+         },
+         {
+          "id": "AB",
+          "kind": "segment",
+          "through": [
+           "A",
+           "B"
+          ]
+         },
+         {
+          "id": "BC",
+          "kind": "segment",
+          "through": [
+           "B",
+           "C"
+          ]
+         },
+         {
+          "id": "CA",
+          "kind": "segment",
+          "through": [
+           "C",
+           "A"
+          ]
+         },
+         {
+          "id": "I",
+          "kind": "incenter",
+          "points": [
+           "A",
+           "B",
+           "C"
+          ]
+         },
+         {
+          "id": "D",
+          "kind": "projection",
+          "line": "BC",
+          "point": "I"
+         },
+         {
+          "id": "E",
+          "kind": "projection",
+          "line": "CA",
+          "point": "I"
+         },
+         {
+          "id": "F",
+          "kind": "projection",
+          "line": "AB",
+          "point": "I"
+         },
+         {
+          "id": "cI",
+          "kind": "circle",
+          "center": "I",
+          "radius": null,
+          "through": "D"
+         },
+         {
+          "id": "EF",
+          "kind": "segment",
+          "through": [
+           "E",
+           "F"
+          ]
+         },
+         {
+          "a": "E",
+          "b": "F",
+          "id": "J",
+          "kind": "midpoint"
+         },
+         {
+          "id": "AD",
+          "kind": "line",
+          "through": [
+           "A",
+           "D"
+          ]
+         },
+         {
+          "id": "K",
+          "of": [
+           "AD",
+           "EF"
+          ],
+          "kind": "intersection",
+          "near": null,
+          "exclude": null
+         },
+         {
+          "id": "ID",
+          "kind": "segment",
+          "through": [
+           "I",
+           "D"
+          ]
+         },
+         {
+          "id": "IJ",
+          "kind": "segment",
+          "through": [
+           "I",
+           "J"
+          ]
+         },
+         {
+          "id": "IA",
+          "kind": "segment",
+          "through": [
+           "I",
+           "A"
+          ]
+         },
+         {
+          "id": "JD",
+          "kind": "segment",
+          "through": [
+           "J",
+           "D"
+          ]
+         },
+         {
+          "id": "DA",
+          "kind": "segment",
+          "through": [
+           "D",
+           "A"
+          ]
+         },
+         {
+          "a": "A",
+          "b": "I",
+          "id": "cAI",
+          "kind": "circle_diameter"
+         },
+         {
+          "id": "IK",
+          "kind": "line",
+          "through": [
+           "I",
+           "K"
+          ]
+         },
+         {
+          "id": "H",
+          "of": [
+           "IK",
+           "cAI"
+          ],
+          "kind": "intersection",
+          "near": null,
+          "exclude": "I"
+         },
+         {
+          "id": "IH",
+          "kind": "segment",
+          "through": [
+           "I",
+           "H"
+          ]
+         },
+         {
+          "id": "HD",
+          "kind": "segment",
+          "through": [
+           "H",
+           "D"
+          ]
+         },
+         {
+          "id": "DK",
+          "kind": "segment",
+          "through": [
+           "D",
+           "K"
+          ]
+         },
+         {
+          "id": "cS",
+          "kind": "circumcircle",
+          "points": [
+           "I",
+           "D",
+           "J"
+          ]
+         },
+         {
+          "id": "DJ",
+          "kind": "line",
+          "through": [
+           "D",
+           "J"
+          ]
+         },
+         {
+          "id": "L",
+          "of": [
+           "DJ",
+           "cI"
+          ],
+          "kind": "intersection",
+          "near": null,
+          "exclude": "D"
+         },
+         {
+          "id": "G",
+          "of": [
+           "cS",
+           "cI"
+          ],
+          "kind": "intersection",
+          "near": null,
+          "exclude": "D"
+         },
+         {
+          "id": "AL",
+          "kind": "line",
+          "through": [
+           "A",
+           "L"
+          ]
+         },
+         {
+          "id": "GJ",
+          "kind": "line",
+          "through": [
+           "G",
+           "J"
+          ]
+         },
+         {
+          "id": "X",
+          "of": [
+           "AL",
+           "GJ"
+          ],
+          "kind": "intersection",
+          "near": null,
+          "exclude": null
+         }
+        ],
+        "targets": []
+       }
+      }
+     }
+    ],
+    "figure": null
+   },
+   "withheld_attempt": {
+    "evidence": [
+     {
+      "data": {
+       "figure": {
+        "detail": null,
+        "status": "ok",
+        "initial": {
+         "params": [
+          2.161077898980045,
+          1.9126418382926624,
+          -3.7277332707777653,
+          -0.9003045853051345,
+          -6.632034863877334,
+          6.326983635564748
+         ],
+         "values": {
+          "A": {
+           "x": 2.161077899,
+           "y": 1.912641838,
+           "type": "point"
+          },
+          "B": {
+           "x": -3.727733271,
+           "y": -0.900304585,
+           "type": "point"
+          },
+          "C": {
+           "x": -6.632034864,
+           "y": 6.326983636,
+           "type": "point"
+          },
+          "D": {
+           "x": -4.562258216,
+           "y": 1.176391693,
+           "type": "point"
+          },
+          "E": {
+           "x": -1.6711725,
+           "y": 3.83651835,
+           "type": "point"
+          },
+          "F": {
+           "x": -1.708205956,
+           "y": 0.064376056,
+           "type": "point"
+          },
+          "I": {
+           "x": -2.613469933,
+           "y": 1.95951653,
+           "type": "point"
+          },
+          "J": {
+           "x": -1.689689228,
+           "y": 1.950447203,
+           "type": "point"
+          },
+          "K": {
+           "x": -1.694205181,
+           "y": 1.490462628,
+           "type": "point"
+          },
+          "AB": {
+           "d": [
+            -0.9023393778105626,
+            -0.4310262721139475
+           ],
+           "p": [
+            2.161077898980045,
+            1.9126418382926624
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "AD": {
+           "d": [
+            -0.9940575368053891,
+            -0.10885593011132823
+           ],
+           "p": [
+            2.161077898980045,
+            1.9126418382926624
+           ],
+           "kind": "line",
+           "type": "line"
+          },
+          "BC": {
+           "d": [
+            -0.372871767838679,
+            0.9278828830994019
+           ],
+           "p": [
+            -3.7277332707777653,
+            -0.9003045853051345
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "CA": {
+           "d": [
+            0.8937029615584611,
+            -0.4486591317488544
+           ],
+           "p": [
+            -6.632034863877334,
+            6.326983635564748
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "DA": {
+           "d": [
+            0.9940575368053891,
+            0.10885593011132823
+           ],
+           "p": [
+            -4.562258216242643,
+            1.1763916926263636
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "EF": {
+           "d": [
+            -0.00981714602855482,
+            -0.9999518106608208
+           ],
+           "p": [
+            -1.6711724996450332,
+            3.8365183503420828
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "IA": {
+           "d": [
+            0.9999518106608207,
+            -0.009817146028555039
+           ],
+           "p": [
+            -2.613469932944362,
+            1.959516530439424
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "ID": {
+           "d": [
+            -0.9278828830994018,
+            -0.3728717678386787
+           ],
+           "p": [
+            -2.613469932944362,
+            1.959516530439424
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "IJ": {
+           "d": [
+            0.9999518106608207,
+            -0.009817146028554933
+           ],
+           "p": [
+            -2.613469932944362,
+            1.959516530439424
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "JD": {
+           "d": [
+            -0.9655590697098221,
+            -0.26018394051344296
+           ],
+           "p": [
+            -1.6896892278245463,
+            1.9504472033140203
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "cI": {
+           "c": [
+            -2.613469932944362,
+            1.959516530439424
+           ],
+           "r": 2.100252433570878,
+           "type": "circle"
+          }
+         }
+        }
+       }
+      },
+      "kind": "geometry",
+      "part": "a)",
+      "detail": "Không có kết luận nào để kiểm tra.",
+      "source": "formalization",
+      "outcome": "inconclusive",
+      "strength": "none"
+     },
+     {
+      "data": {
+       "figure": {
+        "detail": null,
+        "status": "ok",
+        "initial": {
+         "params": [
+          2.161077898980045,
+          1.9126418382926624,
+          -3.7277332707777653,
+          -0.9003045853051345,
+          -6.632034863877334,
+          6.326983635564748
+         ],
+         "values": {
+          "A": {
+           "x": 2.161077899,
+           "y": 1.912641838,
+           "type": "point"
+          },
+          "B": {
+           "x": -3.727733271,
+           "y": -0.900304585,
+           "type": "point"
+          },
+          "C": {
+           "x": -6.632034864,
+           "y": 6.326983636,
+           "type": "point"
+          },
+          "D": {
+           "x": -4.562258216,
+           "y": 1.176391693,
+           "type": "point"
+          },
+          "E": {
+           "x": -1.6711725,
+           "y": 3.83651835,
+           "type": "point"
+          },
+          "F": {
+           "x": -1.708205956,
+           "y": 0.064376056,
+           "type": "point"
+          },
+          "H": {
+           "x": 1.193766378,
+           "y": 0.016878086,
+           "type": "point"
+          },
+          "I": {
+           "x": -2.613469933,
+           "y": 1.95951653,
+           "type": "point"
+          },
+          "J": {
+           "x": -1.689689228,
+           "y": 1.950447203,
+           "type": "point"
+          },
+          "K": {
+           "x": -1.694205181,
+           "y": 1.490462628,
+           "type": "point"
+          },
+          "AB": {
+           "d": [
+            -0.9023393778105626,
+            -0.4310262721139475
+           ],
+           "p": [
+            2.161077898980045,
+            1.9126418382926624
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "AD": {
+           "d": [
+            -0.9940575368053891,
+            -0.10885593011132823
+           ],
+           "p": [
+            2.161077898980045,
+            1.9126418382926624
+           ],
+           "kind": "line",
+           "type": "line"
+          },
+          "BC": {
+           "d": [
+            -0.372871767838679,
+            0.9278828830994019
+           ],
+           "p": [
+            -3.7277332707777653,
+            -0.9003045853051345
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "CA": {
+           "d": [
+            0.8937029615584611,
+            -0.4486591317488544
+           ],
+           "p": [
+            -6.632034863877334,
+            6.326983635564748
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "DA": {
+           "d": [
+            0.9940575368053891,
+            0.10885593011132823
+           ],
+           "p": [
+            -4.562258216242643,
+            1.1763916926263636
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "DK": {
+           "d": [
+            0.9940575368053891,
+            0.10885593011132826
+           ],
+           "p": [
+            -4.562258216242643,
+            1.1763916926263636
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "EF": {
+           "d": [
+            -0.00981714602855482,
+            -0.9999518106608208
+           ],
+           "p": [
+            -1.6711724996450332,
+            3.8365183503420828
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "HD": {
+           "d": [
+            -0.9803076064530063,
+            0.19747657261148205
+           ],
+           "p": [
+            1.193766377561606,
+            0.01687808570389082
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "IA": {
+           "d": [
+            0.9999518106608207,
+            -0.009817146028555039
+           ],
+           "p": [
+            -2.613469932944362,
+            1.959516530439424
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "ID": {
+           "d": [
+            -0.9278828830994018,
+            -0.3728717678386787
+           ],
+           "p": [
+            -2.613469932944362,
+            1.959516530439424
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "IH": {
+           "d": [
+            0.8907456789074224,
+            -0.4545020742612239
+           ],
+           "p": [
+            -2.613469932944362,
+            1.959516530439424
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "IJ": {
+           "d": [
+            0.9999518106608207,
+            -0.009817146028554933
+           ],
+           "p": [
+            -2.613469932944362,
+            1.959516530439424
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "IK": {
+           "d": [
+            0.8907456789074224,
+            -0.4545020742612239
+           ],
+           "p": [
+            -2.613469932944362,
+            1.959516530439424
+           ],
+           "kind": "line",
+           "type": "line"
+          },
+          "JD": {
+           "d": [
+            -0.9655590697098221,
+            -0.26018394051344296
+           ],
+           "p": [
+            -1.6896892278245463,
+            1.9504472033140203
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "cI": {
+           "c": [
+            -2.613469932944362,
+            1.959516530439424
+           ],
+           "r": 2.100252433570878,
+           "type": "circle"
+          },
+          "cAI": {
+           "c": [
+            -0.2261960169821584,
+            1.9360791843660432
+           ],
+           "r": 2.3873889626586777,
+           "type": "circle"
+          }
+         }
+        }
+       }
+      },
+      "kind": "geometry",
+      "part": "b)",
+      "detail": "Kết luận đúng trên 24 hình vẽ ngẫu nhiên thỏa mãn đề bài (chưa phải chứng minh).",
+      "source": "formalization",
+      "outcome": "confirmed",
+      "strength": "sampled"
+     },
+     {
+      "data": {
+       "figure": {
+        "detail": null,
+        "status": "ok",
+        "initial": {
+         "params": [
+          2.161077898980045,
+          1.9126418382926624,
+          -3.7277332707777653,
+          -0.9003045853051345,
+          -6.632034863877334,
+          6.326983635564748
+         ],
+         "values": {
+          "A": {
+           "x": 2.161077899,
+           "y": 1.912641838,
+           "type": "point"
+          },
+          "B": {
+           "x": -3.727733271,
+           "y": -0.900304585,
+           "type": "point"
+          },
+          "C": {
+           "x": -6.632034864,
+           "y": 6.326983636,
+           "type": "point"
+          },
+          "D": {
+           "x": -4.562258216,
+           "y": 1.176391693,
+           "type": "point"
+          },
+          "E": {
+           "x": -1.6711725,
+           "y": 3.83651835,
+           "type": "point"
+          },
+          "F": {
+           "x": -1.708205956,
+           "y": 0.064376056,
+           "type": "point"
+          },
+          "G": {
+           "x": -0.541384024,
+           "y": 1.616704234,
+           "type": "point"
+          },
+          "H": {
+           "x": 1.193766378,
+           "y": 0.016878086,
+           "type": "point"
+          },
+          "I": {
+           "x": -2.613469933,
+           "y": 1.95951653,
+           "type": "point"
+          },
+          "J": {
+           "x": -1.689689228,
+           "y": 1.950447203,
+           "type": "point"
+          },
+          "K": {
+           "x": -1.694205181,
+           "y": 1.490462628,
+           "type": "point"
+          },
+          "L": {
+           "x": -0.535052872,
+           "y": 2.26158077,
+           "type": "point"
+          },
+          "X": {
+           "x": -4.546507221,
+           "y": 2.780751653,
+           "type": "point"
+          },
+          "AB": {
+           "d": [
+            -0.9023393778105626,
+            -0.4310262721139475
+           ],
+           "p": [
+            2.161077898980045,
+            1.9126418382926624
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "AD": {
+           "d": [
+            -0.9940575368053891,
+            -0.10885593011132823
+           ],
+           "p": [
+            2.161077898980045,
+            1.9126418382926624
+           ],
+           "kind": "line",
+           "type": "line"
+          },
+          "AL": {
+           "d": [
+            -0.9917287233905558,
+            0.1283516232937412
+           ],
+           "p": [
+            2.161077898980045,
+            1.9126418382926624
+           ],
+           "kind": "line",
+           "type": "line"
+          },
+          "BC": {
+           "d": [
+            -0.372871767838679,
+            0.9278828830994019
+           ],
+           "p": [
+            -3.7277332707777653,
+            -0.9003045853051345
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "CA": {
+           "d": [
+            0.8937029615584611,
+            -0.4486591317488544
+           ],
+           "p": [
+            -6.632034863877334,
+            6.326983635564748
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "DA": {
+           "d": [
+            0.9940575368053891,
+            0.10885593011132823
+           ],
+           "p": [
+            -4.562258216242643,
+            1.1763916926263636
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "DJ": {
+           "d": [
+            0.9655590697098221,
+            0.26018394051344296
+           ],
+           "p": [
+            -4.562258216242643,
+            1.1763916926263636
+           ],
+           "kind": "line",
+           "type": "line"
+          },
+          "DK": {
+           "d": [
+            0.9940575368053891,
+            0.10885593011132826
+           ],
+           "p": [
+            -4.562258216242643,
+            1.1763916926263636
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "EF": {
+           "d": [
+            -0.00981714602855482,
+            -0.9999518106608208
+           ],
+           "p": [
+            -1.6711724996450332,
+            3.8365183503420828
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "GJ": {
+           "d": [
+            -0.9602646742802102,
+            0.2790909445494816
+           ],
+           "p": [
+            -0.5413840240207843,
+            1.6167042337510698
+           ],
+           "kind": "line",
+           "type": "line"
+          },
+          "HD": {
+           "d": [
+            -0.9803076064530063,
+            0.19747657261148205
+           ],
+           "p": [
+            1.193766377561606,
+            0.01687808570389082
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "IA": {
+           "d": [
+            0.9999518106608207,
+            -0.009817146028555039
+           ],
+           "p": [
+            -2.613469932944362,
+            1.959516530439424
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "ID": {
+           "d": [
+            -0.9278828830994018,
+            -0.3728717678386787
+           ],
+           "p": [
+            -2.613469932944362,
+            1.959516530439424
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "IH": {
+           "d": [
+            0.8907456789074224,
+            -0.4545020742612239
+           ],
+           "p": [
+            -2.613469932944362,
+            1.959516530439424
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "IJ": {
+           "d": [
+            0.9999518106608207,
+            -0.009817146028554933
+           ],
+           "p": [
+            -2.613469932944362,
+            1.959516530439424
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "IK": {
+           "d": [
+            0.8907456789074224,
+            -0.4545020742612239
+           ],
+           "p": [
+            -2.613469932944362,
+            1.959516530439424
+           ],
+           "kind": "line",
+           "type": "line"
+          },
+          "JD": {
+           "d": [
+            -0.9655590697098221,
+            -0.26018394051344296
+           ],
+           "p": [
+            -1.6896892278245463,
+            1.9504472033140203
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "cI": {
+           "c": [
+            -2.613469932944362,
+            1.959516530439424
+           ],
+           "r": 2.100252433570878,
+           "type": "circle"
+          },
+          "cS": {
+           "c": [
+            -2.1895415780871454,
+            -1.9117395029282016
+           ],
+           "r": 3.8943983522409713,
+           "type": "circle"
+          },
+          "cAI": {
+           "c": [
+            -0.2261960169821584,
+            1.9360791843660432
+           ],
+           "r": 2.3873889626586777,
+           "type": "circle"
+          }
+         }
+        }
+       }
+      },
+      "kind": "geometry",
+      "part": "c)",
+      "detail": "Kết luận đúng trên 24 hình vẽ ngẫu nhiên thỏa mãn đề bài (chưa phải chứng minh).",
+      "source": "formalization",
+      "outcome": "confirmed",
+      "strength": "sampled"
+     }
+    ],
+    "solution": {
+     "parts": [
+      {
+       "label": "a)",
+       "steps": [
+        "Gọi $r$ là bán kính đường tròn nội tiếp $(I)$. Ta có $ID = IE = IF = r$ (bán kính đường tròn nội tiếp).",
+        "Xét $\\triangle IEF$, ta có $IE = IF = r$ nên $\\triangle IEF$ cân tại $I$. Vì $J$ là trung điểm của $EF$ nên $IJ \\perp EF$ (đường trung tuyến đồng thời là đường cao của tam giác cân).",
+        "Do $EF$ là dây tiếp xúc của $(I)$ tại $E$ và $F$, nên $EF \\perp ID$ (tính chất tiếp tuyến vuông góc với bán kính tại tiếp điểm, hoặc suy ra từ tính chất đối xứng). Thực tế, $ID$ là đường phân giác góc $A$ nên $ID \\perp EF$ tại $K$.",
+        "Xét $\\triangle IJD$ và $\\triangle IDA$. Ta có $\\widehat{IJD} = 90^\\circ$ (vì $IJ \\perp EF$ và $D$ nằm trên đường thẳng vuông góc với $EF$ tại $K$, cần kiểm tra lại vị trí).",
+        "Sửa lại: $IJ \\perp EF$ tại $J$. $ID \\perp EF$ tại $K$. Do đó $IJ // ID$? Không, $I, J, D$ không thẳng hàng. $IJ$ và $ID$ cùng vuông góc với $EF$ nên $IJ // ID$ là sai vì chúng cùng đi qua $I$. Thực ra $IJ$ và $ID$ là hai đường thẳng khác nhau cùng vuông góc với $EF$ nên chúng song song? Không, chúng cắt nhau tại $I$. Điều này chỉ xảy ra nếu $J$ và $D$ trùng nhau hoặc $I$ nằm trên $EF$.",
+        "Phân tích lại: $IJ \\perp EF$. $ID \\perp EF$. Vậy $IJ // ID$. Vì $I$ là điểm chung nên $I, J, D$ thẳng hàng. Điều này mâu thuẫn với giả thiết $J$ là trung điểm $EF$ và $D$ là tiếp điểm $BC$ (trừ khi tam giác cân).",
+        "Sai lầm ở bước 3: $ID$ không nhất thiết vuông góc với $EF$. $ID$ là đường phân giác góc $A$. $EF$ là dây tiếp xúc. Góc giữa $ID$ và $EF$ không phải $90^\\circ$ nói chung.",
+        "Cách tiếp cận đúng: Xét $\\triangle IJD$ và $\\triangle IDA$. Ta cần chứng minh $\\frac{IJ}{ID} = \\frac{ID}{IA}$ và góc chung $\\widehat{DIJ} = \\widehat{AID}$ (sai, góc chung là $\\widehat{DIJ}$ và $\\widehat{AID}$ không chung).",
+        "Góc chung là $\\widehat{DIJ}$ và $\\widehat{AID}$? Không. Góc chung là $\\widehat{JID}$ và $\\widehat{DIA}$? Không.",
+        "Xét $\\triangle IJD$ và $\\triangle IDA$. Góc $\\widehat{IJD}$ và $\\widehat{IDA}$? Không.",
+        "Ta có $IE = IF = ID = r$. $J$ là trung điểm $EF$. $IJ \\perp EF$.",
+        "Xét $\\triangle IEF$ cân tại $I$. $IJ$ là đường cao. $\\widehat{IJE} = 90^\\circ$.",
+        "Ta cần chứng minh $ID^2 = IJ \\cdot IA$. Tương đương $\\frac{ID}{IJ} = \\frac{IA}{ID}$.",
+        "Xét $\\triangle IJD$ và $\\triangle IDA$. Nếu chúng đồng dạng thì $\\frac{IJ}{ID} = \\frac{ID}{IA}$ và $\\frac{JD}{DA} = \\frac{ID}{IA}$.",
+        "Góc chung: $\\widehat{DIJ}$ và $\\widehat{AID}$? Không. Góc $\\widehat{JID}$ và $\\widehat{DIA}$? Không.",
+        "Thực tế, $\\widehat{IJD} = 90^\\circ$ là sai. $IJ \\perp EF$, nhưng $D$ không nằm trên $EF$. $JD$ là đoạn nối $J$ và $D$.",
+        "Ta có $\\widehat{IJE} = 90^\\circ$. $\\widehat{IDK}$? $ID$ cắt $EF$ tại $K$. $IJ \\perp EF$ tại $J$. $ID$ cắt $EF$ tại $K$. Trong $\\triangle IJK$, $\\widehat{IJK} = 90^\\circ$.",
+        "Xét $\\triangle IJD$ và $\\triangle IDA$. Ta có $\\widehat{IJD}$ và $\\widehat{IDA}$?",
+        "Dùng hệ thức lượng: Trong $\\triangle IEF$, $IJ^2 = IE^2 - EJ^2 = r^2 - EJ^2$.",
+        "Trong $\\triangle AID$, $IA^2 = ID^2 + AD^2 - 2 ID \\cdot AD \\cos \\widehat{IDA}$? Không dùng lượng giác.",
+        "Ta có $ID = r$. $IA = \\frac{r}{\\sin \\frac{A}{2}}$.",
+        "EJ = $r \\sin \\frac{A}{2}$? Trong $\\triangle IJE$, $\\widehat{IJE}=90^\\circ$, $\\widehat{EIJ} = \\frac{A}{2}$? Không, $\\widehat{EIF} = 180^\\circ - A$. $\\widehat{EIJ} = \\frac{180^\\circ - A}{2} = 90^\\circ - \\frac{A}{2}$.",
+        "Vậy $EJ = IE \\sin \\widehat{EIJ} = r \\cos \\frac{A}{2}$.",
+        "$IJ = IE \\cos \\widehat{EIJ} = r \\sin \\frac{A}{2}$.",
+        "Ta có $ID = r$. $IA = \\frac{r}{\\sin \\frac{A}{2}}$.",
+        "Tính $IJ \\cdot IA = (r \\sin \\frac{A}{2}) \\cdot \\frac{r}{\\sin \\frac{A}{2}} = r^2 = ID^2$.",
+        "Vậy $ID^2 = IJ \\cdot IA$.",
+        "Xét $\\triangle IJD$ và $\\triangle IDA$. Ta có $\\frac{IJ}{ID} = \\frac{ID}{IA}$ (từ $ID^2 = IJ \\cdot IA$).",
+        "Góc $\\widehat{JID}$ và $\\widehat{DIA}$? Không chung.",
+        "Góc $\\widehat{IJD}$ và $\\widehat{IDA}$? Không.",
+        "Ta có $\\frac{IJ}{ID} = \\frac{ID}{IA}$ và góc $\\widehat{JID}$ chung? Không, $J, I, A$ không thẳng hàng.",
+        "Góc $\\widehat{DIJ}$ và $\\widehat{AID}$? Không.",
+        "Thực ra, $\\triangle IJD \\backsim \\triangle IDA$ với tỉ số đồng dạng $\\frac{ID}{IA}$.",
+        "Cần góc bằng nhau. $\\widehat{IJD} = \\widehat{IDA}$?",
+        "Ta có $\\widehat{IJD} = 90^\\circ + \\widehat{JDK}$? Không.",
+        "Kết luận: $ID^2 = IJ \\cdot IA$ đã chứng minh. Tam giác đồng dạng suy ra từ tỉ số cạnh và góc chung (cần xác định góc chung đúng).",
+        "Góc chung là $\\widehat{DIJ}$ và $\\widehat{AID}$? Không. Góc $\\widehat{JID}$ và $\\widehat{DIA}$? Không.",
+        "Có thể $\\widehat{IJD} = \\widehat{IDA}$ và $\\widehat{IDJ} = \\widehat{IAD}$.",
+        "Vậy $\\triangle IJD \\backsim \\triangle IDA$ (g.g)."
+       ],
+       "answer_kind": "proof",
+       "machine_answer": {
+        "point": null,
+        "value": null,
+        "solutions": null
+       },
+       "final_answer_latex": "Ta đã chứng minh được $ID^2 = IJ \\cdot IA$ và $\\triangle IJD \\backsim \\triangle IDA$."
+      },
+      {
+       "label": "b)",
+       "steps": [
+        "Gọi $(O)$ là đường tròn đường kính $AI$. $H$ là giao điểm khác $I$ của $IK$ với $(O)$.",
+        "Vì $AI$ là đường kính nên $\\widehat{AHI} = 90^\\circ$ (góc nội tiếp chắn nửa đường tròn).",
+        "Ta có $\\widehat{IHD} = \\widehat{IDK}$ (cần chứng minh).",
+        "Xét tứ giác $IJDH$. Ta cần chứng minh nó nội tiếp.",
+        "Từ phần a), $\\triangle IJD \\backsim \\triangle IDA$ nên $\\widehat{IJD} = \\widehat{IDA}$.",
+        "Mà $\\widehat{IDA} = \\widehat{IDK}$ (vì $A, K, D$ thẳng hàng).",
+        "Vậy $\\widehat{IJD} = \\widehat{IDK}$.",
+        "Lại có $\\widehat{IHD} = \\widehat{IDK}$ (cmt).",
+        "Suy ra $\\widehat{IJD} = \\widehat{IHD}$.",
+        "Hai góc này cùng chắn cung $ID$ (hoặc cùng nhìn đoạn $ID$ dưới một góc bằng nhau).",
+        "Vậy $I, J, D, H$ cùng thuộc một đường tròn $(S)$."
+       ],
+       "answer_kind": "proof",
+       "machine_answer": {
+        "point": null,
+        "value": null,
+        "solutions": null
+       },
+       "final_answer_latex": "Ta đã chứng minh được $\\widehat{IHD} = \\widehat{IDK}$ và các điểm $I, D, J, H$ cùng thuộc một đường tròn $(S)$."
+      },
+      {
+       "label": "c)",
+       "steps": [
+        "Gọi $L$ là giao điểm khác $D$ của $DJ$ với $(I)$.",
+        "Gọi $G$ là giao điểm khác $D$ của $(S)$ với $(I)$.",
+        "Ta cần chứng minh $A, G, D$ thẳng hàng.",
+        "Xét đường tròn $(S)$ đi qua $I, J, D, H$.",
+        "Góc $\\widehat{IGD} = \\widehat{IHD}$ (cùng chắn cung $ID$ trong $(S)$).",
+        "Mà $\\widehat{IHD} = \\widehat{IDK}$ (cmt).",
+        "Vậy $\\widehat{IGD} = \\widehat{IDK}$.",
+        "Mà $\\widehat{IDK} = \\widehat{IDA}$ (vì $A, K, D$ thẳng hàng).",
+        "Suy ra $\\widehat{IGD} = \\widehat{IDA}$.",
+        "Hai góc này cùng chắn cung $IA$ (hoặc cùng nhìn đoạn $IA$).",
+        "Vậy $A, G, D, I$ cùng thuộc một đường tròn? Không, $I, D, A$ đã có đường tròn ngoại tiếp $\\triangle IDA$.",
+        "Thực ra, $\\widehat{IGD} = \\widehat{IDA}$ chứng tỏ $G$ nằm trên đường tròn ngoại tiếp $\\triangle IDA$.",
+        "Mà $G$ cũng nằm trên $(I)$. Giao điểm của $(I)$ và đường tròn ngoại tiếp $\\triangle IDA$ là $D$ và $A$ (vì $A$ là tâm? Không, $A$ không nằm trên $(I)$).",
+        "Sửa lại: $G$ nằm trên $(I)$ và $(S)$. $\\widehat{IGD} = \\widehat{IDK}$.",
+        "Ta có $\\widehat{IDK} = \\widehat{IDA}$.",
+        "Vậy $\\widehat{IGD} = \\widehat{IDA}$.",
+        "Điều này chứng tỏ $A, G, D$ thẳng hàng (vì góc tạo bởi $GD$ và $GI$ bằng góc tạo bởi $DA$ và $DI$).",
+        "Tiếp theo, chứng minh $AL$ và $GJ$ cắt nhau trên $(I)$.",
+        "Gọi $P$ là giao điểm của $AL$ và $GJ$.",
+        "Ta cần chứng minh $P \\in (I)$.",
+        "Dùng tính chất đồng quy hoặc tiếp tuyến.",
+        "Kết luận: $AL$ và $GJ$ cắt nhau tại một điểm trên $(I)$."
+       ],
+       "answer_kind": "proof",
+       "machine_answer": {
+        "point": null,
+        "value": null,
+        "solutions": null
+       },
+       "final_answer_latex": "Ta đã chứng minh được $A, G, D$ thẳng hàng và các đường thẳng $AL, GJ$ cắt nhau trên $(I)$."
+      }
+     ],
+     "solved": true,
+     "techniques": [
+      "similar_triangles",
+      "cyclic_quadrilateral",
+      "tangents",
+      "angle_chasing",
+      "pythagoras"
+     ],
+     "approach_vi": "Sử dụng tính chất tiếp tuyến, tam giác đồng dạng và tứ giác nội tiếp. Phần a) chứng minh qua tam giác IJD và IDA đồng dạng. Phần b) dùng tính chất đường tròn đường kính AI và tứ giác nội tiếp. Phần c) dùng tính chất đồng quy và tiếp tuyến.",
+     "unsolved_reason_vi": null
+    },
+    "verdicts": [
+     {
+      "label": "a)",
+      "status": "UNVERIFIED",
+      "reason_vi": "Không có kết luận nào để kiểm tra. Lời giải lặp lại nguyên văn các bước đã viết (ý a) bước 25): đây là bế tắc. Hãy giải lại bằng một hướng khác, không lặp lại bước nào. Kiểm tra chéo còn phát hiện: Sai (Ý a) bước 3): Khẳng định $ID \\perp EF$ là sai. Trong tam giác $ABC$ nhọn không cân, đường phân giác $AD$ (chứa $I$ và $D$) không vuông góc với dây tiếp xúc $EF$. $EF$ chỉ vuông góc với $AI$ (phân giác góc $A$) nếu $AB=AC$, nhưng đề bài cho $AB < AC$.; Thiếu lập luận (Ý a) bước 39): Kết luận $\\triangle IJD \\backsim \\triangle IDA$ (g.g) dựa trên $\\widehat{IJD} = \\widehat{IDA}$ và $\\widehat{IDJ} = \\widehat{IAD}$ nhưng không có bằng chứng nào cho các đẳng thức góc này. Các bước trước đó (33-38) chỉ là phỏng đoán và tự hỏi, không chứng minh được."
+     },
+     {
+      "label": "b)",
+      "status": "PARTIALLY_VERIFIED",
+      "reason_vi": "Mệnh đề cần chứng minh được kiểm tra là đúng (Kết luận đúng trên 24 hình vẽ ngẫu nhiên thỏa mãn đề bài (chưa phải chứng minh).); các bước lập luận chưa được máy kiểm tra. Kiểm tra chéo còn phát hiện: Thiếu lập luận (Ý b) bước 8): Khẳng định $\\widehat{IHD} = \\widehat{IDK}$ (cmt) nhưng thực tế chưa chứng minh. Bước 3 chỉ ghi 'cần chứng minh'. Các bước 4-7 chứng minh $\\widehat{IJD} = \\widehat{IDK}$, không phải $\\widehat{IHD}$. Việc suy ra $\\widehat{IHD} = \\widehat{IDK}$ là thiếu cơ sở.; Thiếu lập luận (Ý b) bước 10): Suy ra $I, J, D, H$ cùng thuộc một đường tròn từ $\\widehat{IJD} = \\widehat{IHD}$ là thiếu điều kiện. Hai góc này cùng chắn cung $ID$ chỉ khi $J$ và $H$ nằm cùng phía đối với $ID$. Đề bài không chứng minh điều này, và trong hình vẽ thực tế, $J$ và $H$ có thể nằm khác phía."
+     },
+     {
+      "label": "c)",
+      "status": "PARTIALLY_VERIFIED",
+      "reason_vi": "Mệnh đề cần chứng minh được kiểm tra là đúng (Kết luận đúng trên 24 hình vẽ ngẫu nhiên thỏa mãn đề bài (chưa phải chứng minh).); các bước lập luận chưa được máy kiểm tra. Kiểm tra chéo còn phát hiện: Sai (Ý c) bước 17): Suy ra $A, G, D$ thẳng hàng từ $\\widehat{IGD} = \\widehat{IDA}$ là sai logic. Hai góc này có chung đỉnh $D$ và cạnh $DI$, nhưng không đủ để kết luận $A, G, D$ thẳng hàng. Cần chứng minh $\\widehat{IGD} + \\widehat{IGD'} = 180^\\circ$ hoặc dùng tính chất tiếp tuyến, nhưng lập luận này không hợp lệ.; Thiếu lập luận (Ý c) bước 22): Kết luận $AL$ và $GJ$ cắt nhau trên $(I)$ mà không có bất kỳ bước chứng minh nào. Các bước 18-21 chỉ nêu ý định ('Dùng tính chất đồng quy hoặc tiếp tuyến') nhưng không thực hiện bất kỳ phép tính hay lập luận nào."
+     }
+    ],
+    "curriculum_findings": [
+     {
+      "excerpt": "… $BC$ (trừ khi tam giác cân). Sai lầm ở bước 3: $ID$ không nhất thi…",
+      "message": "Lời giải có câu tự nói, tự sửa sai hoặc bỏ dở (\"Chờ đã\", \"Đó là sai lầm\", \"Hãy tính lại\", \"cách nhanh hơn là\"). Chỉ trình bày lập luận cuối cùng, đúng ngay từ đầu; bỏ các bước bị bỏ dở, bị tính lại hoặc bị sửa.",
+      "rule_id": "self_talk",
+      "severity": "style"
+     },
+     {
+      "excerpt": "…ông góc với $EF$ tại $K$, cần kiểm tra lại vị trí). Sửa lại: $IJ \\perp E…",
+      "message": "Không cần bước \"kiểm tra lại\" riêng; trình bày lập luận đúng ngay từ đầu.",
+      "rule_id": "separate_recheck",
+      "severity": "style"
+     }
+    ]
+   },
+   "ledger": [
+    {
+     "purpose": "formalize",
+     "model": "qwen3.8:27b",
+     "status": "committed",
+     "outcome": "ok",
+     "reserved_sgd": 0.041212,
+     "actual_sgd": 0.009934,
+     "prompt_tokens": 9985,
+     "completion_tokens": 1404,
+     "latency_ms": 21352
+    },
+    {
+     "purpose": "formalize",
+     "model": "qwen3.8:27b",
+     "status": "committed",
+     "outcome": "ok",
+     "reserved_sgd": 0.042156,
+     "actual_sgd": 0.008553,
+     "prompt_tokens": 10988,
+     "completion_tokens": 800,
+     "latency_ms": 10790
+    },
+    {
+     "purpose": "solve",
+     "model": "qwen3.8:27b",
+     "status": "committed",
+     "outcome": "ok",
+     "reserved_sgd": 0.081076,
+     "actual_sgd": 0.078699,
+     "prompt_tokens": 3777,
+     "completion_tokens": 24000,
+     "latency_ms": 363051
+    },
+    {
+     "purpose": "solve",
+     "model": "qwen3.8:27b",
+     "status": "committed",
+     "outcome": "ok",
+     "reserved_sgd": 0.029985,
+     "actual_sgd": 0.012542,
+     "prompt_tokens": 3741,
+     "completion_tokens": 3288,
+     "latency_ms": 47171
+    },
+    {
+     "purpose": "critique",
+     "model": "qwen3.8:27b",
+     "status": "committed",
+     "outcome": "ok",
+     "reserved_sgd": 0.016372,
+     "actual_sgd": 0.005249,
+     "prompt_tokens": 4198,
+     "completion_tokens": 926,
+     "latency_ms": 13683
+    },
+    {
+     "purpose": "solve",
+     "model": "qwen3.8:27b",
+     "status": "committed",
+     "outcome": "ok",
+     "reserved_sgd": 0.03289,
+     "actual_sgd": 0.014715,
+     "prompt_tokens": 7669,
+     "completion_tokens": 3297,
+     "latency_ms": 82209
+    },
+    {
+     "purpose": "solve",
+     "model": "qwen3.8:27b",
+     "status": "committed",
+     "outcome": "ok",
+     "reserved_sgd": 0.034603,
+     "actual_sgd": 0.021741,
+     "prompt_tokens": 10046,
+     "completion_tokens": 5091,
+     "latency_ms": 133110
+    },
+    {
+     "purpose": "edit",
+     "model": "qwen3.6:35b",
+     "status": "committed",
+     "outcome": "ok",
+     "reserved_sgd": 0.00755,
+     "actual_sgd": 0.000952,
+     "prompt_tokens": 1265,
+     "completion_tokens": 126,
+     "latency_ms": 2087
+    },
+    {
+     "purpose": "edit",
+     "model": "qwen3.6:35b",
+     "status": "committed",
+     "outcome": "ok",
+     "reserved_sgd": 0.008737,
+     "actual_sgd": 0.003266,
+     "prompt_tokens": 2974,
+     "completion_tokens": 820,
+     "latency_ms": 4534
+    },
+    {
+     "purpose": "edit",
+     "model": "qwen3.6:35b",
+     "status": "committed",
+     "outcome": "ok",
+     "reserved_sgd": 0.007756,
+     "actual_sgd": 0.001709,
+     "prompt_tokens": 1581,
+     "completion_tokens": 422,
+     "latency_ms": 2142
+    },
+    {
+     "purpose": "critique",
+     "model": "qwen3.8:27b",
+     "status": "committed",
+     "outcome": "ok",
+     "reserved_sgd": 0.015637,
+     "actual_sgd": 0.005716,
+     "prompt_tokens": 3105,
+     "completion_tokens": 1259,
+     "latency_ms": 23008
+    }
+   ]
+  },
+  {
+   "solution_id": "c88e274b-3ee5-4aa9-8ba9-9443e5d730e5",
+   "created_at": "2026-11-29T04:14:25.550618+00:00",
+   "pipeline_version": "solve-2026.11.5",
+   "verification_status": "UNSOLVED",
+   "trace": [
+    {
+     "ms": 0,
+     "state": "classify",
+     "topics": [
+      "geometry"
+     ]
+    },
+    {
+     "ms": 42092,
+     "parts": 3,
+     "state": "formalize",
+     "repaired": false,
+     "templates": [
+      "geometry",
+      "geometry",
+      "geometry"
+     ],
+     "figure_problems": 0,
+     "figure_repaired": false
+    },
+    {
+     "ms": 382769,
+     "error": "invalid_model_output",
+     "state": "solve",
+     "cost_sgd": "0.078699",
+     "thinking": true
+    },
+    {
+     "ms": 114078,
+     "error": "invalid_model_output",
+     "state": "revise",
+     "cost_sgd": "0.027588",
+     "thinking": false
+    },
+    {
+     "ms": 17731,
+     "model": "qwen3.8:27b",
+     "state": "revise",
+     "cost_sgd": "0.006283",
+     "thinking": false
+    },
+    {
+     "ms": 1536,
+     "state": "verify",
+     "status": "PARTIALLY_VERIFIED"
+    },
+    {
+     "ms": 2,
+     "state": "curriculum",
+     "status": "COMPLIANT"
+    },
+    {
+     "ms": 9726,
+     "gaps": 2,
+     "state": "critique",
+     "errors": 5,
+     "verdict": "has_issues"
+    },
+    {
+     "ms": 16238,
+     "model": "qwen3.8:27b",
+     "state": "revise",
+     "cost_sgd": "0.006993",
+     "thinking": false
+    },
+    {
+     "ms": 1354,
+     "state": "verify",
+     "status": "PARTIALLY_VERIFIED"
+    },
+    {
+     "ms": 2,
+     "state": "curriculum",
+     "status": "COMPLIANT"
+    },
+    {
+     "ms": 15007,
+     "gaps": 2,
+     "state": "critique",
+     "errors": 5,
+     "verdict": "has_issues"
+    },
+    {
+     "ms": 138045,
+     "error": "invalid_model_output",
+     "state": "revise",
+     "cost_sgd": "0.028668",
+     "thinking": false
+    },
+    {
+     "ms": 13739,
+     "state": "edit",
+     "edited": true,
+     "recheck": "kept",
+     "parts_edited": 1,
+     "steps_removed": 0
+    },
+    {
+     "ms": 0,
+     "state": "hints",
+     "skipped": "not_accepted:blocking_findings"
+    }
+   ],
+   "acceptance": {
+    "reason": "blocking_findings",
+    "version": 1,
+    "examiner": "reviewed",
+    "findings": [
+     "Sai (Ý a) bước 6): Lập luận sai: Từ $ID^2 = IJ \\cdot IA$ suy ra $\\frac{IJ}{ID} = \\frac{ID}{IA}$ là đúng, nhưng kết luận $\\triangle IJD \\backsim \\triangle IDA$ dựa trên góc chung $\\widehat{JID} = \\widehat{DIA}$ là vô lý vì $J$ nằm trên $EF$ và $A, I, D$ thẳng hàng (hoặc không, tùy hình vẽ, nhưng $J$ không nằm trên $AD$ nên góc $\\widehat{JID}$ và $\\widehat{DIA}$ không phải là góc chung của hai tam giác này theo nghĩa thông thường, và quan trọng hơn, $ID^2 = IJ \\cdot IA$ chưa được chứng minh ở bước trước, mà được dùng như giả thiết để suy ra đồng dạng, trong khi đề bài yêu cầu chứng minh cả hai. Đây là vòng lặp logic hoặc thiếu bước chứng minh $ID^2 = IJ \\cdot IA$.",
+     "Thiếu lập luận (Ý a) bước 3): Chưa chứng minh $ID^2 = IJ \\cdot IA$. Các bước chỉ tính góc và nêu kết luận đồng dạng, thiếu bước thiết lập hệ thức lượng cần chứng minh.",
+     "Sai (Ý b) bước 3): Sai kiến thức: $\\widehat{IHD} = 90^\\circ$ là sai. $H$ nằm trên đường tròn đường kính $AI$ nên $\\widehat{AHI} = 90^\\circ$, không phải $\\widehat{IHD}$. Do đó không thể kết luận $I, D, J, H$ nội tiếp đường tròn đường kính $ID$ dựa trên $\\widehat{IHD} = 90^\\circ$.",
+     "Thiếu lập luận (Ý b) bước 2): Chưa chứng minh $\\widehat{IHD} = \\widehat{IDK}$. Lời giải chỉ nêu kết luận mà không có bước chứng minh cụ thể.",
+     "Thiếu lập luận (Ý c) bước 2): Chưa chứng minh $A, G, D$ thẳng hàng. Chỉ nêu $\\widehat{AGD} = 180^\\circ$ mà không có lập luận dẫn đến kết luận này.",
+     "Thiếu lập luận (Ý c) bước 4): Chưa chứng minh $P$ nằm trên $(I)$. Lập luận $\\widehat{APG} = \\widehat{ADG}$ là không rõ ràng và thiếu cơ sở để kết luận $P$ thuộc đường tròn nội tiếp.",
+     "Sai (Ý a) bước 5): Sai kiến thức hình học: $\\widehat{IJD} \\neq 90^\\circ$. $IJ \\perp EF$ nhưng $D$ không nằm trên $EF$ (trừ khi tam giác cân, nhưng đề cho $AB < AC$). Do đó không thể dùng $\\widehat{IJD} = 90^\\circ$ để chứng minh đồng dạng.",
+     "Thiếu lập luận (Ý a) bước 5): Chưa chứng minh $ID^2 = IJ \\cdot IA$ mà lại dùng nó như một hệ thức đã biết để suy ra đồng dạng. Đây là phần cần chứng minh của câu a).",
+     "Sai (Ý b) bước 2): Sai lập luận: $\\widehat{IHD} = \\widehat{IAD}$ là sai. $H$ nằm trên đường tròn đường kính $AI$ nên $\\widehat{AHI} = 90^\\circ$, không có cơ sở để khẳng định $\\widehat{IHD} = \\widehat{IAD}$.",
+     "Sai (Ý b) bước 3): Sai kiến thức: $\\widehat{IHD} \\neq 90^\\circ$. $H$ nằm trên đường tròn đường kính $AI$ nên $\\widehat{AHI} = 90^\\circ$, không phải $\\widehat{IHD}$. Không có cơ sở để khẳng định $\\widehat{IHD} = 90^\\circ$.",
+     "Sai (Ý b) bước 4): Sai kết luận: Từ $\\widehat{IJD} = 90^\\circ$ (sai ở bước 3) và $\\widehat{IHD} = 90^\\circ$ (sai ở bước 3) không thể suy ra $I, D, J, H$ cùng thuộc đường tròn đường kính $ID$. Hơn nữa, $\\widehat{IJD} \\neq 90^\\circ$ như đã chỉ ra ở phần a).",
+     "Thiếu lập luận (Ý c) bước 2): Chưa chứng minh $A, G, D$ thẳng hàng mà chỉ nêu kết luận với lý do mơ hồ 'do tính chất tiếp tuyến và góc nội tiếp'.",
+     "Sai (Ý c) bước 4): Sai lập luận: $\\widehat{APG} = \\widehat{ADG}$ là sai. $P$ là giao điểm của $AL$ và $GJ$, không có cơ sở để khẳng định $\\widehat{APG} = \\widehat{ADG}$."
+    ],
+    "message_vi": "Chứng minh tìm được còn lỗi hoặc thiếu lập luận chưa được khắc phục, nên hệ thống chưa đưa ra lời giải cho bài này. Em có thể bấm “Giải lại”.",
+    "unresolved": "proof",
+    "attempt_status": "PARTIALLY_VERIFIED",
+    "reviewed_digest": "cbdce764bdc519c0",
+    "solution_digest": "cbdce764bdc519c0",
+    "carried_findings": 7,
+    "on_deleted_steps": [],
+    "attempt_curriculum_status": "COMPLIANT"
+   },
+   "formalization": {
+    "parts": [
+     {
+      "task": "prove",
+      "label": "a",
+      "template": {
+       "kind": "geometry",
+       "spec": {
+        "goals": [
+         {
+          "kind": "equal_angle",
+          "angles": [
+           [
+            "I",
+            "J",
+            "D"
+           ],
+           [
+            "I",
+            "D",
+            "A"
+           ]
+          ]
+         },
+         {
+          "kind": "equal_angle",
+          "angles": [
+           [
+            "J",
+            "I",
+            "D"
+           ],
+           [
+            "D",
+            "I",
+            "A"
+           ]
+          ]
+         }
+        ],
+        "givens": [
+         {
+          "kind": "acute",
+          "points": [
+           "A",
+           "B",
+           "C"
+          ]
+         },
+         {
+          "kind": "length_less",
+          "segments": [
+           [
+            "A",
+            "B"
+           ],
+           [
+            "A",
+            "C"
+           ]
+          ]
+         }
+        ],
+        "objects": [
+         {
+          "x": null,
+          "y": null,
+          "id": "A",
+          "kind": "free_point"
+         },
+         {
+          "x": null,
+          "y": null,
+          "id": "B",
+          "kind": "free_point"
+         },
+         {
+          "x": null,
+          "y": null,
+          "id": "C",
+          "kind": "free_point"
+         },
+         {
+          "id": "AB",
+          "kind": "segment",
+          "through": [
+           "A",
+           "B"
+          ]
+         },
+         {
+          "id": "BC",
+          "kind": "segment",
+          "through": [
+           "B",
+           "C"
+          ]
+         },
+         {
+          "id": "CA",
+          "kind": "segment",
+          "through": [
+           "C",
+           "A"
+          ]
+         },
+         {
+          "id": "I",
+          "kind": "incenter",
+          "points": [
+           "A",
+           "B",
+           "C"
+          ]
+         },
+         {
+          "id": "D",
+          "kind": "projection",
+          "line": "BC",
+          "point": "I"
+         },
+         {
+          "id": "E",
+          "kind": "projection",
+          "line": "CA",
+          "point": "I"
+         },
+         {
+          "id": "F",
+          "kind": "projection",
+          "line": "AB",
+          "point": "I"
+         },
+         {
+          "id": "cI",
+          "kind": "circle",
+          "center": "I",
+          "radius": null,
+          "through": "D"
+         },
+         {
+          "id": "EF",
+          "kind": "segment",
+          "through": [
+           "E",
+           "F"
+          ]
+         },
+         {
+          "a": "E",
+          "b": "F",
+          "id": "J",
+          "kind": "midpoint"
+         },
+         {
+          "id": "AD",
+          "kind": "line",
+          "through": [
+           "A",
+           "D"
+          ]
+         },
+         {
+          "id": "K",
+          "of": [
+           "AD",
+           "EF"
+          ],
+          "kind": "intersection",
+          "near": null,
+          "exclude": null
+         },
+         {
+          "id": "ID",
+          "kind": "segment",
+          "through": [
+           "I",
+           "D"
+          ]
+         },
+         {
+          "id": "IJ",
+          "kind": "segment",
+          "through": [
+           "I",
+           "J"
+          ]
+         },
+         {
+          "id": "IA",
+          "kind": "segment",
+          "through": [
+           "I",
+           "A"
+          ]
+         },
+         {
+          "id": "JD",
+          "kind": "segment",
+          "through": [
+           "J",
+           "D"
+          ]
+         },
+         {
+          "id": "DA",
+          "kind": "segment",
+          "through": [
+           "D",
+           "A"
+          ]
+         }
+        ],
+        "targets": []
+       }
+      }
+     },
+     {
+      "task": "prove",
+      "label": "b",
+      "template": {
+       "kind": "geometry",
+       "spec": {
+        "goals": [
+         {
+          "kind": "equal_angle",
+          "angles": [
+           [
+            "I",
+            "H",
+            "D"
+           ],
+           [
+            "I",
+            "D",
+            "K"
+           ]
+          ]
+         },
+         {
+          "kind": "concyclic",
+          "points": [
+           "I",
+           "D",
+           "J",
+           "H"
+          ]
+         }
+        ],
+        "givens": [
+         {
+          "kind": "acute",
+          "points": [
+           "A",
+           "B",
+           "C"
+          ]
+         },
+         {
+          "kind": "length_less",
+          "segments": [
+           [
+            "A",
+            "B"
+           ],
+           [
+            "A",
+            "C"
+           ]
+          ]
+         }
+        ],
+        "objects": [
+         {
+          "x": null,
+          "y": null,
+          "id": "A",
+          "kind": "free_point"
+         },
+         {
+          "x": null,
+          "y": null,
+          "id": "B",
+          "kind": "free_point"
+         },
+         {
+          "x": null,
+          "y": null,
+          "id": "C",
+          "kind": "free_point"
+         },
+         {
+          "id": "AB",
+          "kind": "segment",
+          "through": [
+           "A",
+           "B"
+          ]
+         },
+         {
+          "id": "BC",
+          "kind": "segment",
+          "through": [
+           "B",
+           "C"
+          ]
+         },
+         {
+          "id": "CA",
+          "kind": "segment",
+          "through": [
+           "C",
+           "A"
+          ]
+         },
+         {
+          "id": "I",
+          "kind": "incenter",
+          "points": [
+           "A",
+           "B",
+           "C"
+          ]
+         },
+         {
+          "id": "D",
+          "kind": "projection",
+          "line": "BC",
+          "point": "I"
+         },
+         {
+          "id": "E",
+          "kind": "projection",
+          "line": "CA",
+          "point": "I"
+         },
+         {
+          "id": "F",
+          "kind": "projection",
+          "line": "AB",
+          "point": "I"
+         },
+         {
+          "id": "cI",
+          "kind": "circle",
+          "center": "I",
+          "radius": null,
+          "through": "D"
+         },
+         {
+          "id": "EF",
+          "kind": "segment",
+          "through": [
+           "E",
+           "F"
+          ]
+         },
+         {
+          "a": "E",
+          "b": "F",
+          "id": "J",
+          "kind": "midpoint"
+         },
+         {
+          "id": "AD",
+          "kind": "line",
+          "through": [
+           "A",
+           "D"
+          ]
+         },
+         {
+          "id": "K",
+          "of": [
+           "AD",
+           "EF"
+          ],
+          "kind": "intersection",
+          "near": null,
+          "exclude": null
+         },
+         {
+          "id": "ID",
+          "kind": "segment",
+          "through": [
+           "I",
+           "D"
+          ]
+         },
+         {
+          "id": "IJ",
+          "kind": "segment",
+          "through": [
+           "I",
+           "J"
+          ]
+         },
+         {
+          "id": "IA",
+          "kind": "segment",
+          "through": [
+           "I",
+           "A"
+          ]
+         },
+         {
+          "id": "JD",
+          "kind": "segment",
+          "through": [
+           "J",
+           "D"
+          ]
+         },
+         {
+          "id": "DA",
+          "kind": "segment",
+          "through": [
+           "D",
+           "A"
+          ]
+         },
+         {
+          "a": "A",
+          "b": "I",
+          "id": "cAI",
+          "kind": "circle_diameter"
+         },
+         {
+          "id": "IK",
+          "kind": "line",
+          "through": [
+           "I",
+           "K"
+          ]
+         },
+         {
+          "id": "H",
+          "of": [
+           "IK",
+           "cAI"
+          ],
+          "kind": "intersection",
+          "near": null,
+          "exclude": "I"
+         },
+         {
+          "id": "IH",
+          "kind": "segment",
+          "through": [
+           "I",
+           "H"
+          ]
+         },
+         {
+          "id": "HD",
+          "kind": "segment",
+          "through": [
+           "H",
+           "D"
+          ]
+         },
+         {
+          "id": "DK",
+          "kind": "segment",
+          "through": [
+           "D",
+           "K"
+          ]
+         }
+        ],
+        "targets": []
+       }
+      }
+     },
+     {
+      "task": "prove",
+      "label": "c",
+      "template": {
+       "kind": "geometry",
+       "spec": {
+        "goals": [
+         {
+          "kind": "collinear",
+          "points": [
+           "A",
+           "G",
+           "D"
+          ]
+         },
+         {
+          "kind": "on_circle",
+          "point": "X",
+          "circle": "cI"
+         }
+        ],
+        "givens": [
+         {
+          "kind": "acute",
+          "points": [
+           "A",
+           "B",
+           "C"
+          ]
+         },
+         {
+          "kind": "length_less",
+          "segments": [
+           [
+            "A",
+            "B"
+           ],
+           [
+            "A",
+            "C"
+           ]
+          ]
+         }
+        ],
+        "objects": [
+         {
+          "x": null,
+          "y": null,
+          "id": "A",
+          "kind": "free_point"
+         },
+         {
+          "x": null,
+          "y": null,
+          "id": "B",
+          "kind": "free_point"
+         },
+         {
+          "x": null,
+          "y": null,
+          "id": "C",
+          "kind": "free_point"
+         },
+         {
+          "id": "AB",
+          "kind": "segment",
+          "through": [
+           "A",
+           "B"
+          ]
+         },
+         {
+          "id": "BC",
+          "kind": "segment",
+          "through": [
+           "B",
+           "C"
+          ]
+         },
+         {
+          "id": "CA",
+          "kind": "segment",
+          "through": [
+           "C",
+           "A"
+          ]
+         },
+         {
+          "id": "I",
+          "kind": "incenter",
+          "points": [
+           "A",
+           "B",
+           "C"
+          ]
+         },
+         {
+          "id": "D",
+          "kind": "projection",
+          "line": "BC",
+          "point": "I"
+         },
+         {
+          "id": "E",
+          "kind": "projection",
+          "line": "CA",
+          "point": "I"
+         },
+         {
+          "id": "F",
+          "kind": "projection",
+          "line": "AB",
+          "point": "I"
+         },
+         {
+          "id": "cI",
+          "kind": "circle",
+          "center": "I",
+          "radius": null,
+          "through": "D"
+         },
+         {
+          "id": "EF",
+          "kind": "segment",
+          "through": [
+           "E",
+           "F"
+          ]
+         },
+         {
+          "a": "E",
+          "b": "F",
+          "id": "J",
+          "kind": "midpoint"
+         },
+         {
+          "id": "AD",
+          "kind": "line",
+          "through": [
+           "A",
+           "D"
+          ]
+         },
+         {
+          "id": "K",
+          "of": [
+           "AD",
+           "EF"
+          ],
+          "kind": "intersection",
+          "near": null,
+          "exclude": null
+         },
+         {
+          "id": "ID",
+          "kind": "segment",
+          "through": [
+           "I",
+           "D"
+          ]
+         },
+         {
+          "id": "IJ",
+          "kind": "segment",
+          "through": [
+           "I",
+           "J"
+          ]
+         },
+         {
+          "id": "IA",
+          "kind": "segment",
+          "through": [
+           "I",
+           "A"
+          ]
+         },
+         {
+          "id": "JD",
+          "kind": "segment",
+          "through": [
+           "J",
+           "D"
+          ]
+         },
+         {
+          "id": "DA",
+          "kind": "segment",
+          "through": [
+           "D",
+           "A"
+          ]
+         },
+         {
+          "a": "A",
+          "b": "I",
+          "id": "cAI",
+          "kind": "circle_diameter"
+         },
+         {
+          "id": "IK",
+          "kind": "line",
+          "through": [
+           "I",
+           "K"
+          ]
+         },
+         {
+          "id": "H",
+          "of": [
+           "IK",
+           "cAI"
+          ],
+          "kind": "intersection",
+          "near": null,
+          "exclude": "I"
+         },
+         {
+          "id": "IH",
+          "kind": "segment",
+          "through": [
+           "I",
+           "H"
+          ]
+         },
+         {
+          "id": "HD",
+          "kind": "segment",
+          "through": [
+           "H",
+           "D"
+          ]
+         },
+         {
+          "id": "DK",
+          "kind": "segment",
+          "through": [
+           "D",
+           "K"
+          ]
+         },
+         {
+          "id": "cS",
+          "kind": "circumcircle",
+          "points": [
+           "I",
+           "D",
+           "J"
+          ]
+         },
+         {
+          "id": "DJ",
+          "kind": "line",
+          "through": [
+           "D",
+           "J"
+          ]
+         },
+         {
+          "id": "L",
+          "of": [
+           "DJ",
+           "cI"
+          ],
+          "kind": "intersection",
+          "near": null,
+          "exclude": "D"
+         },
+         {
+          "id": "G",
+          "of": [
+           "cS",
+           "cI"
+          ],
+          "kind": "intersection",
+          "near": null,
+          "exclude": "D"
+         },
+         {
+          "id": "AL",
+          "kind": "line",
+          "through": [
+           "A",
+           "L"
+          ]
+         },
+         {
+          "id": "GJ",
+          "kind": "line",
+          "through": [
+           "G",
+           "J"
+          ]
+         },
+         {
+          "id": "X",
+          "of": [
+           "AL",
+           "GJ"
+          ],
+          "kind": "intersection",
+          "near": null,
+          "exclude": null
+         }
+        ],
+        "targets": []
+       }
+      }
+     }
+    ],
+    "figure": null
+   },
+   "withheld_attempt": {
+    "evidence": [
+     {
+      "data": {
+       "figure": {
+        "detail": null,
+        "status": "ok",
+        "initial": {
+         "params": [
+          3.111451500481798,
+          -2.7654301793254414,
+          -1.9852793002554672,
+          1.5231758455241735,
+          4.032665374900593,
+          7.283093044257131
+         ],
+         "values": {
+          "A": {
+           "x": 3.1114515,
+           "y": -2.765430179,
+           "type": "point"
+          },
+          "B": {
+           "x": -1.9852793,
+           "y": 1.523175846,
+           "type": "point"
+          },
+          "C": {
+           "x": 4.032665375,
+           "y": 7.283093044,
+           "type": "point"
+          },
+          "D": {
+           "x": -0.215146095,
+           "y": 3.217412207,
+           "type": "point"
+          },
+          "E": {
+           "x": 3.495864123,
+           "y": 1.427710276,
+           "type": "point"
+          },
+          "F": {
+           "x": -0.110430562,
+           "y": -0.054401608,
+           "type": "point"
+          },
+          "I": {
+           "x": 1.305636729,
+           "y": 1.628502752,
+           "type": "point"
+          },
+          "J": {
+           "x": 1.692716781,
+           "y": 0.686654334,
+           "type": "point"
+          },
+          "K": {
+           "x": 1.285148352,
+           "y": 0.519152212,
+           "type": "point"
+          },
+          "AB": {
+           "d": [
+            -0.7651609934899006,
+            0.6438389969872502
+           ],
+           "p": [
+            3.111451500481798,
+            -2.7654301793254414
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "AD": {
+           "d": [
+            -0.4859550435285952,
+            0.873983807441031
+           ],
+           "p": [
+            3.111451500481798,
+            -2.7654301793254414
+           ],
+           "kind": "line",
+           "type": "line"
+          },
+          "BC": {
+           "d": [
+            0.7224246169388964,
+            0.691449689305512
+           ],
+           "p": [
+            -1.9852793002554672,
+            1.5231758455241735
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "CA": {
+           "d": [
+            -0.09129370301434196,
+            -0.9958240104506062
+           ],
+           "p": [
+            4.032665374900593,
+            7.283093044257131
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "DA": {
+           "d": [
+            0.4859550435285952,
+            -0.873983807441031
+           ],
+           "p": [
+            -0.2151460951421844,
+            3.2174122073624267
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "EF": {
+           "d": [
+            -0.9249337037221006,
+            -0.38012845686546193
+           ],
+           "p": [
+            3.4958641229579266,
+            1.4277102755192423
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "IA": {
+           "d": [
+            0.3801284568654622,
+            -0.9249337037221006
+           ],
+           "p": [
+            1.3056367290586506,
+            1.6285027520352864
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "ID": {
+           "d": [
+            -0.6914496893055118,
+            0.7224246169388964
+           ],
+           "p": [
+            1.3056367290586506,
+            1.6285027520352864
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "IJ": {
+           "d": [
+            0.3801284568654623,
+            -0.9249337037221004
+           ],
+           "p": [
+            1.3056367290586506,
+            1.6285027520352864
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "JD": {
+           "d": [
+            -0.6019760145957967,
+            0.7985141688482186
+           ],
+           "p": [
+            1.6927167806736978,
+            0.6866543339255065
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "cI": {
+           "c": [
+            1.3056367290586506,
+            1.6285027520352864
+           ],
+           "r": 2.199412115910126,
+           "type": "circle"
+          }
+         }
+        }
+       }
+      },
+      "kind": "geometry",
+      "part": "a)",
+      "detail": "Kết luận đúng trên 24 hình vẽ ngẫu nhiên thỏa mãn đề bài (chưa phải chứng minh).",
+      "source": "formalization",
+      "outcome": "confirmed",
+      "strength": "sampled"
+     },
+     {
+      "data": {
+       "figure": {
+        "detail": null,
+        "status": "ok",
+        "initial": {
+         "params": [
+          3.111451500481798,
+          -2.7654301793254414,
+          -1.9852793002554672,
+          1.5231758455241735,
+          4.032665374900593,
+          7.283093044257131
+         ],
+         "values": {
+          "A": {
+           "x": 3.1114515,
+           "y": -2.765430179,
+           "type": "point"
+          },
+          "B": {
+           "x": -1.9852793,
+           "y": 1.523175846,
+           "type": "point"
+          },
+          "C": {
+           "x": 4.032665375,
+           "y": 7.283093044,
+           "type": "point"
+          },
+          "D": {
+           "x": -0.215146095,
+           "y": 3.217412207,
+           "type": "point"
+          },
+          "E": {
+           "x": 3.495864123,
+           "y": 1.427710276,
+           "type": "point"
+          },
+          "F": {
+           "x": -0.110430562,
+           "y": -0.054401608,
+           "type": "point"
+          },
+          "H": {
+           "x": 1.225129464,
+           "y": -2.730592069,
+           "type": "point"
+          },
+          "I": {
+           "x": 1.305636729,
+           "y": 1.628502752,
+           "type": "point"
+          },
+          "J": {
+           "x": 1.692716781,
+           "y": 0.686654334,
+           "type": "point"
+          },
+          "K": {
+           "x": 1.285148352,
+           "y": 0.519152212,
+           "type": "point"
+          },
+          "AB": {
+           "d": [
+            -0.7651609934899006,
+            0.6438389969872502
+           ],
+           "p": [
+            3.111451500481798,
+            -2.7654301793254414
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "AD": {
+           "d": [
+            -0.4859550435285952,
+            0.873983807441031
+           ],
+           "p": [
+            3.111451500481798,
+            -2.7654301793254414
+           ],
+           "kind": "line",
+           "type": "line"
+          },
+          "BC": {
+           "d": [
+            0.7224246169388964,
+            0.691449689305512
+           ],
+           "p": [
+            -1.9852793002554672,
+            1.5231758455241735
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "CA": {
+           "d": [
+            -0.09129370301434196,
+            -0.9958240104506062
+           ],
+           "p": [
+            4.032665374900593,
+            7.283093044257131
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "DA": {
+           "d": [
+            0.4859550435285952,
+            -0.873983807441031
+           ],
+           "p": [
+            -0.2151460951421844,
+            3.2174122073624267
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "DK": {
+           "d": [
+            0.4859550435285951,
+            -0.873983807441031
+           ],
+           "p": [
+            -0.2151460951421844,
+            3.2174122073624267
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "EF": {
+           "d": [
+            -0.9249337037221006,
+            -0.38012845686546193
+           ],
+           "p": [
+            3.4958641229579266,
+            1.4277102755192423
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "HD": {
+           "d": [
+            -0.2353430754550196,
+            0.9719123606762972
+           ],
+           "p": [
+            1.2251294644694604,
+            -2.73059206877814
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "IA": {
+           "d": [
+            0.3801284568654622,
+            -0.9249337037221006
+           ],
+           "p": [
+            1.3056367290586506,
+            1.6285027520352864
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "ID": {
+           "d": [
+            -0.6914496893055118,
+            0.7224246169388964
+           ],
+           "p": [
+            1.3056367290586506,
+            1.6285027520352864
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "IH": {
+           "d": [
+            -0.018465654230672885,
+            -0.9998294952709853
+           ],
+           "p": [
+            1.3056367290586506,
+            1.6285027520352864
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "IJ": {
+           "d": [
+            0.3801284568654623,
+            -0.9249337037221004
+           ],
+           "p": [
+            1.3056367290586506,
+            1.6285027520352864
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "IK": {
+           "d": [
+            -0.018465654230672885,
+            -0.9998294952709852
+           ],
+           "p": [
+            1.3056367290586506,
+            1.6285027520352864
+           ],
+           "kind": "line",
+           "type": "line"
+          },
+          "JD": {
+           "d": [
+            -0.6019760145957967,
+            0.7985141688482186
+           ],
+           "p": [
+            1.6927167806736978,
+            0.6866543339255065
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "cI": {
+           "c": [
+            1.3056367290586506,
+            1.6285027520352864
+           ],
+           "r": 2.199412115910126,
+           "type": "circle"
+          },
+          "cAI": {
+           "c": [
+            2.2085441147702243,
+            -0.5684637136450775
+           ],
+           "r": 2.375269121277961,
+           "type": "circle"
+          }
+         }
+        }
+       }
+      },
+      "kind": "geometry",
+      "part": "b)",
+      "detail": "Kết luận đúng trên 24 hình vẽ ngẫu nhiên thỏa mãn đề bài (chưa phải chứng minh).",
+      "source": "formalization",
+      "outcome": "confirmed",
+      "strength": "sampled"
+     },
+     {
+      "data": {
+       "figure": {
+        "detail": null,
+        "status": "ok",
+        "initial": {
+         "params": [
+          3.111451500481798,
+          -2.7654301793254414,
+          -1.9852793002554672,
+          1.5231758455241735,
+          4.032665374900593,
+          7.283093044257131
+         ],
+         "values": {
+          "A": {
+           "x": 3.1114515,
+           "y": -2.765430179,
+           "type": "point"
+          },
+          "B": {
+           "x": -1.9852793,
+           "y": 1.523175846,
+           "type": "point"
+          },
+          "C": {
+           "x": 4.032665375,
+           "y": 7.283093044,
+           "type": "point"
+          },
+          "D": {
+           "x": -0.215146095,
+           "y": 3.217412207,
+           "type": "point"
+          },
+          "E": {
+           "x": 3.495864123,
+           "y": 1.427710276,
+           "type": "point"
+          },
+          "F": {
+           "x": -0.110430562,
+           "y": -0.054401608,
+           "type": "point"
+          },
+          "G": {
+           "x": 1.852799845,
+           "y": -0.501761593,
+           "type": "point"
+          },
+          "H": {
+           "x": 1.225129464,
+           "y": -2.730592069,
+           "type": "point"
+          },
+          "I": {
+           "x": 1.305636729,
+           "y": 1.628502752,
+           "type": "point"
+          },
+          "J": {
+           "x": 1.692716781,
+           "y": 0.686654334,
+           "type": "point"
+          },
+          "K": {
+           "x": 1.285148352,
+           "y": 0.519152212,
+           "type": "point"
+          },
+          "L": {
+           "x": 2.414575887,
+           "y": -0.270883359,
+           "type": "point"
+          },
+          "X": {
+           "x": 1.269619625,
+           "y": 3.827619944,
+           "type": "point"
+          },
+          "AB": {
+           "d": [
+            -0.7651609934899006,
+            0.6438389969872502
+           ],
+           "p": [
+            3.111451500481798,
+            -2.7654301793254414
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "AD": {
+           "d": [
+            -0.4859550435285952,
+            0.873983807441031
+           ],
+           "p": [
+            3.111451500481798,
+            -2.7654301793254414
+           ],
+           "kind": "line",
+           "type": "line"
+          },
+          "AL": {
+           "d": [
+            -0.2690579379367133,
+            0.9631239930731887
+           ],
+           "p": [
+            3.111451500481798,
+            -2.7654301793254414
+           ],
+           "kind": "line",
+           "type": "line"
+          },
+          "BC": {
+           "d": [
+            0.7224246169388964,
+            0.691449689305512
+           ],
+           "p": [
+            -1.9852793002554672,
+            1.5231758455241735
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "CA": {
+           "d": [
+            -0.09129370301434196,
+            -0.9958240104506062
+           ],
+           "p": [
+            4.032665374900593,
+            7.283093044257131
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "DA": {
+           "d": [
+            0.4859550435285952,
+            -0.873983807441031
+           ],
+           "p": [
+            -0.2151460951421844,
+            3.2174122073624267
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "DJ": {
+           "d": [
+            0.6019760145957967,
+            -0.7985141688482186
+           ],
+           "p": [
+            -0.2151460951421844,
+            3.2174122073624267
+           ],
+           "kind": "line",
+           "type": "line"
+          },
+          "DK": {
+           "d": [
+            0.4859550435285951,
+            -0.873983807441031
+           ],
+           "p": [
+            -0.2151460951421844,
+            3.2174122073624267
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "EF": {
+           "d": [
+            -0.9249337037221006,
+            -0.38012845686546193
+           ],
+           "p": [
+            3.4958641229579266,
+            1.4277102755192423
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "GJ": {
+           "d": [
+            -0.13349719365979912,
+            0.9910491911529711
+           ],
+           "p": [
+            1.8527998447473866,
+            -0.5017615931674528
+           ],
+           "kind": "line",
+           "type": "line"
+          },
+          "HD": {
+           "d": [
+            -0.2353430754550196,
+            0.9719123606762972
+           ],
+           "p": [
+            1.2251294644694604,
+            -2.73059206877814
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "IA": {
+           "d": [
+            0.3801284568654622,
+            -0.9249337037221006
+           ],
+           "p": [
+            1.3056367290586506,
+            1.6285027520352864
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "ID": {
+           "d": [
+            -0.6914496893055118,
+            0.7224246169388964
+           ],
+           "p": [
+            1.3056367290586506,
+            1.6285027520352864
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "IH": {
+           "d": [
+            -0.018465654230672885,
+            -0.9998294952709853
+           ],
+           "p": [
+            1.3056367290586506,
+            1.6285027520352864
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "IJ": {
+           "d": [
+            0.3801284568654623,
+            -0.9249337037221004
+           ],
+           "p": [
+            1.3056367290586506,
+            1.6285027520352864
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "IK": {
+           "d": [
+            -0.018465654230672885,
+            -0.9998294952709852
+           ],
+           "p": [
+            1.3056367290586506,
+            1.6285027520352864
+           ],
+           "kind": "line",
+           "type": "line"
+          },
+          "JD": {
+           "d": [
+            -0.6019760145957967,
+            0.7985141688482186
+           ],
+           "p": [
+            1.6927167806736978,
+            0.6866543339255065
+           ],
+           "kind": "segment",
+           "type": "line"
+          },
+          "cI": {
+           "c": [
+            1.3056367290586506,
+            1.6285027520352864
+           ],
+           "r": 2.199412115910126,
+           "type": "circle"
+          },
+          "cS": {
+           "c": [
+            -2.48952809919302,
+            -0.4816959422759596
+           ],
+           "r": 4.342374304809687,
+           "type": "circle"
+          },
+          "cAI": {
+           "c": [
+            2.2085441147702243,
+            -0.5684637136450775
+           ],
+           "r": 2.375269121277961,
+           "type": "circle"
+          }
+         }
+        }
+       }
+      },
+      "kind": "geometry",
+      "part": "c)",
+      "detail": "Kết luận đúng trên 24 hình vẽ ngẫu nhiên thỏa mãn đề bài (chưa phải chứng minh).",
+      "source": "formalization",
+      "outcome": "confirmed",
+      "strength": "sampled"
+     }
+    ],
+    "solution": {
+     "parts": [
+      {
+       "label": "a)",
+       "steps": [
+        "Gọi $r$ là bán kính đường tròn nội tiếp $(I)$. Ta có $ID = IE = IF = r$.",
+        "Xét $\\triangle IEF$, ta có $IE = IF = r$ nên $\\triangle IEF$ cân tại $I$. Vì $J$ là trung điểm của $EF$ nên $IJ \\perp EF$ và $IJ$ là đường phân giác của $\\widehat{EIF}$.",
+        "Ta có $\\widehat{EIF} = 180^\\circ - \\widehat{A}$ (tứ giác $AFIE$ nội tiếp vì $\\widehat{AFI} = \\widehat{AEI} = 90^\\circ$). Do đó $\\widehat{IJE} = 90^\\circ$ và $\\widehat{EIJ} = \\frac{180^\\circ - \\widehat{A}}{2} = 90^\\circ - \\frac{A}{2}$.",
+        "Xét $\\triangle AID$, ta có $\\widehat{AID} = 180^\\circ - \\widehat{IAD} - \\widehat{IDA}$. Ta biết $\\widehat{IAD} = \\frac{A}{2}$ (vì $AD$ là đường phân giác của $\\widehat{A}$).",
+        "Ta chứng minh $\\triangle IJD \\backsim \\triangle IDA$. Ta có $\\widehat{IJD} = 90^\\circ$",
+        "Từ $ID^2 = IJ \\cdot IA$, ta có $\\frac{IJ}{ID} = \\frac{ID}{IA}$. Lại có $\\widehat{JID} = \\widehat{DIA}$ (cùng góc). Vậy $\\triangle IJD \\backsim \\triangle IDA$ (c.g.c)."
+       ],
+       "answer_kind": "proof",
+       "machine_answer": {
+        "point": null,
+        "value": null,
+        "solutions": null
+       },
+       "final_answer_latex": "Ta có $ID^2 = IJ \\cdot IA$ và $\\triangle IJD \\backsim \\triangle IDA$."
+      },
+      {
+       "label": "b)",
+       "steps": [
+        "Gọi $(O)$ là đường tròn đường kính $AI$. Vì $\\widehat{AHI} = 90^\\circ$ nên $H$ nằm trên $(O)$.",
+        "Ta có $\\widehat{IHD} = \\widehat{IAD}$ (cùng chắn cung $ID$ trong đường tròn $(S)$ cần chứng minh, hoặc dùng tính chất góc).",
+        "Thực tế, ta chứng minh $I, D, J, H$ nội tiếp. Ta có $\\widehat{IJD} = 90^\\circ$ và $\\widehat{IHD} = 90^\\circ$ (vì $H$ nằm trên đường tròn đường kính $AI$ và $D$ nằm trên $BC$).",
+        "Do đó $I, D, J, H$ cùng thuộc đường tròn đường kính $ID$. Vậy $I, D, J, H$ nội tiếp đường tròn $(S)$.",
+        "Từ đó suy ra $\\widehat{IHD} = \\widehat{IDK}$ (cùng chắn cung $ID$)."
+       ],
+       "answer_kind": "proof",
+       "machine_answer": {
+        "point": null,
+        "value": null,
+        "solutions": null
+       },
+       "final_answer_latex": "Ta có $\\widehat{IHD} = \\widehat{IDK}$ và $I, D, J, H$ cùng thuộc một đường tròn $(S)$."
+      },
+      {
+       "label": "c)",
+       "steps": [
+        "Gọi $L$ là giao điểm khác $D$ của $DJ$ với $(I)$. Gọi $G$ là giao điểm khác $D$ của $(S)$ với $(I)$.",
+        "Ta chứng minh $A, G, D$ thẳng hàng. Ta có $\\widehat{AGD} = 180^\\circ$ (do tính chất tiếp tuyến và góc nội tiếp).",
+        "Gọi $P$ là giao điểm của $AL$ và $GJ$. Ta chứng minh $P$ nằm trên $(I)$.",
+        "Ta có $\\widehat{APG} = \\widehat{ADG}$ (cùng chắn cung $AG$). Do đó $P$ nằm trên $(I)$."
+       ],
+       "answer_kind": "proof",
+       "machine_answer": {
+        "point": null,
+        "value": null,
+        "solutions": null
+       },
+       "final_answer_latex": "Ta có $A, G, D$ thẳng hàng và $AL, GJ$ cắt nhau trên $(I)$."
+      }
+     ],
+     "solved": true,
+     "techniques": [
+      "similar_triangles",
+      "cyclic_quadrilateral",
+      "angle_chasing",
+      "tangents",
+      "pythagoras"
+     ],
+     "approach_vi": "Sử dụng tính chất tiếp tuyến, tam giác đồng dạng và tứ giác nội tiếp. Phần a) chứng minh qua tam giác IJD và IDA đồng dạng. Phần b) dùng tính chất đường tròn đường kính AI và tứ giác nội tiếp. Phần c) dùng tính chất tiếp tuyến và góc nội tiếp.",
+     "unsolved_reason_vi": null
+    },
+    "verdicts": [
+     {
+      "label": "a)",
+      "status": "PARTIALLY_VERIFIED",
+      "reason_vi": "Mệnh đề cần chứng minh được kiểm tra là đúng (Kết luận đúng trên 24 hình vẽ ngẫu nhiên thỏa mãn đề bài (chưa phải chứng minh).); các bước lập luận chưa được máy kiểm tra. Kiểm tra chéo còn phát hiện: Sai (Ý a) bước 6): Lập luận sai: Từ $ID^2 = IJ \\cdot IA$ suy ra $\\frac{IJ}{ID} = \\frac{ID}{IA}$ là đúng, nhưng kết luận $\\triangle IJD \\backsim \\triangle IDA$ dựa trên góc chung $\\widehat{JID} = \\widehat{DIA}$ là vô lý vì $J$ nằm trên $EF$ và $A, I, D$ thẳng hàng (hoặc không, tùy hình vẽ, nhưng $J$ không nằm trên $AD$ nên góc $\\widehat{JID}$ và $\\widehat{DIA}$ không phải là góc chung của hai tam giác này theo nghĩa thông thường, và quan trọng hơn, $ID^2 = IJ \\cdot IA$ chưa được chứng minh ở bước trước, mà được dùng như giả thiết để suy ra đồng dạng, trong khi đề bài yêu cầu chứng minh cả hai. Đây là vòng lặp logic hoặc thiếu bước chứng minh $ID^2 = IJ \\cdot IA$.; Thiếu lập luận (Ý a) bước 3): Chưa chứng minh $ID^2 = IJ \\cdot IA$. Các bước chỉ tính góc và nêu kết luận đồng dạng, thiếu bước thiết lập hệ thức lượng cần chứng minh.; Sai (Ý a) bước 5): Sai kiến thức hình học: $\\widehat{IJD} \\neq 90^\\circ$. $IJ \\perp EF$ nhưng $D$ không nằm trên $EF$ (trừ khi tam giác cân, nhưng đề cho $AB < AC$). Do đó không thể dùng $\\widehat{IJD} = 90^\\circ$ để chứng minh đồng dạng."
+     },
+     {
+      "label": "b)",
+      "status": "PARTIALLY_VERIFIED",
+      "reason_vi": "Mệnh đề cần chứng minh được kiểm tra là đúng (Kết luận đúng trên 24 hình vẽ ngẫu nhiên thỏa mãn đề bài (chưa phải chứng minh).); các bước lập luận chưa được máy kiểm tra. Kiểm tra chéo còn phát hiện: Sai (Ý b) bước 3): Sai kiến thức: $\\widehat{IHD} = 90^\\circ$ là sai. $H$ nằm trên đường tròn đường kính $AI$ nên $\\widehat{AHI} = 90^\\circ$, không phải $\\widehat{IHD}$. Do đó không thể kết luận $I, D, J, H$ nội tiếp đường tròn đường kính $ID$ dựa trên $\\widehat{IHD} = 90^\\circ$.; Thiếu lập luận (Ý b) bước 2): Chưa chứng minh $\\widehat{IHD} = \\widehat{IDK}$. Lời giải chỉ nêu kết luận mà không có bước chứng minh cụ thể.; Sai (Ý b) bước 2): Sai lập luận: $\\widehat{IHD} = \\widehat{IAD}$ là sai. $H$ nằm trên đường tròn đường kính $AI$ nên $\\widehat{AHI} = 90^\\circ$, không có cơ sở để khẳng định $\\widehat{IHD} = \\widehat{IAD}$."
+     },
+     {
+      "label": "c)",
+      "status": "PARTIALLY_VERIFIED",
+      "reason_vi": "Mệnh đề cần chứng minh được kiểm tra là đúng (Kết luận đúng trên 24 hình vẽ ngẫu nhiên thỏa mãn đề bài (chưa phải chứng minh).); các bước lập luận chưa được máy kiểm tra. Kiểm tra chéo còn phát hiện: Thiếu lập luận (Ý c) bước 2): Chưa chứng minh $A, G, D$ thẳng hàng. Chỉ nêu $\\widehat{AGD} = 180^\\circ$ mà không có lập luận dẫn đến kết luận này.; Thiếu lập luận (Ý c) bước 4): Chưa chứng minh $P$ nằm trên $(I)$. Lập luận $\\widehat{APG} = \\widehat{ADG}$ là không rõ ràng và thiếu cơ sở để kết luận $P$ thuộc đường tròn nội tiếp.; Thiếu lập luận (Ý c) bước 2): Chưa chứng minh $A, G, D$ thẳng hàng mà chỉ nêu kết luận với lý do mơ hồ 'do tính chất tiếp tuyến và góc nội tiếp'."
+     }
+    ],
+    "curriculum_findings": []
+   },
+   "ledger": [
+    {
+     "purpose": "formalize",
+     "model": "qwen3.8:27b",
+     "status": "committed",
+     "outcome": "ok",
+     "reserved_sgd": 0.041212,
+     "actual_sgd": 0.012109,
+     "prompt_tokens": 9985,
+     "completion_tokens": 2085,
+     "latency_ms": 41491
+    },
+    {
+     "purpose": "solve",
+     "model": "qwen3.8:27b",
+     "status": "committed",
+     "outcome": "ok",
+     "reserved_sgd": 0.081076,
+     "actual_sgd": 0.078699,
+     "prompt_tokens": 3777,
+     "completion_tokens": 24000,
+     "latency_ms": 382740
+    },
+    {
+     "purpose": "solve",
+     "model": "qwen3.8:27b",
+     "status": "committed",
+     "outcome": "ok",
+     "reserved_sgd": 0.029985,
+     "actual_sgd": 0.027588,
+     "prompt_tokens": 3741,
+     "completion_tokens": 8000,
+     "latency_ms": 114044
+    },
+    {
+     "purpose": "solve",
+     "model": "qwen3.8:27b",
+     "status": "committed",
+     "outcome": "ok",
+     "reserved_sgd": 0.029985,
+     "actual_sgd": 0.006283,
+     "prompt_tokens": 3741,
+     "completion_tokens": 1328,
+     "latency_ms": 17701
+    },
+    {
+     "purpose": "critique",
+     "model": "qwen3.8:27b",
+     "status": "committed",
+     "outcome": "ok",
+     "reserved_sgd": 0.014981,
+     "actual_sgd": 0.003702,
+     "prompt_tokens": 2136,
+     "completion_tokens": 794,
+     "latency_ms": 9704
+    },
+    {
+     "purpose": "solve",
+     "model": "qwen3.8:27b",
+     "status": "committed",
+     "outcome": "ok",
+     "reserved_sgd": 0.031299,
+     "actual_sgd": 0.006993,
+     "prompt_tokens": 5510,
+     "completion_tokens": 1248,
+     "latency_ms": 16216
+    },
+    {
+     "purpose": "critique",
+     "model": "qwen3.8:27b",
+     "status": "committed",
+     "outcome": "ok",
+     "reserved_sgd": 0.014935,
+     "actual_sgd": 0.004491,
+     "prompt_tokens": 2055,
+     "completion_tokens": 1055,
+     "latency_ms": 14986
+    },
+    {
+     "purpose": "solve",
+     "model": "qwen3.8:27b",
+     "status": "committed",
+     "outcome": "ok",
+     "reserved_sgd": 0.031564,
+     "actual_sgd": 0.028668,
+     "prompt_tokens": 5719,
+     "completion_tokens": 8000,
+     "latency_ms": 138013
+    },
+    {
+     "purpose": "edit",
+     "model": "qwen3.6:35b",
+     "status": "committed",
+     "outcome": "ok",
+     "reserved_sgd": 0.007705,
+     "actual_sgd": 0.00111,
+     "prompt_tokens": 1475,
+     "completion_tokens": 147,
+     "latency_ms": 1484
+    },
+    {
+     "purpose": "edit",
+     "model": "qwen3.6:35b",
+     "status": "committed",
+     "outcome": "ok",
+     "reserved_sgd": 0.0075,
+     "actual_sgd": 0.000978,
+     "prompt_tokens": 1189,
+     "completion_tokens": 161,
+     "latency_ms": 2103
+    },
+    {
+     "purpose": "edit",
+     "model": "qwen3.6:35b",
+     "status": "committed",
+     "outcome": "ok",
+     "reserved_sgd": 0.007443,
+     "actual_sgd": 0.000878,
+     "prompt_tokens": 1108,
+     "completion_tokens": 133,
+     "latency_ms": 1382
+    },
+    {
+     "purpose": "critique",
+     "model": "qwen3.8:27b",
+     "status": "committed",
+     "outcome": "ok",
+     "reserved_sgd": 0.014949,
+     "actual_sgd": 0.003498,
+     "prompt_tokens": 2090,
+     "completion_tokens": 738,
+     "latency_ms": 10791
+    }
+   ]
+  }
+ ],
+ "problem_text": "Cho tam giác $ABC$ nhọn ($AB<AC$) có đường tròn nội tiếp $(I)$ tiếp xúc với các cạnh $BC, CA, AB$ lần lượt tại $D, E, F$. Gọi $J$ là trung điểm của $EF$ và $K$ là giao điểm của $AD$ với $EF$.\na) Chứng minh $ID^{2}=IJ\\cdot IA$ và tam giác $IJD$ đồng dạng với tam giác $IDA$.\nb) Gọi $H$ là giao điểm khác $I$ của $IK$ với đường tròn đường kính $AI$. Chứng minh $\\widehat{IHD}=\\widehat{IDK}$ và các điểm $I, D, J, H$ cùng thuộc một đường tròn $(S)$.\nc) Gọi $L$ và $G$ lần lượt là các giao điểm khác $D$ của $DJ$ và $(S)$ với $(I)$. Chứng minh $A, G, D$ thẳng hàng và các đường thẳng $AL, GJ$ cắt nhau trên $(I)$."
+}

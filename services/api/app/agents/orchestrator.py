@@ -44,6 +44,7 @@ from ..solvers.schemas import (
 from ..tools.sandbox import run_check
 from ..tutoring.hints import generate_hints
 from ..verification import acceptance as acceptance_policy
+from ..verification import equality_claims, modular_claims
 from ..verification.acceptance import Acceptance
 from ..verification.style import angle_letter_notes, degree_notes, set_equation_notes
 from ..verification.tables import case_list_notes, table_defects
@@ -579,13 +580,24 @@ class Orchestrator:
             diag.annotate_attempt(curriculum=lambda report=curriculum: None if report is None else {
                 "status": report.status, "findings": report.findings, "policy_version": report.policy_version})
 
+            # Finite modular claims written in the steps, checked exhaustively in a killable child process under one
+            # deadline (verification/modular_claims.py). Computed ONCE per attempt: a refuted EXPLICIT claim is a
+            # defect; the examiner reads the same analysis as notes. A timeout keeps completed checks, never confirms.
+            claims = await modular_claims.analyse_bounded(solved.value)
+            diag.annotate_attempt(modular_claims=claims.record)
+
             critique: Critique | None = None
             if self.critic and solved.value.solved and status != "INCORRECT":
-                # A second agent checks every step like an examiner (a refuted answer needs no examiner).
+                # A second agent checks every step like an examiner (a refuted answer needs no examiner). The written
+                # equalities are checked exactly first (verification/equality_claims.py, bounded child process): its
+                # refutations reach the examiner as notes only; nothing here blocks acceptance.
+                equalities = await equality_claims.analyse_bounded(data.problem_text, solved.value)
+                diag.annotate_attempt(equality_claims=equalities.record)
                 started = time.monotonic()
                 checked = await critique_solution(self.gateway, CallContext("critique", data.user_id, data.job_id),
                                                   data.problem_text, solved.value,
-                                                  timeout_seconds=self.call_timeout or 150)
+                                                  timeout_seconds=self.call_timeout or 150, claims=claims,
+                                                  equalities=equalities)
                 if checked is not None:
                     critique = checked.critique
                     outcome.cost_sgd += checked.cost_sgd
@@ -595,7 +607,8 @@ class Orchestrator:
                           gaps=sum(i.severity == "gap" for i in critique.issues) if critique else None)
 
             attempt = Attempt(solved.value, verdicts, evidence, status, curriculum, critique,
-                              repeated_steps(solved.value) + table_defects(solved.value),
+                              repeated_steps(solved.value) + table_defects(solved.value)
+                              + modular_claims.defects(claims),
                               reviewed_digest=diag.digest(solved.value) if critique is not None else None)
             if outcome.best is None or attempt.score() > outcome.best.score():
                 outcome.best = attempt

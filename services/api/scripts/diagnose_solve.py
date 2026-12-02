@@ -24,6 +24,19 @@ format_round > provider_call, plus point events) and summary.json. The ledger ro
 job_id) are appended at the end. Returned model content is bounded by --max-text-chars; hidden reasoning, prompts,
 credentials and headers are never captured.
 
+EXPERIMENT ONLY (--thinking-temperature T): this run's reasoning model samples every round with hidden reasoning ON at
+temperature T (ModelSpec.thinking_min_temperature on an in-process copy of the catalogue; config/models.json and
+every other process are untouched). Plain calls and JSON-repair rounds keep their own temperatures. T may not be
+below the solver's own 0.2 (the setting is a floor). The summary records the requested value, the temperature of
+every round the run actually sent, and fingerprints of the input, the catalogue (with and without this setting), the
+solve settings and the app code, so that two arms can be shown to differ only in this value.
+
+EXPERIMENT ONLY (--reasoning-effort low|medium|xhigh): this run's reasoning model sends `reasoning_effort` on every
+round with hidden reasoning ON (ModelSpec.thinking_reasoning_effort on the same in-process catalogue copy). Without the
+option the field is never sent (provider default, "effort unspecified"). The summary's `effort_check` records what each
+round sent, whether a reasoning round was rejected (then the run is NOT a valid run of that effort), and whether the
+server's reply carried any effort field (names only; otherwise the effective effort is "unknown").
+
 IMPORTANT: this module must stay import-safe. The check sandbox starts processes (forkserver/spawn) that re-import
 the main module as "__mp_main__"; any top-level work would run again in every check (the 2026-11-27 defect).
 """
@@ -32,6 +45,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import os
 import subprocess
@@ -50,6 +64,8 @@ BENCH = ROOT / "benchmarks" / "authentic" / "exams-2023-2026.jsonl"
 SPLITS = ROOT / "benchmarks" / "splits" / "v1.json"
 OUT_DIR = API_DIR / "var" / "diagnostics"
 
+# The solve/revise loop's temperature (app/agents/orchestrator.py), the only caller that turns hidden reasoning on.
+SOLVE_TEMPERATURE = 0.2
 STAGES_INCLUDED = ["classify (only without a topic)", "formalize", "solve/revise loop", "verification (sandbox)",
                    "curriculum", "examiner", "copy editor + re-check", "hints", "budget ledger"]
 STAGES_EXCLUDED = ["OCR", "question review", "API request/auth/rate limits", "solution cache (bypassed)",
@@ -70,6 +86,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         help="do not start a run with less allowance left than this")
     parser.add_argument("--out-dir", type=Path, default=OUT_DIR)
     parser.add_argument("--max-text-chars", type=int, default=200_000, help="bound on each captured text")
+    parser.add_argument("--thinking-temperature", type=float,
+                        help="EXPERIMENT: temperature of every reasoning-ON round of the reasoning model, this run "
+                             f"only (>= {SOLVE_TEMPERATURE}); omitted = the catalogue's own setting")
+    parser.add_argument("--reasoning-effort", choices=["low", "medium", "xhigh"],
+                        help="EXPERIMENT: send reasoning_effort on reasoning-ON rounds of the reasoning model, this "
+                             "run only; omitted = the field is not sent")
     return parser.parse_args(argv)
 
 
@@ -107,6 +129,131 @@ def git_state() -> dict[str, Any]:
             return ""
     return {"branch": run("rev-parse", "--abbrev-ref", "HEAD"), "commit": run("rev-parse", "--short", "HEAD"),
             "uncommitted_files": len([line for line in run("status", "--short").splitlines() if line.strip()])}
+
+
+def sha256_json(value: Any) -> str:
+    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()
+
+
+def tree_sha256(root: Path) -> str:
+    """Content hash of every Python file under `root` (paths included): the app code a run executed."""
+    digest = hashlib.sha256()
+    for path in sorted(root.rglob("*.py")):
+        digest.update(str(path.relative_to(root)).encode() + b"\0" + path.read_bytes() + b"\0")
+    return digest.hexdigest()
+
+
+def with_thinking_temperature(catalog: Any, value: float | None) -> tuple[Any, dict[str, Any] | None]:
+    """EXPERIMENT: a COPY of the catalogue whose reasoning model(s) sample reasoning-ON rounds at `value`. The loaded
+    catalogue object and the config file are not modified."""
+    if value is None:
+        return catalog, None
+    if not SOLVE_TEMPERATURE <= value <= 2:
+        raise SystemExit(f"--thinking-temperature must be between {SOLVE_TEMPERATURE} and 2 (it is a floor over the "
+                         f"solver's {SOLVE_TEMPERATURE})")
+    ids = sorted({catalog.for_tier(tier).id for tier in ("reasoning", "geometry_reasoning")})
+    before = {m.id: m.thinking_min_temperature for m in catalog.models if m.id in ids}
+    models = [m.model_copy(update={"thinking_min_temperature": value}) if m.id in ids else m for m in catalog.models]
+    return catalog.model_copy(update={"models": models}), {"requested": value, "models": ids,
+                                                            "catalogue_value_replaced": before}
+
+
+def with_reasoning_effort(catalog: Any, value: str | None) -> tuple[Any, dict[str, Any] | None]:
+    """EXPERIMENT: a COPY of the catalogue whose reasoning model(s) send `reasoning_effort=value` on reasoning-ON
+    rounds. None leaves the catalogue as it is (the field is then sent only if the catalogue itself sets it)."""
+    if value is None:
+        return catalog, None
+    ids = sorted({catalog.for_tier(tier).id for tier in ("reasoning", "geometry_reasoning")})
+    before = {m.id: m.thinking_reasoning_effort for m in catalog.models if m.id in ids}
+    models = [m.model_copy(update={"thinking_reasoning_effort": value}) if m.id in ids else m for m in catalog.models]
+    return catalog.model_copy(update={"models": models}), {"requested": value, "models": ids,
+                                                            "catalogue_value_replaced": before}
+
+
+EXPERIMENT_FIELDS = ("thinking_min_temperature", "thinking_reasoning_effort")
+
+
+def config_fingerprint(catalog: Any, settings: dict[str, Any]) -> dict[str, str]:
+    dump = catalog.model_dump(mode="json")
+
+    def without(*fields: str) -> dict[str, Any]:
+        return {**dump, "models": [{k: v for k, v in m.items() if k not in fields} for m in dump["models"]]}
+    return {"catalogue_sha256": sha256_json(dump),
+            "catalogue_sha256_without_thinking_temperature": sha256_json(without("thinking_min_temperature")),
+            "catalogue_sha256_without_experiment_fields": sha256_json(without(*EXPERIMENT_FIELDS)),
+            "settings_sha256": sha256_json(settings), "app_code_sha256": tree_sha256(API_DIR / "app")}
+
+
+def round_temperatures(path: Path, requested: float | None) -> dict[str, Any]:
+    """What the run actually sent, from its evidence: every format_round's thinking flag and temperature, and every
+    reasoning-ON round's completion metadata (no content; hidden reasoning is never captured)."""
+    starts: dict[str, dict[str, Any]] = {}
+    calls: dict[str, dict[str, Any]] = {}
+    rounds: list[dict[str, Any]] = []
+    if not path.exists():
+        return {"rounds": [], "thinking_rounds": [], "thinking_temperatures": [], "matches_request": None}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        record = json.loads(line)
+        if record.get("kind") == "structured_call" and record.get("event") == "start":
+            calls[record["id"]] = record
+        if record.get("kind") != "format_round":
+            continue
+        if record.get("event") == "start":
+            starts[record["id"]] = record
+            continue
+        start = starts.get(record["id"], {})
+        call = calls.get(start.get("parent_id", ""), {})
+        content = record.get("returned_content") or {}
+        rounds.append({"purpose": call.get("purpose"), "model": call.get("model"), "round": start.get("round"),
+                       "is_repair": start.get("is_repair"), "thinking": start.get("thinking"),
+                       "temperature": start.get("temperature"), "caller_temperature": call.get("temperature"),
+                       "max_tokens": start.get("max_tokens"), "outcome": record.get("outcome"),
+                       "reasoning_effort": start.get("reasoning_effort"),
+                       "finish_reason": record.get("finish_reason"),
+                       "completion_tokens": record.get("completion_tokens"),
+                       "prompt_tokens": record.get("prompt_tokens"), "elapsed_ms": record.get("elapsed_ms"),
+                       "error_kind": record.get("error_kind"),
+                       "answer_chars": content.get("chars_total") if content.get("available") else None,
+                       "hit_output_limit": (record.get("completion_tokens") is not None
+                                            and record.get("completion_tokens") == start.get("max_tokens")),
+                       "charged_sgd": record.get("charged_sgd")})
+    thinking = [r for r in rounds if r["thinking"] is True]
+    temps = [r["temperature"] for r in thinking]
+    return {"rounds": rounds, "thinking_rounds": thinking, "thinking_temperatures": temps,
+            "other_round_temperatures": sorted({r["temperature"] for r in rounds if r["thinking"] is not True},
+                                               key=lambda t: (t is None, t)),
+            "matches_request": None if requested is None or not temps else all(t == requested for t in temps)}
+
+
+def effort_check(path: Path, requested: str | None) -> dict[str, Any]:
+    """What `reasoning_effort` the run actually sent, from its evidence, and whether it was honoured visibly."""
+    rounds = round_temperatures(path, None)["rounds"]
+    thinking = [r for r in rounds if r["thinking"] is True]
+    others = [r for r in rounds if r["thinking"] is not True]
+    fields: set[str] = set()
+    usage_keys: set[str] = set()
+    if path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            record = json.loads(line)
+            if record.get("kind") == "provider_call" and record.get("event") == "end":
+                fields.update(record.get("response_fields") or [])
+
+                def keys(value: Any, prefix: str = "") -> None:
+                    for k, v in (value or {}).items():
+                        usage_keys.add(prefix + k)
+                        if isinstance(v, dict):
+                            keys(v, prefix + k + ".")
+                keys(record.get("usage_numbers"))
+    rejected = [r for r in thinking if r["outcome"] == "provider_failed" and r["error_kind"] == "bad_request"]
+    effort_fields = sorted(f for f in fields | usage_keys if "effort" in f.lower())
+    sent = [r["reasoning_effort"] for r in thinking]
+    return {"requested": requested, "thinking_rounds_sent": sent,
+            "non_thinking_rounds_with_effort": sum(r["reasoning_effort"] is not None for r in others),
+            "matches_request": (all(e == requested for e in sent) if sent else None),
+            "rejected_rounds": len(rejected), "valid_for_requested_effort": bool(sent) and not rejected
+            and all(e == requested for e in sent),
+            "response_fields_seen": sorted(fields), "usage_keys_seen": sorted(usage_keys),
+            "effective_effort_reported": effort_fields or "unknown"}
 
 
 def read_session(path: Path, cap: Decimal, max_runs: int) -> dict[str, Any]:
@@ -170,8 +317,17 @@ async def diagnose(args: argparse.Namespace) -> tuple[Path, dict[str, Any]]:
     cap, max_runs = Decimal(session["cap_sgd"]), int(session["max_runs"])
     summary: dict[str, Any] = {"run_id": run_id, "item": args.item, "split": split, "job_id": str(job_id),
                                "pipeline_version": PIPELINE_VERSION, "evidence": str(out / "evidence.jsonl"),
-                               "session": str(args.session), "session_cap_sgd": str(cap)}
+                               "session": str(args.session), "session_cap_sgd": str(cap),
+                               "input_sha256": sha256_json({"problem_text": item["problem_text"],
+                                                            "topic": item.get("topic")})}
     c = build_container(settings)
+    override = None
+    if c.gateway is not None:
+        # Per-run experiment setting: a copy of the catalogue for this process only (never the shared file).
+        c.gateway.catalog, override = with_thinking_temperature(c.gateway.catalog, args.thinking_temperature)
+        c.gateway.catalog, effort = with_reasoning_effort(c.gateway.catalog, args.reasoning_effort)
+        summary.update({"thinking_temperature_override": override, "reasoning_effort_override": effort,
+                        "config_fingerprint": config_fingerprint(c.gateway.catalog, effective_settings(settings))})
     started = datetime.now(UTC)
     outcome = None
     rows: list[Any] = []
@@ -188,6 +344,8 @@ async def diagnose(args: argparse.Namespace) -> tuple[Path, dict[str, Any]]:
             raise SystemExit(f"session allowance left SGD {remaining} < --min-start-sgd {args.min_start_sgd}")
         # Registered BEFORE any call, so a crashed run still counts (runs and spend).
         session["runs"].append({"run_id": run_id, "job_id": str(job_id), "item": args.item,
+                                "thinking_temperature": args.thinking_temperature,
+                                "reasoning_effort": args.reasoning_effort,
                                 "started_at": started.isoformat(timespec="seconds"), "outcome": "started"})
         write_private_json(args.session, session)
         guard = spend_guard.SpendGuard(cap, prior["prior_sgd"])
@@ -199,6 +357,9 @@ async def diagnose(args: argparse.Namespace) -> tuple[Path, dict[str, Any]]:
                     "diagnostic_run", item=args.item, split=split, job_id=job_id, pipeline_version=PIPELINE_VERSION,
                     git=git_state(), models=routing, settings=effective_settings(settings),
                     stages_included=STAGES_INCLUDED, stages_excluded=STAGES_EXCLUDED,
+                    thinking_temperature_override=override, config_fingerprint=summary.get("config_fingerprint"),
+                    reasoning_effort_override=summary.get("reasoning_effort_override"),
+                    input_sha256=summary["input_sha256"],
                     session={"cap_sgd": cap, "prior_sgd": prior["prior_sgd"], "remaining_at_start_sgd": remaining},
                     budget_before={"spent_sgd": before.spent_sgd, "reserved_sgd": before.reserved_sgd}) as run_span:
                 with evidence.span("question", item=args.item, topic=item.get("topic"),
@@ -273,7 +434,19 @@ def write_summary(out: Path, summary: dict[str, Any]) -> Path:
 
     # Failed provider calls by class (backend_conflict vs unrelated provider errors), from the evidence file.
     summary["provider_failures_by_class"] = failure_counts(out / "evidence.jsonl")
+    override = summary.get("thinking_temperature_override") or {}
+    summary["sent_temperatures"] = round_temperatures(out / "evidence.jsonl", override.get("requested"))
+    summary["effort_check"] = effort_check(out / "evidence.jsonl",
+                                           (summary.get("reasoning_effort_override") or {}).get("requested"))
     return write_private_json(out / "summary.json", summary)
+
+
+def exit_code(summary: dict[str, Any]) -> int:
+    """2 = the provider rejected the requested reasoning effort: visible, never a silent fallback (the run's later
+    plain attempts are NOT a run of that effort). 1 = the run did not finish. 0 = finished."""
+    if (summary.get("effort_check") or {}).get("rejected_rounds"):
+        return 2
+    return 1 if summary.get("run_error") else 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -287,7 +460,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     out, summary = asyncio.run(diagnose(args))
     print(write_summary(out, summary).read_text(encoding="utf-8"))
-    return 1 if summary.get("run_error") else 0
+    code = exit_code(summary)
+    if code == 2:
+        print(f"REASONING EFFORT REJECTED: {args.reasoning_effort!r} was refused by the provider", file=sys.stderr)
+    return code
 
 
 if __name__ == "__main__":  # REQUIRED: sandbox child processes re-import this file as "__mp_main__"

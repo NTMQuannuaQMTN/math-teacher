@@ -44,6 +44,8 @@ from app.workers.solve_job import build_orchestrator
 ROOT = Path(__file__).resolve().parents[3]
 BENCH = ROOT / "benchmarks" / "authentic" / "exams-2023-2026.jsonl"
 SPLITS = ROOT / "benchmarks" / "splits" / "v1.json"
+# Test items seen during development (the split file itself is never rewritten): left out of held-out runs.
+EXPOSURES = ROOT / "benchmarks" / "splits" / "v1-exposures.json"
 RESULTS = ROOT / "benchmarks" / "results"
 TOPICS = ("algebra", "geometry", "number_theory", "combinatorics")
 
@@ -59,10 +61,23 @@ def append_jsonl(path: Path, row: dict[str, Any]) -> None:
         f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
+def exposed_items(path: Path = EXPOSURES) -> set[str]:
+    if not path.exists():
+        return set()
+    return {e["item"] for e in json.loads(path.read_text(encoding="utf-8"))["exposures"]}
+
+
 def select(args: argparse.Namespace) -> list[str]:
     split = json.loads(SPLITS.read_text(encoding="utf-8"))
     items = read_jsonl(BENCH)
     chosen = [i for i in items if split["items"].get(i["id"]) == args.split]
+    if args.split == "test":
+        exposed = exposed_items()
+        left_out = sorted(i["id"] for i in chosen if i["id"] in exposed)
+        if left_out:
+            print(f"left out of the held-out run (exposed during development, {EXPOSURES.name}): "
+                  f"{', '.join(left_out)}", flush=True)
+        chosen = [i for i in chosen if i["id"] not in exposed]
     if args.only_expected:
         chosen = [i for i in chosen if i.get("expected")]
     if args.per_topic:

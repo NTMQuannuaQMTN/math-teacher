@@ -1,0 +1,20 @@
+{
+ "version": "v1",
+ "purpose": "Held-out (test) items that have been seen during development. benchmarks/splits/v1.json is NOT changed: an exposed item keeps its recorded side, so earlier results stay reproducible. scripts/evaluate.py leaves exposed items out of a --final-test run and says so; they must not support a clean held-out performance claim.",
+ "exposures": [
+  {
+   "item": "ptnk-2026-chuyen/4",
+   "question": "ptnk-2026-chuyen/4",
+   "split": "test",
+   "recorded_on": "2026-11-29",
+   "first_known_exposure": "2026-10-29",
+   "how": [
+    "2026-10-29 (fdf46fd): the geometry solver prompt's notation example uses this item's construction (\"Gọi P là giao điểm của AL và GJ\"), committed together with the item itself.",
+    "2026-11-03 (4ce0ed4): a second prompt example (\"$\\widehat{MLE} + \\widehat{ALE} = 180^\\circ$. Vậy $A, L, M$ thẳng hàng\") mirrors the final step of the official key.",
+    "2026-11-29: the item's two withheld runs were investigated in detail during development (docs/math-agent/math-teacher-difficult-geometry-fix-report.md), an independent reference proof was written into that report, and its captured attempts became regression fixtures (services/api/tests/fixtures/geometry_fix_2026_11_29/captured_runs.json)."
+   ],
+   "consequence": "Unsuitable for clean held-out performance claims. Excluded from --final-test evaluations. Not used in the 2026-11-29 thinking-temperature comparison. The reference proof is never given to the solver.",
+   "evidence_kept": "Historical records, results files, fixtures and reports are preserved unchanged."
+  }
+ ]
+}

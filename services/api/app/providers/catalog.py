@@ -14,7 +14,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 from ..errors import AppError
-from .base import StructuredMode
+from .base import ReasoningEffort, StructuredMode
 
 Tier = Literal["ocr", "fast", "reasoning", "geometry_formalize", "geometry_reasoning"]
 TIERS: tuple[Tier, ...] = ("ocr", "fast", "reasoning")
@@ -50,6 +50,15 @@ class ModelSpec(BaseModel):
     # Reasoning needs a larger output allowance and more time (≈80 tokens/s observed on SoCLaaS).
     thinking_max_output_tokens: int | None = Field(default=None, gt=0)
     thinking_timeout_seconds: float | None = Field(default=None, gt=0)
+    # EXPERIMENTAL. Lowest sampling temperature for a round with hidden reasoning ON. None = the caller's value. Never
+    # applied to plain calls or JSON-repair rounds. 0.6 is the older Qwen3-family thinking setting; it is NOT the
+    # guidance for the checkpoint behind qwen3.8:27b (SoCLaaS: Qwen/Qwen3.8-27B-FP8, whose card gives 1.0), and its
+    # effect is unmeasured (docs/math-agent/math-teacher-thinking-temperature-comparison.md).
+    thinking_min_temperature: float | None = Field(default=None, ge=0, le=2)
+    # EXPERIMENTAL. `reasoning_effort` sent on rounds with hidden reasoning ON (Qwen3.8: low / medium / xhigh). None =
+    # the field is never sent and the server's default applies. Never set in a shipped catalogue; used only by the
+    # diagnostic override (scripts/diagnose_solve.py --reasoning-effort).
+    thinking_reasoning_effort: ReasoningEffort | None = None
     notes: str | None = None
 
 

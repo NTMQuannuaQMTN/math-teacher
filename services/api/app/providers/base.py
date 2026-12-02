@@ -30,6 +30,8 @@ class ChatMessage(BaseModel):
 
 
 StructuredMode = Literal["json_schema", "json_object", "none"]
+# Values the Qwen3.8 model card and SoCLaaS GET /v1/models list for `reasoning_effort` (2026-11-29).
+ReasoningEffort = Literal["low", "medium", "xhigh"]
 
 
 class ChatRequest(BaseModel):
@@ -42,6 +44,8 @@ class ChatRequest(BaseModel):
     structured_mode: StructuredMode = "none"
     # None = provider default. True/False toggles a model's hidden reasoning where the provider supports it.
     thinking: bool | None = None
+    # EXPERIMENTAL. None = the field is not sent (provider default). Only ever set on reasoning-ON rounds.
+    reasoning_effort: ReasoningEffort | None = None
     timeout_seconds: float | None = None
 
 

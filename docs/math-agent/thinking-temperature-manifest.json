@@ -1,0 +1,86 @@
+{
+ "experiment": "thinking-temperature-0.2-vs-0.6",
+ "frozen_at": "2026-11-29T07:37:04+00:00",
+ "arms": {
+  "A": 0.2,
+  "B": 0.6
+ },
+ "items": [
+  {
+   "id": "hcm-2025-chuyen/3a",
+   "split": "dev",
+   "topic": "geometry",
+   "kind": "prove",
+   "input_sha256": "af9624cd99b168d87f95eca113243ef6254dc5015568b665bb971a1e4c73b4c4",
+   "reference_answer": "proof",
+   "answer_status": "official",
+   "transcription_status": "transcribed_needs_review",
+   "source_url": "https://thcs.toanmath.com/thcs-pdf/de-tuyen-sinh-lop-10-mon-toan-chuyen-nam-2025-2026-so-gddt-tp-ho-chi-minh.pdf",
+   "page": 1
+  },
+  {
+   "id": "haiphong-2025-chuyen-dubi/5a",
+   "split": "dev",
+   "topic": "number_theory",
+   "kind": "compute",
+   "input_sha256": "2e43a35a6b3a3be68428a54e1fa6a4878bc558c51b3f773fb47397919d55a0a3",
+   "reference_answer": "7",
+   "answer_status": "official",
+   "transcription_status": "transcribed_needs_review",
+   "source_url": "https://thcs.toanmath.com/thcs-pdf/de-tuyen-sinh-lop-10-mon-toan-chuyen-nam-2025-2026-so-gddt-hai-phong.pdf",
+   "page": 6
+  },
+  {
+   "id": "hanoi-2025-chuyen/III.1b",
+   "split": "dev",
+   "topic": "algebra",
+   "kind": "compute",
+   "input_sha256": "55c2b36d60392863e383dae83f5459e62d2c5dd5b572ea86925a670a3b630f97",
+   "reference_answer": "8",
+   "answer_status": "teacher",
+   "transcription_status": "transcribed_needs_review",
+   "source_url": "https://thcs.toanmath.com/thcs-pdf/de-tuyen-sinh-lop-10-mon-toan-chuyen-nam-2025-2026-so-gddt-ha-noi.pdf",
+   "page": 1
+  }
+ ],
+ "order": [
+  {
+   "position": 1,
+   "item": "hcm-2025-chuyen/3a",
+   "arm": "A",
+   "thinking_temperature": 0.2
+  },
+  {
+   "position": 2,
+   "item": "hcm-2025-chuyen/3a",
+   "arm": "B",
+   "thinking_temperature": 0.6
+  },
+  {
+   "position": 3,
+   "item": "haiphong-2025-chuyen-dubi/5a",
+   "arm": "B",
+   "thinking_temperature": 0.6
+  },
+  {
+   "position": 4,
+   "item": "haiphong-2025-chuyen-dubi/5a",
+   "arm": "A",
+   "thinking_temperature": 0.2
+  },
+  {
+   "position": 5,
+   "item": "hanoi-2025-chuyen/III.1b",
+   "arm": "A",
+   "thinking_temperature": 0.2
+  },
+  {
+   "position": 6,
+   "item": "hanoi-2025-chuyen/III.1b",
+   "arm": "B",
+   "thinking_temperature": 0.6
+  }
+ ],
+ "session_cap_sgd": "1.50",
+ "max_runs": 6
+}

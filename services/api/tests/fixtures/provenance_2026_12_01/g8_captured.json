@@ -1,0 +1,35 @@
+{
+ "provenance": "Captured first-attempt production output, fresh-algebra evaluation 2026-12-01 (iso-records/fresh-algebra/lessons.json, key G8, thainguyen-2022-chuyen/1). REGRESSION case for the equality checker: not validation evidence.",
+ "problem_text": "Cho $a,b,c$ là các số thực dương thỏa mãn $ab+bc+ca=2022$. Tính giá trị của biểu thức $Q=\\frac{(2022+a^2)(2022+b^2)(2022+c^2)}{(a+b)^2(b+c)^2(c+a)^2}$.",
+ "solution": {
+  "solved": true,
+  "unsolved_reason_vi": null,
+  "approach_vi": "Sử dụng điều kiện $ab+bc+ca=2022$ để biến đổi tử số thành $(a+b)^2(b+c)^2(c+a)^2$, từ đó rút gọn biểu thức $Q$.",
+  "techniques": [
+   "algebraic_identities",
+   "substitution"
+  ],
+  "parts": [
+   {
+    "label": "",
+    "answer_kind": "value",
+    "final_answer_latex": "Vậy giá trị của biểu thức $Q$ là $1$.",
+    "machine_answer": {
+     "solutions": null,
+     "value": "1",
+     "point": null
+    },
+    "steps": [
+     "Theo đề bài, ta có $ab+bc+ca=2022$.",
+     "Xét thừa số $(2022+a^2)$ trong tử số. Thay $2022 = ab+bc+ca$, ta có:\n$$2022+a^2 = ab+bc+ca+a^2 = a(a+b) + c(a+b) = (a+b)(a+c).$$",
+     "Tương tự, xét thừa số $(2022+b^2)$:\n$$2022+b^2 = ab+bc+ca+b^2 = b(a+b) + c(b+c) = (a+b)(b+c).$$",
+     "Tương tự, xét thừa số $(2022+c^2)$:\n$$2022+c^2 = ab+bc+ca+c^2 = a(c+a) + b(b+c) = (c+a)(b+c).$$",
+     "Thay các kết quả trên vào biểu thức $Q$, ta được:\n$$Q = \\frac{[(a+b)(a+c)] \\cdot [(a+b)(b+c)] \\cdot [(c+a)(b+c)]}{(a+b)^2(b+c)^2(c+a)^2}.$$",
+     "Gom các thừa số ở tử số:\n$$\\text{Tử số} = (a+b)^2 (b+c)^2 (c+a)^2.$$",
+     "Do $a,b,c$ là các số thực dương nên $(a+b)^2(b+c)^2(c+a)^2 \\neq 0$. Rút gọn tử số và mẫu số, ta có:\n$$Q = \\frac{(a+b)^2 (b+c)^2 (c+a)^2}{(a+b)^2(b+c)^2(c+a)^2} = 1.$$"
+    ]
+   }
+  ]
+ },
+ "solution_digest": "c95abd5e2278f257"
+}

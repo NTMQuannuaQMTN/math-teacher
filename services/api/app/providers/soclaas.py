@@ -20,6 +20,7 @@ from typing import Any
 
 import httpx
 
+from ..diagnostics import evidence
 from .base import ChatRequest, ChatResult, ImagePart, ProviderError, TextPart, Usage
 
 IDLE_SECONDS = 180.0  # a stream with no chunk for this long is dead (the server sends reasoning tokens as it thinks)
@@ -32,6 +33,14 @@ def _stream_error_detail(error: Any) -> str:
     else:
         text = str(error)
     return " ".join((text or "no detail").split())[:200]
+
+
+def _numbers(value: Any) -> Any:
+    """Only the numeric leaves of a usage object (token counts), never text."""
+    if isinstance(value, dict):
+        kept = {str(k): _numbers(v) for k, v in value.items()}
+        return {k: v for k, v in kept.items() if v is not None and v != {}}
+    return value if isinstance(value, int | float) and not isinstance(value, bool) else None
 
 
 class SoclaasProvider:
@@ -86,6 +95,10 @@ class SoclaasProvider:
         if request.thinking is not None:
             # Verified on SoCLaaS (2026-10-21): toggles Qwen 3.x hidden reasoning ("reasoning" in the reply).
             payload["chat_template_kwargs"] = {"enable_thinking": request.thinking}
+        if request.reasoning_effort is not None:
+            # EXPERIMENTAL: top-level field, as in the Qwen3.8 model card; SoCLaaS passes provider fields through and
+            # lists `reasoning_effort` among the model's supported_parameters. Never sent when unset.
+            payload["reasoning_effort"] = request.reasoning_effort
         return payload
 
     async def chat(self, request: ChatRequest) -> ChatResult:
@@ -152,6 +165,9 @@ class SoclaasProvider:
         finish: str | None = None
         usage: Any = None
         seen = False
+        # Diagnostics only: the NAMES of the fields the server sent (never their values) and the numeric usage, e.g.
+        # to see whether the server reports an effective reasoning effort. No-op unless a diagnostic run records.
+        fields: set[str] = set()
         async for line in response.aiter_lines():
             if not line.startswith("data:"):
                 continue
@@ -169,13 +185,17 @@ class SoclaasProvider:
                 raise ProviderError("server_error", f"SoCLaaS stream error: {_stream_error_detail(chunk['error'])} "
                                     f"(after {'some' if seen else 'no'} content)")
             seen = True
+            fields.update(f"chunk.{k}" for k in chunk)
             model = chunk.get("model") or model
             usage = chunk.get("usage") or usage
             for choice in chunk.get("choices") or []:
                 delta = choice.get("delta") or {}
+                fields.update(f"choice.{k}" for k in choice)
+                fields.update(f"delta.{k}" for k in delta)
                 if delta.get("content"):
                     parts.append(delta["content"])
                 finish = choice.get("finish_reason") or finish
+        evidence.annotate(response_fields=sorted(fields), usage_numbers=_numbers(usage))
         if not seen:
             raise ProviderError("bad_response", "Empty SoCLaaS stream")
         if finish is None:
