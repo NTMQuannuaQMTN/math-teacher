@@ -1,0 +1,205 @@
+{
+ "session": "examiner-calibration-2026-11-30",
+ "frozen_at": "2026-11-30, before any live call",
+ "lessons_sha256": "4c03b3cd912b392d32cc9326362b029b645b3ce6b4eb50e19c9ca0f26145c7ee",
+ "rubric_sha256": {
+  "A": "bf7f17d93afca61bf1f407c26f6b059bd4a4d0135f2579b8764972e78f37a058",
+  "B": "9b986623075d33955e1ea807a7fad5b0b7bbcebc5c4727b6a1a67f7aad2ad7d4"
+ },
+ "cap_sgd": "0.25",
+ "max_requests": 40,
+ "order": [
+  {
+   "seq": 1,
+   "lesson": "A2_true_claim_invalid_proof",
+   "rubric": "A",
+   "rep": 1
+  },
+  {
+   "seq": 2,
+   "lesson": "A2_true_claim_invalid_proof",
+   "rubric": "B",
+   "rep": 1
+  },
+  {
+   "seq": 3,
+   "lesson": "W1_wrong_answer_false_identity",
+   "rubric": "B",
+   "rep": 1
+  },
+  {
+   "seq": 4,
+   "lesson": "W1_wrong_answer_false_identity",
+   "rubric": "A",
+   "rep": 1
+  },
+  {
+   "seq": 5,
+   "lesson": "N2_clean_fermat_synthetic",
+   "rubric": "A",
+   "rep": 1
+  },
+  {
+   "seq": 6,
+   "lesson": "N2_clean_fermat_synthetic",
+   "rubric": "B",
+   "rep": 1
+  },
+  {
+   "seq": 7,
+   "lesson": "G2_missing_bound_synthetic",
+   "rubric": "B",
+   "rep": 1
+  },
+  {
+   "seq": 8,
+   "lesson": "G2_missing_bound_synthetic",
+   "rubric": "A",
+   "rep": 1
+  },
+  {
+   "seq": 9,
+   "lesson": "G1_missing_existence",
+   "rubric": "A",
+   "rep": 1
+  },
+  {
+   "seq": 10,
+   "lesson": "G1_missing_existence",
+   "rubric": "B",
+   "rep": 1
+  },
+  {
+   "seq": 11,
+   "lesson": "W2_wrong_answer_field",
+   "rubric": "B",
+   "rep": 1
+  },
+  {
+   "seq": 12,
+   "lesson": "W2_wrong_answer_field",
+   "rubric": "A",
+   "rep": 1
+  },
+  {
+   "seq": 13,
+   "lesson": "A1_right_answer_false_identity",
+   "rubric": "A",
+   "rep": 1
+  },
+  {
+   "seq": 14,
+   "lesson": "A1_right_answer_false_identity",
+   "rubric": "B",
+   "rep": 1
+  },
+  {
+   "seq": 15,
+   "lesson": "N1_clean_am_gm",
+   "rubric": "B",
+   "rep": 1
+  },
+  {
+   "seq": 16,
+   "lesson": "N1_clean_am_gm",
+   "rubric": "A",
+   "rep": 1
+  },
+  {
+   "seq": 17,
+   "lesson": "N1_clean_am_gm",
+   "rubric": "A",
+   "rep": 2
+  },
+  {
+   "seq": 18,
+   "lesson": "N1_clean_am_gm",
+   "rubric": "B",
+   "rep": 2
+  },
+  {
+   "seq": 19,
+   "lesson": "A1_right_answer_false_identity",
+   "rubric": "B",
+   "rep": 2
+  },
+  {
+   "seq": 20,
+   "lesson": "A1_right_answer_false_identity",
+   "rubric": "A",
+   "rep": 2
+  },
+  {
+   "seq": 21,
+   "lesson": "W2_wrong_answer_field",
+   "rubric": "A",
+   "rep": 2
+  },
+  {
+   "seq": 22,
+   "lesson": "W2_wrong_answer_field",
+   "rubric": "B",
+   "rep": 2
+  },
+  {
+   "seq": 23,
+   "lesson": "G1_missing_existence",
+   "rubric": "B",
+   "rep": 2
+  },
+  {
+   "seq": 24,
+   "lesson": "G1_missing_existence",
+   "rubric": "A",
+   "rep": 2
+  },
+  {
+   "seq": 25,
+   "lesson": "G2_missing_bound_synthetic",
+   "rubric": "A",
+   "rep": 2
+  },
+  {
+   "seq": 26,
+   "lesson": "G2_missing_bound_synthetic",
+   "rubric": "B",
+   "rep": 2
+  },
+  {
+   "seq": 27,
+   "lesson": "N2_clean_fermat_synthetic",
+   "rubric": "B",
+   "rep": 2
+  },
+  {
+   "seq": 28,
+   "lesson": "N2_clean_fermat_synthetic",
+   "rubric": "A",
+   "rep": 2
+  },
+  {
+   "seq": 29,
+   "lesson": "W1_wrong_answer_false_identity",
+   "rubric": "A",
+   "rep": 2
+  },
+  {
+   "seq": 30,
+   "lesson": "W1_wrong_answer_false_identity",
+   "rubric": "B",
+   "rep": 2
+  },
+  {
+   "seq": 31,
+   "lesson": "A2_true_claim_invalid_proof",
+   "rubric": "B",
+   "rep": 2
+  },
+  {
+   "seq": 32,
+   "lesson": "A2_true_claim_invalid_proof",
+   "rubric": "A",
+   "rep": 2
+  }
+ ]
+}

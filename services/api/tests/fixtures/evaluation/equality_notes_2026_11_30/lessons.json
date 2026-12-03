@@ -1,0 +1,274 @@
+{
+ "frozen_at": "2026-11-30",
+ "purpose": "equality notes OFF vs ON, rubric A; examiner inputs only",
+ "lessons": [
+  {
+   "key": "A1",
+   "problem_text": "Cho phương trình $2x^2-7x+4=0$ có hai nghiệm phân biệt $x_1,x_2$. Không giải phương trình, hãy tính giá trị của biểu thức $A=x_1(3x_2+x_1)+x_2^2$.",
+   "solution": {
+    "solved": true,
+    "unsolved_reason_vi": null,
+    "approach_vi": "Sử dụng định lí Vi-ét để thay thế $x_1+x_2$ và $x_1x_2$ trong biểu thức $A$ sau khi khai triển và biến đổi về dạng đối xứng.",
+    "techniques": [
+     "vieta",
+     "algebraic_identities"
+    ],
+    "parts": [
+     {
+      "label": "",
+      "answer_kind": "value",
+      "final_answer_latex": "Vậy giá trị của biểu thức $A$ là $\\frac{57}{4}$.",
+      "machine_answer": {
+       "solutions": null,
+       "value": "57/4",
+       "point": null
+      },
+      "steps": [
+       "Phương trình $2x^2 - 7x + 4 = 0$ có biệt thức $\\Delta = (-7)^2 - 4 \\cdot 2 \\cdot 4 = 49 - 32 = 17 > 0$, nên phương trình có hai nghiệm phân biệt $x_1, x_2$.",
+       "Theo định lí Vi-ét, ta có: $\\begin{cases} x_1 + x_2 = -\\frac{-7}{2} = \\frac{7}{2} \\\\ x_1x_2 = \\frac{4}{2} = 2 \\end{cases}$",
+       "Khai triển biểu thức $A$: $A = x_1(3x_2 + x_1) + x_2^2 = 3x_1x_2 + x_1^2 + x_2^2$.",
+       "Biến đổi biểu thức để xuất hiện các đối xứng $x_1+x_2$ và $x_1x_2$: $A = 3x_1x_2 + (x_1^2 + 2x_1x_2 + x_2^2) - x_1x_2 = 2x_1x_2 + (x_1 + x_2)^2$.",
+       "Thay các giá trị từ định lí Vi-ét vào: $A = 2 \\cdot 2 + \\left(\\frac{7}{2}\\right)^2 = 4 + \\frac{49}{4} = \\frac{16}{4} + \\frac{49}{4} = \\frac{65}{4}$."
+      ]
+     }
+    ]
+   },
+   "solution_digest": "b887d560f14c649d"
+  },
+  {
+   "key": "W1",
+   "problem_text": "Cho phương trình $2x^2-7x+4=0$ có hai nghiệm phân biệt $x_1,x_2$. Không giải phương trình, hãy tính giá trị của biểu thức $A=x_1(3x_2+x_1)+x_2^2$.",
+   "solution": {
+    "solved": true,
+    "unsolved_reason_vi": null,
+    "approach_vi": "Sử dụng định lí Vi-ét để thay thế $x_1+x_2$ và $x_1x_2$ trong biểu thức $A$ sau khi khai triển và biến đổi về dạng đối xứng.",
+    "techniques": [
+     "vieta",
+     "algebraic_identities"
+    ],
+    "parts": [
+     {
+      "label": "",
+      "answer_kind": "value",
+      "final_answer_latex": "Vậy giá trị của biểu thức $A$ là $\\frac{65}{4}$.",
+      "machine_answer": {
+       "solutions": null,
+       "value": "65/4",
+       "point": null
+      },
+      "steps": [
+       "Phương trình $2x^2 - 7x + 4 = 0$ có biệt thức $\\Delta = (-7)^2 - 4 \\cdot 2 \\cdot 4 = 49 - 32 = 17 > 0$, nên phương trình có hai nghiệm phân biệt $x_1, x_2$.",
+       "Theo định lí Vi-ét, ta có: $\\begin{cases} x_1 + x_2 = -\\frac{-7}{2} = \\frac{7}{2} \\\\ x_1x_2 = \\frac{4}{2} = 2 \\end{cases}$",
+       "Khai triển biểu thức $A$: $A = x_1(3x_2 + x_1) + x_2^2 = 3x_1x_2 + x_1^2 + x_2^2$.",
+       "Biến đổi biểu thức để xuất hiện các đối xứng $x_1+x_2$ và $x_1x_2$: $A = 3x_1x_2 + (x_1^2 + 2x_1x_2 + x_2^2) - x_1x_2 = 2x_1x_2 + (x_1 + x_2)^2$.",
+       "Thay các giá trị từ định lí Vi-ét vào: $A = 2 \\cdot 2 + \\left(\\frac{7}{2}\\right)^2 = 4 + \\frac{49}{4} = \\frac{16}{4} + \\frac{49}{4} = \\frac{65}{4}$."
+      ]
+     }
+    ]
+   },
+   "solution_digest": "22d12138e7c17c97"
+  },
+  {
+   "key": "F1",
+   "problem_text": "Tìm $m$ để phương trình $x^2-2x-m=0$ có 2 nghiệm phân biệt thỏa mãn: $x_1^2-x_2^2=4m+4$.",
+   "solution": {
+    "solved": true,
+    "unsolved_reason_vi": null,
+    "approach_vi": "Dùng định lí Vi-ét, biến đổi điều kiện về phương trình ẩn $m$ rồi đối chiếu điều kiện có hai nghiệm phân biệt.",
+    "techniques": [
+     "vieta"
+    ],
+    "parts": [
+     {
+      "label": "",
+      "answer_kind": "value",
+      "final_answer_latex": "Vậy $m = 0$.",
+      "machine_answer": {
+       "solutions": null,
+       "value": "0",
+       "point": null
+      },
+      "steps": [
+       "Phương trình có $\\Delta' = (-1)^2 - 1 \\cdot (-m) = 1 + m$. Phương trình có hai nghiệm phân biệt khi $\\Delta' > 0$, tức là $m > -1$.",
+       "Theo định lí Vi-ét: $x_1 + x_2 = 2$ và $x_1x_2 = -m$.",
+       "Ta có $x_1^2 - x_2^2 = (x_1 - x_2)(x_1 + x_2) = 2(x_1 - x_2)$. Do đó điều kiện trở thành $2(x_1 - x_2) = 4m + 4$, tức là $x_1 - x_2 = 2m + 2$.",
+       "Bình phương hai vế: $(x_1 - x_2)^2 = (2m + 2)^2$. Mặt khác $(x_1 - x_2)^2 = (x_1 + x_2)^2 - 2x_1x_2 = 4 + 2m$.",
+       "Suy ra $(2m + 2)^2 = 4 + 2m \\Leftrightarrow 4m^2 + 8m + 4 = 4 + 2m \\Leftrightarrow 4m^2 + 6m = 0 \\Leftrightarrow 2m(2m + 3) = 0$, nên $m = 0$ hoặc $m = -\\frac{3}{2}$.",
+       "Đối chiếu điều kiện $m > -1$, ta loại $m = -\\frac{3}{2}$ và nhận $m = 0$.",
+       "Thử lại: với $m = 0$, phương trình $x^2 - 2x = 0$ có hai nghiệm $x_1 = 2$, $x_2 = 0$ và $x_1^2 - x_2^2 = 4 = 4 \\cdot 0 + 4$."
+      ]
+     }
+    ]
+   },
+   "solution_digest": "d1ae90fc7845194b"
+  },
+  {
+   "key": "F2",
+   "problem_text": "Thực hiện phép tính $A=\\frac{\\sqrt7+1}{3-2\\sqrt2}-\\frac{2\\sqrt{14}}{\\sqrt2-1}+\\sqrt7-2\\sqrt2$.",
+   "solution": {
+    "solved": true,
+    "unsolved_reason_vi": null,
+    "approach_vi": "Trục căn thức ở mẫu của từng phân thức rồi thu gọn.",
+    "techniques": [
+     "radicals"
+    ],
+    "parts": [
+     {
+      "label": "",
+      "answer_kind": "value",
+      "final_answer_latex": "Vậy $A = 3 + 4\\sqrt{14}$.",
+      "machine_answer": {
+       "solutions": null,
+       "value": "3+4*sqrt(14)",
+       "point": null
+      },
+      "steps": [
+       "Ta có $(3 - 2\\sqrt2)(3 + 2\\sqrt2) = 9 - 8 = 1$ nên $\\frac{\\sqrt7 + 1}{3 - 2\\sqrt2} = (\\sqrt7 + 1)(3 + 2\\sqrt2) = 3\\sqrt7 + 2\\sqrt{14} + 3 + 2\\sqrt2$.",
+       "Tương tự, $\\frac{2\\sqrt{14}}{\\sqrt2 - 1} = 2\\sqrt{14}(\\sqrt2 - 1) = 2\\sqrt{28} - 2\\sqrt{14} = 4\\sqrt7 - 2\\sqrt{14}$.",
+       "Do đó $A = 3\\sqrt7 + 2\\sqrt{14} + 3 + 2\\sqrt2 - (4\\sqrt7 - 2\\sqrt{14}) + \\sqrt7 - 2\\sqrt2$.",
+       "Thu gọn: $A = (3\\sqrt7 - 4\\sqrt7 + \\sqrt7) + (2\\sqrt{14} + 2\\sqrt{14}) + (2\\sqrt2 - 2\\sqrt2) + 3 = 4\\sqrt{14} + 3$."
+      ]
+     }
+    ]
+   },
+   "solution_digest": "4d1f23a681adfbf0"
+  },
+  {
+   "key": "F3",
+   "problem_text": "Cho $x^3+y^3=189$ và $(x+y)(x+1)(y+1)=270$. Tính $x+y$.",
+   "solution": {
+    "solved": true,
+    "unsolved_reason_vi": null,
+    "approach_vi": "Đặt $s = x + y$, $p = xy$, khử $sp$ giữa hai điều kiện để được $(s+1)^3 = 1000$.",
+    "techniques": [
+     "symmetric_polynomials"
+    ],
+    "parts": [
+     {
+      "label": "",
+      "answer_kind": "value",
+      "final_answer_latex": "Vậy $x + y = 9$.",
+      "machine_answer": {
+       "solutions": null,
+       "value": "9",
+       "point": null
+      },
+      "steps": [
+       "Đặt $s = x + y$ và $p = xy$.",
+       "Ta có $x^3 + y^3 = (x + y)^3 - 3xy(x + y) = s^3 - 3sp$, nên $s^3 - 3sp = 189$.",
+       "Mặt khác $(x + 1)(y + 1) = xy + x + y + 1 = p + s + 1$, nên $(x + y)(x + 1)(y + 1) = s(p + s + 1) = sp + s^2 + s$. Do đó $sp + s^2 + s = 270$, tức là $sp = 270 - s^2 - s$.",
+       "Thay vào đẳng thức ở bước 2: $s^3 - 3(270 - s^2 - s) = 189$, tức là $s^3 + 3s^2 + 3s - 810 = 189$, hay $s^3 + 3s^2 + 3s + 1 = 1000$.",
+       "Vế trái là $(s + 1)^3$, nên $(s + 1)^3 = 10^3$, suy ra $s + 1 = 10$, tức là $s = 9$.",
+       "Kiểm tra tồn tại: với $s = 9$ thì $sp = 270 - 81 - 9 = 180$, nên $p = 20$. Khi đó $x, y$ là nghiệm của $t^2 - 9t + 20 = 0$, tức là $x = 4, y = 5$ hoặc $x = 5, y = 4$. Thử lại: $4^3 + 5^3 = 64 + 125 = 189$ và $(4 + 5)(4 + 1)(5 + 1) = 9 \\cdot 5 \\cdot 6 = 270$."
+      ]
+     }
+    ]
+   },
+   "solution_digest": "5cc60d18a03975bd"
+  },
+  {
+   "key": "F4",
+   "problem_text": "Giải phương trình $\\sqrt{x+1}+\\sqrt{3x-5}=4$.",
+   "solution": {
+    "solved": true,
+    "unsolved_reason_vi": null,
+    "approach_vi": "Đặt hai căn thức làm ẩn phụ, lập hệ gồm tổng và một đẳng thức không chứa $x$.",
+    "techniques": [
+     "substitution",
+     "radicals"
+    ],
+    "parts": [
+     {
+      "label": "",
+      "answer_kind": "solution_set",
+      "final_answer_latex": "Vậy phương trình có nghiệm duy nhất $x = 3$.",
+      "machine_answer": {
+       "solutions": [
+        {
+         "x": "3"
+        }
+       ],
+       "value": null,
+       "point": null
+      },
+      "steps": [
+       "Điều kiện xác định: $x \\ge \\frac{5}{3}$.",
+       "Đặt $a = \\sqrt{x + 1}$ và $b = \\sqrt{3x - 5}$ với $a \\ge 0$, $b \\ge 0$. Khi đó phương trình trở thành $a + b = 4$.",
+       "Ta có $3a^2 - b^2 = 3(x + 1) - (3x - 5) = 8$.",
+       "Từ $a + b = 4$ suy ra $b = 4 - a$ (với $0 \\le a \\le 4$). Thay vào: $3a^2 - (4 - a)^2 = 8$, tức là $2a^2 + 8a - 16 = 8$, hay $a^2 + 4a - 12 = 0$.",
+       "Ta có $a^2 + 4a - 12 = (a - 2)(a + 6)$, nên $a = 2$ hoặc $a = -6$. Vì $a \\ge 0$ nên $a = 2$.",
+       "Với $a = 2$: $\\sqrt{x + 1} = 2$, suy ra $x + 1 = 4$, tức là $x = 3$ (thỏa mãn $x \\ge \\frac{5}{3}$). Khi đó $b = \\sqrt{3 \\cdot 3 - 5} = \\sqrt{4} = 2$ và $a + b = 2 + 2 = 4$."
+      ]
+     }
+    ]
+   },
+   "solution_digest": "b9d4ca0a2a9a2e07"
+  },
+  {
+   "key": "F5",
+   "problem_text": "Cho phương trình $x^2-2(m-1)x-3=0$ (với $m$ là tham số). Tìm tất cả các giá trị nguyên của $m$ để phương trình có hai nghiệm $x_1,x_2$ thỏa mãn $x_1+2x_2=5$.",
+   "solution": {
+    "solved": true,
+    "unsolved_reason_vi": null,
+    "approach_vi": "Phương trình luôn có hai nghiệm trái dấu; dùng Vi-ét và điều kiện $x_1 + 2x_2 = 5$ để tính $x_1, x_2$ theo $m$.",
+    "techniques": [
+     "vieta"
+    ],
+    "parts": [
+     {
+      "label": "",
+      "answer_kind": "value",
+      "final_answer_latex": "Vậy $m = 2$.",
+      "machine_answer": {
+       "solutions": null,
+       "value": "2",
+       "point": null
+      },
+      "steps": [
+       "Vì $a \\cdot c = 1 \\cdot (-3) = -3 < 0$ nên phương trình luôn có hai nghiệm phân biệt trái dấu với mọi $m$.",
+       "Theo định lí Vi-ét: $x_1 + x_2 = 2(m - 1)$ và $x_1x_2 = -3$.",
+       "Từ $x_1 + 2x_2 = 5$ và $x_1 + x_2 = 2(m - 1)$ suy ra $x_2 = 5 - 2(m - 1) = 7 - 2m$ và $x_1 = 2(m - 1) - x_2 = 2m - 2 - 7 + 2m = 4m - 9$.",
+       "Thay vào $x_1x_2 = -3$: $(4m - 9)(7 - 2m) = -3$, tức là $-8m^2 + 46m - 63 = -3$, hay $4m^2 - 23m + 30 = 0$.",
+       "Phương trình này có $\\Delta = 23^2 - 4 \\cdot 4 \\cdot 30 = 529 - 480 = 49$, nên $m = \\frac{23 + 7}{8} = \\frac{15}{4}$ hoặc $m = \\frac{23 - 7}{8} = 2$.",
+       "Vì $m$ nguyên nên $m = 2$ ($m = \\frac{15}{4}$ bị loại).",
+       "Thử lại với $m = 2$: phương trình là $x^2 - 2x - 3 = 0$, có hai nghiệm $-1$ và $3$. Lấy $x_1 = -1$, $x_2 = 3$ thì $x_1 + 2x_2 = -1 + 6 = 5$."
+      ]
+     }
+    ]
+   },
+   "solution_digest": "00dfd357147f910e"
+  },
+  {
+   "key": "F6",
+   "problem_text": "Cho $a,b,c$ là các số thực khác 0, thỏa mãn $a+b+c\\ne0$ và $ab+bc+ca=0$. Tính giá trị của biểu thức $P=\\frac{1}{a^2-bc}+\\frac{1}{b^2-ca}+\\frac{1}{c^2-ab}$.",
+   "solution": {
+    "solved": true,
+    "unsolved_reason_vi": null,
+    "approach_vi": "Dùng $ab + bc + ca = 0$ để phân tích mỗi mẫu thành tích có nhân tử chung $a + b + c$.",
+    "techniques": [
+     "algebraic_identities"
+    ],
+    "parts": [
+     {
+      "label": "",
+      "answer_kind": "value",
+      "final_answer_latex": "Vậy $P = 0$.",
+      "machine_answer": {
+       "solutions": null,
+       "value": "0",
+       "point": null
+      },
+      "steps": [
+       "Từ $ab + bc + ca = 0$ suy ra $-bc = ab + ca$, nên $a^2 - bc = a^2 + ab + ca = a(a + b + c)$.",
+       "Tương tự, $b^2 - ca = b^2 + ab + bc = b(a + b + c)$ và $c^2 - ab = c^2 + bc + ca = c(a + b + c)$.",
+       "Vì $a, b, c$ khác 0 và $a + b + c \\ne 0$ nên các mẫu số $a(a + b + c)$, $b(a + b + c)$, $c(a + b + c)$ đều khác 0.",
+       "Do đó $P = \\frac{1}{a(a + b + c)} + \\frac{1}{b(a + b + c)} + \\frac{1}{c(a + b + c)} = \\frac{bc + ca + ab}{abc(a + b + c)}$.",
+       "Vì $ab + bc + ca = 0$ nên $P = \\frac{0}{abc(a + b + c)} = 0$."
+      ]
+     }
+    ]
+   },
+   "solution_digest": "2bd0cff0e81d1ed8"
+  }
+ ]
+}

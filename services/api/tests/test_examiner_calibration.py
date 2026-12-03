@@ -24,7 +24,7 @@ from app.verification import modular_claims
 from scripts import examiner_calibration as cal
 
 API = Path(__file__).resolve().parents[1]
-RECORDS = API.parents[1] / "iso-records" / "examiner-calibration"
+RECORDS = API / "tests" / "fixtures" / "evaluation" / "examiner_calibration_2026_11_30"  # see PROVENANCE.json
 BASELINE_A_SHA256 = "bf7f17d93afca61bf1f407c26f6b059bd4a4d0135f2579b8764972e78f37a058"  # CRITIC_SYSTEM at the start
 FROZEN_B_SHA256 = "9b986623075d33955e1ea807a7fad5b0b7bbcebc5c4727b6a1a67f7aad2ad7d4"
 

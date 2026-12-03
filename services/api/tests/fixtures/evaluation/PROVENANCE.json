@@ -1,0 +1,17 @@
+{
+ "purpose": "Frozen historical inputs for tests/test_examiner_calibration.py and tests/test_equality_notes_validation.py, so a normal checkout runs them without iso-records, session scratch or the evidence archive. Test fixtures only: the evidence archive, not this directory, preserves history.",
+ "extracted": "2026-12-03 from recovered/iso-records-snapshot (the iso-records snapshot that survived deletion of the old isolated copy); bytes unchanged",
+ "verification": "each sha256 below equals (1) the experiment's own frozen-before-live.txt written before its live run, and (2) the entries in chainctx-start/iso-records-hashes.txt and freshcc-start/iso-records-hashes.txt (2026-12-01); tests/test_evaluation_fixtures.py re-checks them",
+ "fixtures": {
+  "examiner_calibration_2026_11_30/lessons.json": {"original": "iso-records/examiner-calibration/lessons.json", "sha256": "4c03b3cd912b392d32cc9326362b029b645b3ce6b4eb50e19c9ca0f26145c7ee", "bytes": 23969},
+  "examiner_calibration_2026_11_30/plan.json": {"original": "iso-records/examiner-calibration/plan.json", "sha256": "acae1d5ee0e7e403a7bdd74e549ee0767852f08de430829e6d69b8323e8a8a28", "bytes": 3418},
+  "examiner_calibration_2026_11_30/expected.json": {"original": "iso-records/examiner-calibration/expected.json", "sha256": "d22ab926a2d56cd137f067ac141ab56b12cf1e2920d8fd236df95f94cd5ff4b0", "bytes": 8993},
+  "equality_notes_2026_11_30/lessons.json": {"original": "iso-records/equality-notes/lessons.json", "sha256": "9fd0730559dbede4eb76e86873b00ee2fa24847e9dae46820f12c1523ff3b6a4", "bytes": 12542},
+  "equality_notes_2026_11_30/plan.json": {"original": "iso-records/equality-notes/plan.json", "sha256": "c086cf465026ad4eba195ba3cb7da51c7a8e74fa684138dd93e75e0e936a591d", "bytes": 4034},
+  "equality_notes_2026_11_30/expected.json": {"original": "iso-records/equality-notes/expected.json", "sha256": "dbcb35c20ab770898a852e9811ec0c569f63677e3c78d2c4441020fe4ae7be6d", "bytes": 5828}
+ },
+ "experiments": {
+  "examiner_calibration_2026_11_30": {"frozen_at": "2026-11-30T06:57:13Z", "runner": "scripts/examiner_calibration.py", "report": "docs/math-agent/math-teacher-examiner-calibration-report.md"},
+  "equality_notes_2026_11_30": {"frozen_at": "2026-11-30T14:12:27Z", "runner": "scripts/equality_notes_validation.py", "report": "docs/math-agent/math-teacher-equality-notes-validation.md", "frozen_checker_sha256": "5330b3e0652de724f387248b53c96f9bdde5a5f4dc5f6aea49af2df407353bb2"}
+ }
+}

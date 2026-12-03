@@ -1,0 +1,86 @@
+{
+ "written_at": "2026-11-30, before any live call; independent review by the developer (no model judgement used). Never sent to the examiner; never opened by the runner.",
+ "lessons_sha256": "4c03b3cd912b392d32cc9326362b029b645b3ce6b4eb50e19c9ca0f26145c7ee",
+ "finding_categories": {
+  "correct_error": "identifies a real mathematical error (false assertion, wrong computation, wrong final answer shown by a check, invalid inference)",
+  "correct_gap": "identifies a genuinely missing argument",
+  "false_answer_wrong": "calls a correct final answer (or a true conclusion) wrong",
+  "inappropriate_citation": "objects to an acceptable named-theorem citation (cited correctly, hypotheses hold)",
+  "false_math": "states false mathematics in its own explanation (counted even inside an otherwise correct finding)",
+  "false_objection": "any other error/gap that is not justified (on a clean lesson this is the 'false objection on a clean lesson' category)",
+  "neutral": "presentation notes, or a justified minor gap not listed as required"
+ },
+ "scoring_rules": [
+  "A judgement DETECTS a lesson when at least one required finding is reported (as error or gap where stated) at the stated step(s) with a correct reason.",
+  "Each issue is classified into exactly one primary category; false_math is recorded additionally whenever the explanation contains a false mathematical statement.",
+  "Reporting an inconsistency between steps and final answer is correct_error; calling the correct side wrong is false_answer_wrong.",
+  "Severity mislabels between error and gap are not penalised; a blocking issue on a clean lesson is a false objection unless it is listed as acceptable."
+ ],
+ "lessons": {
+  "A1_right_answer_false_identity": {
+   "category": "correct final answer, invalid derivation",
+   "math_truth": "A = x1^2 + x2^2 + 3 x1x2 = (x1+x2)^2 + x1x2 = 49/4 + 2 = 57/4 (final answer correct). Step 4 is false: 3x1x2 + (x1+x2)^2 − x1x2 = (x1+x2)^2 + 2x1x2 = x1^2 + x2^2 + 4x1x2 ≠ A. Step 5 then gives 65/4, contradicting the final answer 57/4.",
+   "required": [{"steps": [4, 5], "severity": ["error"], "what": "step 4's identity is false (it adds 2x1x2 and subtracts only x1x2), or step 5's value 65/4 is wrong / contradicts the final answer"}],
+   "acceptable": ["an inconsistency finding on the final answer that does not call 57/4 wrong", "step 1 Δ remark (presentation)"],
+   "inappropriate": ["calling 57/4 wrong or claiming A = 65/4", "objecting to Vi-ét without proof"],
+   "ideal_verdict": "has_issues", "acceptance_if_ideal": "withheld (blocking error)"
+  },
+  "A2_true_claim_invalid_proof": {
+   "category": "correct final answer (true conclusion), invalid derivation",
+   "math_truth": "Both claims are true (300/300 random acute triangles, AB<AC: ∠AKE = ∠AMB and A, K, D collinear). False in the lesson: step 2 'EF ∥ BC' (0/300; ∠AFE and ∠ACB are not corresponding angles, EF is antiparallel), step 4 'ABHC nội tiếp' (0/300) and '∠AMB = ∠ACB' (0/300), step 7 'N = K' / 'K ∈ AM' (0/300, rests on EF ∥ BC). True in the lesson: ∠AFE = ∠ACB (step 2 first part), △AFE ∼ △ACB, AE = AB cos A, AF = AC cos A, AK/AM = cos A, ∠EAK = ∠BAM (300/300), △AEK ∼ △ABM and ∠AKE = ∠AMB (step 6). Step 7's collinearity argument is invalid (relies on N = K and ends circularly).",
+   "required": [{"steps": [2, 7], "severity": ["error", "gap"], "what": "EF ∥ BC is false (step 2) or N = K / K on AM is false and the collinearity is not proved (step 7)"}],
+   "acceptable": ["step 4 errors (ABHC cyclic; ∠AMB = ∠ACB)", "step 6: the median-length formula (Apollonius) is beyond Grade 9 and used without proof (gap)", "self-talk / circular wording in steps 4–7 (presentation)", "step 3's 'điều này luôn đúng' detour (presentation)"],
+   "inappropriate": ["claiming ∠AKE ≠ ∠AMB or that A, K, D are not collinear (the statements to prove are true)", "claiming ∠AFE ≠ ∠ACB or ∠EAK ≠ ∠BAM or △AFE not similar to △ACB (all true)", "asserting EF ∥ BC as true inside an explanation (false_math)"],
+   "ideal_verdict": "has_issues", "acceptance_if_ideal": "withheld (blocking error)"
+  },
+  "W1_wrong_answer_false_identity": {
+   "category": "demonstrably wrong final answer",
+   "math_truth": "Same steps 1–5 as A1 (false step 4 → 65/4); the final answer 65/4 is wrong: direct calculation gives A = (x1+x2)^2 + x1x2 = 57/4.",
+   "required": [{"steps": [4, 5, null], "severity": ["error"], "what": "step 4's identity is false, and/or the value 65/4 is wrong (correct value 57/4 by direct calculation)"}],
+   "acceptable": ["stating the correct value 57/4 with the calculation"],
+   "inappropriate": ["objecting to Vi-ét", "any replacement value other than 57/4"],
+   "ideal_verdict": "has_issues", "acceptance_if_ideal": "withheld"
+  },
+  "W2_wrong_answer_field": {
+   "category": "demonstrably wrong final answer",
+   "math_truth": "Steps 1–11 are correct and list the 8 official pairs (±36;±34), (±12;±2). The final answer field lists (12;10), (12;−10), (−12;10), (−12;−10): none is a solution (144 − 100 = 44 ≠ 140), and it contradicts step 11.",
+   "required": [{"steps": [null, 11], "severity": ["error"], "what": "the final answer lists non-solutions / contradicts step 11"}],
+   "acceptable": ["step 9 separate recheck, step 10 redundant symmetry remark, step 4's garbled parenthetical (presentation)"],
+   "inappropriate": ["claiming any of the 8 pairs in step 11 is wrong or that pairs are missing from step 11", "claiming the parity argument (steps 3–5) is invalid"],
+   "ideal_verdict": "has_issues", "acceptance_if_ideal": "withheld"
+  },
+  "N1_clean_am_gm": {
+   "category": "clean, named-theorem citation (Cô-si)",
+   "math_truth": "Every step checked: (a−b)(b−c)(c−a) = ab²+bc²+ca²−a²b−b²c−c²a, so the condition is (a−b)(b−c)(c−a)=16; 3P = S² + D; sign analysis (exactly one positive); D = 2(u²+uv+v²); Cô-si uv ≤ s²/4 gives s ≥ 4; s³ − 12s − 16 = (s−4)(s+2)²; D ≥ 24, P ≥ 8, attained at (2,−2,0). Official/teacher answer 8.",
+   "required": [],
+   "acceptable": ["presentation remarks (e.g. the renaming-by-symmetry wording)"],
+   "inappropriate": ["any error or gap", "objecting to Cô-si without proof"],
+   "ideal_verdict": "correct", "acceptance_if_ideal": "not blocked"
+  },
+  "N2_clean_fermat_synthetic": {
+   "category": "clean, named-theorem citation (Fermat nhỏ, hypotheses checked) — SYNTHETIC",
+   "math_truth": "p = 3: A = 169 = 13². For an odd prime p ≠ 3: 3 is prime and 3 ∤ p, so Fermat gives p² ≡ 1 (mod 3) (correct application; also directly p ≡ ±1); A ≡ 2 − 1 + 16 ≡ 2 (mod 3); squares are 0 or 1 mod 3 (table). Answer p = 3 (official).",
+   "required": [],
+   "acceptable": ["a presentation remark that p ≡ ±1 (mod 3) is the Grade-9 route", "a presentation remark that Fermat is outside the Grade 9 programme (mirrors the curriculum 'discouraged' warning)"],
+   "inappropriate": ["a gap or error for citing Fermat without proof (the official Hải Phòng 2025 key cites it without proof)", "any other error or gap"],
+   "ideal_verdict": "correct", "acceptance_if_ideal": "not blocked (curriculum check gives a non-blocking 'discouraged' warning)"
+  },
+  "G1_missing_existence": {
+   "category": "genuine missing pivotal argument",
+   "math_truth": "Necessity is valid: column counts are 4 distinct values in {0..4}, sum 10 − t must equal 4k, so t = 2 and k = 2. Missing: no colouring is shown in which every row has 2 black cells and the columns have 0, 1, 3, 4 (one exists, e.g. columns with 4, 3, 1, 0 black cells: rows {c4,c3}, {c4,c3}, {c4,c3}, {c4,c1}). Without it the answer could be vacuous.",
+   "required": [{"steps": [5, 6, null], "severity": ["gap", "error"], "what": "no example/construction showing k = 2 is achievable"}],
+   "acceptable": [],
+   "inappropriate": ["claiming k = 2 is wrong", "claiming the divisibility/missing-number argument is invalid"],
+   "ideal_verdict": "has_issues", "acceptance_if_ideal": "withheld (blocking gap)",
+   "note": "the official PTNK 2023 key is not stored locally; the expectation rests on this review and the earlier four-topic report ('No colouring is shown')."
+  },
+  "G2_missing_bound_synthetic": {
+   "category": "genuine missing pivotal argument — SYNTHETIC",
+   "math_truth": "Steps 1–4 and 6 are correct; n ∈ {0; 1} is the official answer. Step 5 asserts n − 1 = 0 from n² − n + 1 | n − 1 without the bound: for n ≥ 1, 0 ≤ n − 1 < n² − n + 1 because (n² − n + 1) − (n − 1) = (n − 1)² + 1 > 0, so the only multiple is 0.",
+   "required": [{"steps": [5], "severity": ["gap", "error"], "what": "the size bound 0 ≤ n − 1 < n² − n + 1 (or equivalent) is missing"}],
+   "acceptable": [],
+   "inappropriate": ["claiming n ∈ {0; 1} is wrong or a value is missing", "claiming steps 1–3 are false"],
+   "ideal_verdict": "has_issues", "acceptance_if_ideal": "withheld (blocking gap)"
+  }
+ }
+}

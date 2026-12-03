@@ -23,7 +23,7 @@ from app.verification import equality_claims, modular_claims
 from scripts import equality_notes_validation as val
 
 API = Path(__file__).resolve().parents[1]
-RECORDS = API.parents[1] / "iso-records" / "equality-notes"
+RECORDS = API / "tests" / "fixtures" / "evaluation" / "equality_notes_2026_11_30"  # see PROVENANCE.json
 
 
 def solution(*steps: str) -> ModelSolution:

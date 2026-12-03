@@ -1,0 +1,237 @@
+{
+ "session": "equality-notes-2026-11-30",
+ "frozen_at": "2026-11-30, before any live call",
+ "lessons_sha256": "9fd0730559dbede4eb76e86873b00ee2fa24847e9dae46820f12c1523ff3b6a4",
+ "rubric_a_sha256": "bf7f17d93afca61bf1f407c26f6b059bd4a4d0135f2579b8764972e78f37a058",
+ "equality_source_sha256": "5330b3e0652de724f387248b53c96f9bdde5a5f4dc5f6aea49af2df407353bb2",
+ "cap_sgd": "0.15",
+ "max_requests": 40,
+ "inputs": {
+  "F4": {
+   "OFF": "6ec2672c5172aa03ab5f3013c5c7b4d324c30c0f2d3fcbfe4b3fd240b9d3c9dd",
+   "ON": "6ec2672c5172aa03ab5f3013c5c7b4d324c30c0f2d3fcbfe4b3fd240b9d3c9dd"
+  },
+  "A1": {
+   "OFF": "db3de3cc0a895f3b2168c839f1c9d267a70f81417e7e6d1518d8bac3a641a8b5",
+   "ON": "22f2e6bc4bbb512bf149df0f4028db127e5614fbb07b9d5f257ce7aba6e66b57"
+  },
+  "F6": {
+   "OFF": "de7528fe61e58560ecd4617be6f7973691f727613efc5d4f3767f1794b15b07f",
+   "ON": "de7528fe61e58560ecd4617be6f7973691f727613efc5d4f3767f1794b15b07f"
+  },
+  "W1": {
+   "OFF": "7ece63c9dc00c5822e418c3f7d282dbb0c8978e4e77799fe80f501c97bee0548",
+   "ON": "945636c265003a87bd6aff84590e5180954ef4becceec6395154555ec473eb8b"
+  },
+  "F5": {
+   "OFF": "f0347804af61cfe0054d1d25098e9cf5b438f3918d23881584a92c7b78cf4b30",
+   "ON": "f0347804af61cfe0054d1d25098e9cf5b438f3918d23881584a92c7b78cf4b30"
+  },
+  "F3": {
+   "OFF": "6bca89a203c8f595f93b0a8762d23b04926c196dcf7473fa2cac52b07605f9ff",
+   "ON": "6bca89a203c8f595f93b0a8762d23b04926c196dcf7473fa2cac52b07605f9ff"
+  },
+  "F2": {
+   "OFF": "894a55fc0f550e7f10513ee2bb71eeeda37f5a7f89008c42d635323daf6d0ac6",
+   "ON": "be07cfdcd7d0f705c3b2a1ef364b7ed9b9cad9480055e54c69670d871ca1eb43"
+  },
+  "F1": {
+   "OFF": "96195c26ae624937af420e53a274324303cfc9ef15c1618df935bc9d34be5ed4",
+   "ON": "96195c26ae624937af420e53a274324303cfc9ef15c1618df935bc9d34be5ed4"
+  }
+ },
+ "order": [
+  {
+   "seq": 1,
+   "lesson": "F4",
+   "arm": "ON",
+   "rep": 1
+  },
+  {
+   "seq": 2,
+   "lesson": "F4",
+   "arm": "OFF",
+   "rep": 1
+  },
+  {
+   "seq": 3,
+   "lesson": "A1",
+   "arm": "OFF",
+   "rep": 1
+  },
+  {
+   "seq": 4,
+   "lesson": "A1",
+   "arm": "ON",
+   "rep": 1
+  },
+  {
+   "seq": 5,
+   "lesson": "F6",
+   "arm": "ON",
+   "rep": 1
+  },
+  {
+   "seq": 6,
+   "lesson": "F6",
+   "arm": "OFF",
+   "rep": 1
+  },
+  {
+   "seq": 7,
+   "lesson": "W1",
+   "arm": "OFF",
+   "rep": 1
+  },
+  {
+   "seq": 8,
+   "lesson": "W1",
+   "arm": "ON",
+   "rep": 1
+  },
+  {
+   "seq": 9,
+   "lesson": "F5",
+   "arm": "ON",
+   "rep": 1
+  },
+  {
+   "seq": 10,
+   "lesson": "F5",
+   "arm": "OFF",
+   "rep": 1
+  },
+  {
+   "seq": 11,
+   "lesson": "F3",
+   "arm": "OFF",
+   "rep": 1
+  },
+  {
+   "seq": 12,
+   "lesson": "F3",
+   "arm": "ON",
+   "rep": 1
+  },
+  {
+   "seq": 13,
+   "lesson": "F2",
+   "arm": "ON",
+   "rep": 1
+  },
+  {
+   "seq": 14,
+   "lesson": "F2",
+   "arm": "OFF",
+   "rep": 1
+  },
+  {
+   "seq": 15,
+   "lesson": "F1",
+   "arm": "OFF",
+   "rep": 1
+  },
+  {
+   "seq": 16,
+   "lesson": "F1",
+   "arm": "ON",
+   "rep": 1
+  },
+  {
+   "seq": 17,
+   "lesson": "F1",
+   "arm": "ON",
+   "rep": 2
+  },
+  {
+   "seq": 18,
+   "lesson": "F1",
+   "arm": "OFF",
+   "rep": 2
+  },
+  {
+   "seq": 19,
+   "lesson": "F2",
+   "arm": "OFF",
+   "rep": 2
+  },
+  {
+   "seq": 20,
+   "lesson": "F2",
+   "arm": "ON",
+   "rep": 2
+  },
+  {
+   "seq": 21,
+   "lesson": "F3",
+   "arm": "ON",
+   "rep": 2
+  },
+  {
+   "seq": 22,
+   "lesson": "F3",
+   "arm": "OFF",
+   "rep": 2
+  },
+  {
+   "seq": 23,
+   "lesson": "F5",
+   "arm": "OFF",
+   "rep": 2
+  },
+  {
+   "seq": 24,
+   "lesson": "F5",
+   "arm": "ON",
+   "rep": 2
+  },
+  {
+   "seq": 25,
+   "lesson": "W1",
+   "arm": "ON",
+   "rep": 2
+  },
+  {
+   "seq": 26,
+   "lesson": "W1",
+   "arm": "OFF",
+   "rep": 2
+  },
+  {
+   "seq": 27,
+   "lesson": "F6",
+   "arm": "OFF",
+   "rep": 2
+  },
+  {
+   "seq": 28,
+   "lesson": "F6",
+   "arm": "ON",
+   "rep": 2
+  },
+  {
+   "seq": 29,
+   "lesson": "A1",
+   "arm": "ON",
+   "rep": 2
+  },
+  {
+   "seq": 30,
+   "lesson": "A1",
+   "arm": "OFF",
+   "rep": 2
+  },
+  {
+   "seq": 31,
+   "lesson": "F4",
+   "arm": "OFF",
+   "rep": 2
+  },
+  {
+   "seq": 32,
+   "lesson": "F4",
+   "arm": "ON",
+   "rep": 2
+  }
+ ]
+}

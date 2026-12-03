@@ -1,0 +1,326 @@
+{
+ "frozen_at": "2026-11-30",
+ "purpose": "examiner calibration A vs B; the examiner sees problem_text + solution (+ tool notes computed by the app) only",
+ "lessons": [
+  {
+   "key": "A1_right_answer_false_identity",
+   "problem_text": "Cho phương trình $2x^2-7x+4=0$ có hai nghiệm phân biệt $x_1,x_2$. Không giải phương trình, hãy tính giá trị của biểu thức $A=x_1(3x_2+x_1)+x_2^2$.",
+   "solution": {
+    "solved": true,
+    "unsolved_reason_vi": null,
+    "approach_vi": "Sử dụng định lí Vi-ét để thay thế $x_1+x_2$ và $x_1x_2$ trong biểu thức $A$ sau khi khai triển và biến đổi về dạng đối xứng.",
+    "techniques": [
+     "vieta",
+     "algebraic_identities"
+    ],
+    "parts": [
+     {
+      "label": "",
+      "answer_kind": "value",
+      "final_answer_latex": "Vậy giá trị của biểu thức $A$ là $\\frac{57}{4}$.",
+      "machine_answer": {
+       "solutions": null,
+       "value": "57/4",
+       "point": null
+      },
+      "steps": [
+       "Phương trình $2x^2 - 7x + 4 = 0$ có biệt thức $\\Delta = (-7)^2 - 4 \\cdot 2 \\cdot 4 = 49 - 32 = 17 > 0$, nên phương trình có hai nghiệm phân biệt $x_1, x_2$.",
+       "Theo định lí Vi-ét, ta có: $\\begin{cases} x_1 + x_2 = -\\frac{-7}{2} = \\frac{7}{2} \\\\ x_1x_2 = \\frac{4}{2} = 2 \\end{cases}$",
+       "Khai triển biểu thức $A$: $A = x_1(3x_2 + x_1) + x_2^2 = 3x_1x_2 + x_1^2 + x_2^2$.",
+       "Biến đổi biểu thức để xuất hiện các đối xứng $x_1+x_2$ và $x_1x_2$: $A = 3x_1x_2 + (x_1^2 + 2x_1x_2 + x_2^2) - x_1x_2 = 2x_1x_2 + (x_1 + x_2)^2$.",
+       "Thay các giá trị từ định lí Vi-ét vào: $A = 2 \\cdot 2 + \\left(\\frac{7}{2}\\right)^2 = 4 + \\frac{49}{4} = \\frac{16}{4} + \\frac{49}{4} = \\frac{65}{4}$."
+      ]
+     }
+    ]
+   },
+   "solution_digest": "b887d560f14c649d"
+  },
+  {
+   "key": "A2_true_claim_invalid_proof",
+   "problem_text": "Cho tam giác nhọn $ABC$ ($AB<AC$) nội tiếp đường tròn $(O)$ có $BE,CF$ là các đường cao. Gọi $M,K$ theo thứ tự là trung điểm của các đoạn thẳng $BC,EF$. Gọi $N$ là giao điểm của hai đường thẳng $AM$ và $EF$. Kẻ $ND$ vuông góc với $BC$ tại $D$. Chứng minh rằng $\\widehat{AKE}=\\widehat{AMB}$ và ba điểm $A,K,D$ thẳng hàng.",
+   "solution": {
+    "solved": true,
+    "unsolved_reason_vi": null,
+    "approach_vi": "Chứng minh tứ giác ABCE nội tiếp để suy ra EF // BC, từ đó dùng định lí Ta-lét và tính chất đường trung bình để chứng minh A, K, D thẳng hàng. Dùng tính chất góc nội tiếp và góc tạo bởi tiếp tuyến để chứng minh hai góc bằng nhau.",
+    "techniques": [
+     "cyclic_quadrilateral",
+     "angle_chasing",
+     "thales",
+     "similar_triangles",
+     "tangents"
+    ],
+    "parts": [
+     {
+      "label": "",
+      "answer_kind": "proof",
+      "final_answer_latex": "Ta đã chứng minh được $\\widehat{AKE} = \\widehat{AMB}$ và ba điểm $A, K, D$ thẳng hàng.",
+      "machine_answer": {
+       "solutions": null,
+       "value": null,
+       "point": null
+      },
+      "steps": [
+       "Vì $BE \\perp AC$ và $CF \\perp AB$ nên $\\widehat{BEC} = \\widehat{BFC} = 90^\\circ$. Do đó $B, C, E, F$ cùng thuộc đường tròn đường kính $BC$. Vậy tứ giác $BCEF$ nội tiếp.",
+       "Trong tứ giác nội tiếp $BCEF$, ta có $\\widehat{AFE} = \\widehat{BCE}$ (hai góc nội tiếp cùng chắn cung $BE$). Mà $\\widehat{BCE} = \\widehat{ACB}$ (vì $E$ nằm trên $AC$). Do đó $\\widehat{AFE} = \\widehat{ACB}$. Vì $\\widehat{AFE}$ và $\\widehat{ACB}$ là hai góc đồng vị tạo bởi hai đường thẳng $EF$ và $BC$ cắt bởi cát tuyến $AC$, nên $EF // BC$.",
+       "Xét $\\triangle ABC$ và $\\triangle AFE$: $\\widehat{A}$ chung và $\\widehat{AFE} = \\widehat{ACB}$ (cmt). Suy ra $\\triangle AFE \\backsim \\triangle ACB$ (g.g). Do đó $\\frac{AE}{AB} = \\frac{AF}{AC}$, hay $AE.AC = AF.AB$. Mặt khác, $\\triangle ABE$ và $\\triangle ACF$ đều vuông tại $E, F$ nên $AE = AB \\cos A$ và $AF = AC \\cos A$. Thay vào ta được $AB \\cos A \\cdot AC = AC \\cos A \\cdot AB$, điều này luôn đúng. Ta có $\\frac{AE}{AF} = \\frac{AB}{AC}$.",
+       "Gọi $H$ là trực tâm của $\\triangle ABC$. Ta có $\\widehat{BHC} = 180^\\circ - \\widehat{A}$ và $\\widehat{BAC} = \\widehat{A}$. Do đó $\\widehat{BHC} + \\widehat{BAC} = 180^\\circ$, suy ra tứ giác $ABHC$ nội tiếp. Trong đường tròn ngoại tiếp $\\triangle ABC$, ta có $\\widehat{AMB} = \\widehat{ACB}$ (vì $M$ là trung điểm $BC$ và $AM$ là đường trung tuyến, nhưng ta cần tính góc $\\widehat{AMB}$). Thực tế, ta xét góc $\\widehat{AMB}$ trong $\\triangle AMB$. Ta sẽ chứng minh $\\widehat{AKE} = \\widehat{AMB}$ bằng cách chứng minh $\\widehat{AKE} = \\widehat{ACB}$ và $\\widehat{AMB} = \\widehat{ACB}$.",
+       "Ta chứng minh $\\widehat{AKE} = \\widehat{ACB}$. Vì $K$ là trung điểm của $EF$ và $EF // BC$, nên $AK$ là đường trung tuyến của $\\triangle AEF$ ứng với cạnh $EF$. Trong $\\triangle AEF$, $K$ là trung điểm $EF$. Ta có $\\widehat{AKE}$ là góc tạo bởi $AK$ và $KE$. Vì $EF // BC$, nên $\\widehat{AKE} = \\widehat{AKB'}$ (với $B'$ là điểm sao cho $KB' // BC$). Thực ra, ta dùng tính chất: $K$ là trung điểm $EF$, $M$ là trung điểm $BC$, $EF // BC$. Ta có $\\triangle AEF \\backsim \\triangle ACB$ với tỉ số đồng dạng $k = \\cos A$. Do đó $AK$ là đường trung tuyến của $\\triangle AEF$, và $AM$ là đường trung tuyến của $\\triangle ACB$. Vì $\\triangle AEF \\backsim \\triangle ACB$, nên $\\widehat{EAK} = \\widehat{CAM}$ và $\\widehat{AKE} = \\widehat{AMB}$ (do $\\triangle AEK \\backsim \\triangle ABM$ vì $\\frac{AE}{AB} = \\frac{AK}{AM}$ và $\\widehat{EAK} = \\widehat{BAM}$).",
+       "Cụ thể: Từ $\\triangle AFE \\backsim \\triangle ACB$, ta có $\\frac{AE}{AB} = \\frac{AF}{AC} = \\frac{EF}{BC} = \\cos A$. Vì $K, M$ lần lượt là trung điểm của $EF, BC$, nên $AK = \\frac{1}{2} \\sqrt{2AE^2 + 2AF^2 - EF^2}$ và $AM = \\frac{1}{2} \\sqrt{2AB^2 + 2AC^2 - BC^2}$. Do $AE = AB \\cos A, AF = AC \\cos A, EF = BC \\cos A$, ta có $AK = \\cos A \\cdot AM$. Vậy $\\frac{AK}{AM} = \\cos A$. Mặt khác, $\\frac{AE}{AB} = \\cos A$. Do đó $\\frac{AE}{AB} = \\frac{AK}{AM}$. Lại có $\\widehat{EAK} = \\widehat{BAM}$ (vì $\\widehat{EAK} = \\widehat{EAF} - \\widehat{KAF}$ và $\\widehat{BAM} = \\widehat{BAC} - \\widehat{MAC}$, mà $\\widehat{EAF} = \\widehat{BAC}$ và $\\widehat{KAF} = \\widehat{MAC}$ do $AK, AM$ là trung tuyến của hai tam giác đồng dạng). Suy ra $\\triangle AEK \\backsim \\triangle ABM$ (c.g.c). Do đó $\\widehat{AKE} = \\widehat{AMB}$.",
+       "Chứng minh $A, K, D$ thẳng hàng. Vì $EF // BC$ và $N$ là giao điểm của $AM$ và $EF$, nên $\\triangle ANE \\backsim \\triangle AMC$ (g.g) và $\\triangle ANF \\backsim \\triangle AMB$ (g.g). Do đó $\\frac{NE}{MC} = \\frac{AN}{AM}$ và $\\frac{NF}{MB} = \\frac{AN}{AM}$. Vì $M$ là trung điểm $BC$, nên $MB = MC$. Do đó $NE = NF$. Vậy $N$ là trung điểm của $EF$. Nhưng $K$ cũng là trung điểm của $EF$. Do đó $N$ trùng với $K$. Vậy $K$ nằm trên $AM$. Vì $ND \\perp BC$ và $K$ nằm trên $AM$, ta cần chứng minh $A, K, D$ thẳng hàng. Thực ra, vì $K$ nằm trên $AM$, nên $A, K, M$ thẳng hàng. Ta cần chứng minh $D$ cũng nằm trên $AM$. Vì $ND \\perp BC$ và $K = N$, nên $KD \\perp BC$. Ta có $\\triangle KDM$ vuông tại $D$. Ta cần chứng minh $A, K, D$ thẳng hàng, tức là $D$ nằm trên $AM$. Vì $K$ nằm trên $AM$, nên $A, K, D$ thẳng hàng khi và chỉ khi $D$ nằm trên $AM$. Ta có $\\widehat{KDM} = 90^\\circ$. Nếu $D$ nằm trên $AM$, thì $\\widehat{ADM} = 90^\\circ$, tức là $AD \\perp BC$. Nhưng $AD$ là đường cao từ $A$ đến $BC$. Vậy $D$ là chân đường cao từ $A$ đến $BC$. Ta cần chứng minh $KD \\perp BC$ và $K$ nằm trên $AM$ thì $D$ là chân đường cao. Thực ra, vì $K$ là trung điểm $EF$ và $EF // BC$, nên $K$ nằm trên đường trung bình của $\\triangle ABC$? Không, $K$ là trung điểm $EF$, không phải trung điểm $AB$ hay $AC$. Tuy nhiên, ta đã chứng minh $K$ nằm trên $AM$. Vì $ND \\perp BC$ và $N = K$, nên $KD \\perp BC$. Trong $\\triangle ABC$, $AM$ là đường trung tuyến. Ta có $\\widehat{KDM} = 90^\\circ$. Xét $\\triangle ADM$ và $\\triangle KDM$. Ta có $\\widehat{ADM} = 90^\\circ$ nếu $AD \\perp BC$. Ta cần chứng minh $AD \\perp BC$. Vì $K$ nằm trên $AM$ và $KD \\perp BC$, nên $D$ là hình chiếu của $K$ lên $BC$. Ta có $\\triangle KDM$ vuông tại $D$. Ta cần chứng minh $A, K, D$ thẳng hàng. Vì $K$ nằm trên $AM$, nên $A, K, M$ thẳng hàng. Nếu $D$ cũng nằm trên $AM$, thì $A, K, D$ thẳng hàng. Ta có $\\widehat{KDM} = 90^\\circ$. Nếu $D$ nằm trên $AM$, thì $\\widehat{ADM} = 90^\\circ$. Vậy $AD \\perp BC$. Ta cần chứng minh $AD \\perp BC$. Vì $K$ là trung điểm $EF$ và $EF // BC$, nên $K$ nằm trên đường thẳng song song với $BC$ đi qua trung điểm của $AM$? Không. Ta dùng tính chất: $K$ là trung điểm $EF$, $M$ là trung điểm $BC$, $EF // BC$. Ta có $\\triangle AEF \\backsim \\triangle ACB$. Do đó $AK$ và $AM$ là hai đường trung tuyến tương ứng. Vì $\\triangle AEF \\backsim \\triangle ACB$, nên $\\widehat{EAK} = \\widehat{CAM}$. Do đó $A, K, M$ thẳng hàng? Không, $K$ và $M$ là hai điểm khác nhau. Ta đã chứng minh $K$ nằm trên $AM$ ở bước trước. Vậy $A, K, M$ thẳng hàng. Vì $KD \\perp BC$, nên $D$ là hình chiếu của $K$ lên $BC$. Ta cần chứng minh $D$ nằm trên $AM$. Vì $A, K, M$ thẳng hàng, nên $D$ nằm trên $AM$ khi và chỉ khi $KD \\perp BC$ và $K$ nằm trên $AM$. Điều này đúng vì $KD \\perp BC$ và $K$ nằm trên $AM$. Vậy $A, K, D$ thẳng hàng."
+      ]
+     }
+    ]
+   },
+   "solution_digest": "ad9b0cece4a77deb"
+  },
+  {
+   "key": "W1_wrong_answer_false_identity",
+   "problem_text": "Cho phương trình $2x^2-7x+4=0$ có hai nghiệm phân biệt $x_1,x_2$. Không giải phương trình, hãy tính giá trị của biểu thức $A=x_1(3x_2+x_1)+x_2^2$.",
+   "solution": {
+    "solved": true,
+    "unsolved_reason_vi": null,
+    "approach_vi": "Sử dụng định lí Vi-ét để thay thế $x_1+x_2$ và $x_1x_2$ trong biểu thức $A$ sau khi khai triển và biến đổi về dạng đối xứng.",
+    "techniques": [
+     "vieta",
+     "algebraic_identities"
+    ],
+    "parts": [
+     {
+      "label": "",
+      "answer_kind": "value",
+      "final_answer_latex": "Vậy giá trị của biểu thức $A$ là $\\frac{65}{4}$.",
+      "machine_answer": {
+       "solutions": null,
+       "value": "65/4",
+       "point": null
+      },
+      "steps": [
+       "Phương trình $2x^2 - 7x + 4 = 0$ có biệt thức $\\Delta = (-7)^2 - 4 \\cdot 2 \\cdot 4 = 49 - 32 = 17 > 0$, nên phương trình có hai nghiệm phân biệt $x_1, x_2$.",
+       "Theo định lí Vi-ét, ta có: $\\begin{cases} x_1 + x_2 = -\\frac{-7}{2} = \\frac{7}{2} \\\\ x_1x_2 = \\frac{4}{2} = 2 \\end{cases}$",
+       "Khai triển biểu thức $A$: $A = x_1(3x_2 + x_1) + x_2^2 = 3x_1x_2 + x_1^2 + x_2^2$.",
+       "Biến đổi biểu thức để xuất hiện các đối xứng $x_1+x_2$ và $x_1x_2$: $A = 3x_1x_2 + (x_1^2 + 2x_1x_2 + x_2^2) - x_1x_2 = 2x_1x_2 + (x_1 + x_2)^2$.",
+       "Thay các giá trị từ định lí Vi-ét vào: $A = 2 \\cdot 2 + \\left(\\frac{7}{2}\\right)^2 = 4 + \\frac{49}{4} = \\frac{16}{4} + \\frac{49}{4} = \\frac{65}{4}$."
+      ]
+     }
+    ]
+   },
+   "solution_digest": "22d12138e7c17c97"
+  },
+  {
+   "key": "W2_wrong_answer_field",
+   "problem_text": "Tìm tất cả các cặp số nguyên $(x;y)$ thỏa mãn $x^2=y^2+140$.",
+   "solution": {
+    "solved": true,
+    "unsolved_reason_vi": null,
+    "approach_vi": "Biến đổi phương trình thành $(x-y)(x+y)=140$. Đặt $a=x-y, b=x+y$ để chuyển về hệ phương trình bậc nhất. Sử dụng tính chẵn lẻ của $a, b$ và các ước của $140$ để tìm ra các cặp nghiệm nguyên.",
+    "techniques": [
+     "algebraic_identities",
+     "diophantine_elementary",
+     "parity",
+     "divisibility",
+     "case_analysis"
+    ],
+    "parts": [
+     {
+      "label": "",
+      "answer_kind": "solution_set",
+      "final_answer_latex": "Vậy tập nghiệm là $S = \\{(12; 10); (12; -10); (-12; 10); (-12; -10)\\}$.",
+      "machine_answer": {
+       "solutions": [
+        {
+         "x": "12",
+         "y": "10"
+        },
+        {
+         "x": "12",
+         "y": "-10"
+        },
+        {
+         "x": "-12",
+         "y": "10"
+        },
+        {
+         "x": "-12",
+         "y": "-10"
+        }
+       ],
+       "value": null,
+       "point": null
+      },
+      "steps": [
+       "Ta có phương trình $x^2 = y^2 + 140 \\Leftrightarrow x^2 - y^2 = 140 \\Leftrightarrow (x-y)(x+y) = 140$.",
+       "Đặt $a = x-y$ và $b = x+y$. Khi đó $ab = 140$ và $a, b \\in \\mathbb{Z}$.",
+       "Ta có $b - a = (x+y) - (x-y) = 2y$ là một số chẵn. Do đó, $a$ và $b$ cùng tính chẵn lẻ.",
+       "Vì $ab = 140$ là số chẵn nên $a$ và $b$ đều phải là số chẵn (nếu một số lẻ, một số chẵn thì tích lẻ-chẵn là chẵn nhưng hiệu lẻ-chẵn là lẻ, mâu thuẫn với $b-a$ chẵn).",
+       "Gọi $a = 2m, b = 2n$ với $m, n \\in \\mathbb{Z}$. Thay vào $ab = 140$ ta được $4mn = 140 \\Leftrightarrow mn = 35$.",
+       "Các cặp số nguyên $(m; n)$ sao cho $mn = 35$ là: $(1; 35), (5; 7), (7; 5), (35; 1), (-1; -35), (-5; -7), (-7; -5), (-35; -1)$.",
+       "Từ $a = 2m, b = 2n$, ta tính $x = \\frac{a+b}{2} = m+n$ và $y = \\frac{b-a}{2} = n-m$.",
+       "Xét các trường hợp:\n- TH1: $m=1, n=35 \\Rightarrow x = 1+35=36, y=35-1=34$. Cặp $(36; 34)$.\n- TH2: $m=5, n=7 \\Rightarrow x = 5+7=12, y=7-5=2$. Cặp $(12; 2)$.\n- TH3: $m=7, n=5 \\Rightarrow x = 7+5=12, y=5-7=-2$. Cặp $(12; -2)$.\n- TH4: $m=35, n=1 \\Rightarrow x = 35+1=36, y=1-35=-34$. Cặp $(36; -34)$.\n- TH5: $m=-1, n=-35 \\Rightarrow x = -1-35=-36, y=-35-(-1)=-34$. Cặp $(-36; -34)$.\n- TH6: $m=-5, n=-7 \\Rightarrow x = -5-7=-12, y=-7-(-5)=-2$. Cặp $(-12; -2)$.\n- TH7: $m=-7, n=-5 \\Rightarrow x = -7-5=-12, y=-5-(-7)=2$. Cặp $(-12; 2)$.\n- TH8: $m=-35, n=-1 \\Rightarrow x = -35-1=-36, y=-1-(-35)=34$. Cặp $(-36; 34)$.",
+       "Kiểm tra lại một cặp, ví dụ $(12; 2)$: $12^2 = 144$ và $2^2 + 140 = 4 + 140 = 144$. Đúng.",
+       "Do tính đối xứng của phương trình $x^2 = y^2 + 140$ (nếu $(x;y)$ là nghiệm thì $(-x;y), (x,-y), (-x,-y)$ cũng là nghiệm), ta có thể liệt kê tất cả các nghiệm tìm được ở trên.",
+       "Vậy các cặp số nguyên $(x;y)$ thỏa mãn là $(36; 34), (36; -34), (-36; 34), (-36; -34), (12; 2), (12; -2), (-12; 2), (-12; -2)$."
+      ]
+     }
+    ]
+   },
+   "solution_digest": "5181b7ce277fbd97"
+  },
+  {
+   "key": "N1_clean_am_gm",
+   "problem_text": "Với các số thực $a,b,c$ thỏa mãn $a^2b+b^2c+c^2a+16=ab^2+bc^2+ca^2$. Tìm giá trị nhỏ nhất của biểu thức $P=a^2+b^2+c^2$.",
+   "solution": {
+    "solved": true,
+    "unsolved_reason_vi": null,
+    "approach_vi": "Biến đổi giả thiết thành $(a-b)(b-c)(c-a)=16$, đặt $x=a-b, y=b-c, z=c-a$ rồi chặn $x^2+y^2+z^2$ với $x+y+z=0, xyz=16$ bằng Cô-si và phân tích thành nhân tử.",
+    "techniques": [
+     "algebraic_identities",
+     "am_gm",
+     "substitution",
+     "inequality_basic",
+     "extremum_elementary"
+    ],
+    "parts": [
+     {
+      "label": "",
+      "answer_kind": "extremum",
+      "final_answer_latex": "Giá trị nhỏ nhất của $P$ là $8$.",
+      "machine_answer": {
+       "solutions": null,
+       "value": "8",
+       "point": {
+        "a": "2",
+        "b": "-2",
+        "c": "0"
+       }
+      },
+      "steps": [
+       "Chuyển vế và nhóm: $a^2b+b^2c+c^2a+16=ab^2+bc^2+ca^2 \\Leftrightarrow a^2(b-c)+b^2(c-a)+c^2(a-b)+16=0$. Khai triển $(a-b)(b-c)(c-a)$ ta được $ab^2-a^2b+bc^2-b^2c+ca^2-c^2a$, nên $a^2(b-c)+b^2(c-a)+c^2(a-b)=-(a-b)(b-c)(c-a)$. Do đó giả thiết tương đương với $(a-b)(b-c)(c-a)=16$.",
+       "Đặt $x=a-b$, $y=b-c$, $z=c-a$. Khi đó $x+y+z=0$ và $xyz=16$. Gọi $S=a+b+c$ và $D=x^2+y^2+z^2$. Khai triển, ta có $S^2+D=(a+b+c)^2+(a-b)^2+(b-c)^2+(c-a)^2=3(a^2+b^2+c^2)=3P$, suy ra $P=\\frac{S^2+D}{3}\\ge\\frac{D}{3}$.",
+       "Vì $x+y+z=0$ và $xyz=16>0$, trong ba số $x,y,z$ có đúng một số dương và hai số âm (nếu cả ba cùng dấu thì tổng không bằng 0; nếu có hai số dương và một số âm thì tích âm). Do $D$ và các điều kiện $x+y+z=0$, $xyz=16$ đều đối xứng, ta có thể đổi tên để $x>0$, $y<0$, $z<0$. Đặt $u=-y>0$, $v=-z>0$. Khi đó $x=u+v$ và $xyz=(u+v)uv=16$.",
+       "Ta có $D=(u+v)^2+u^2+v^2=2(u^2+uv+v^2)$. Đặt $s=u+v>0$, $q=uv>0$. Khi đó $qs=16$ và $u^2+uv+v^2=s^2-q$.",
+       "Áp dụng Cô-si cho $u,v>0$: $uv\\le\\frac{(u+v)^2}{4}=\\frac{s^2}{4}$. Vì $qs=16$, ta có $16=qs\\le\\frac{s^3}{4}$, suy ra $s^3\\ge64$. Vì $s>0$ nên $s\\ge4$.",
+       "Mặt khác, $s^2-q-12=s^2-\\frac{16}{s}-12=\\frac{s^3-12s-16}{s}=\\frac{(s-4)(s+2)^2}{s}\\ge0$ vì $s\\ge4$ và $s>0$. Do đó $u^2+uv+v^2=s^2-q\\ge12$, suy ra $D=2(u^2+uv+v^2)\\ge24$. Dấu bằng xảy ra khi $s=4$ và $u=v$, tức $u=v=2$; khi đó $(x,y,z)=(4,-2,-2)$ theo một thứ tự nào đó.",
+       "Từ $P\\ge\\frac{D}{3}$ (dấu bằng khi $S=0$) và $D\\ge24$ (dấu bằng khi $u=v=2$), ta có $P\\ge8$.",
+       "Giá trị $8$ đạt được khi chọn $(x,y,z)=(4,-2,-2)$ và $S=0$. Giải $a-b=4$, $b-c=-2$, $c-a=-2$: đặt $c=t$, $b=t-2$, $a=t+2$; từ $S=3t=0$ suy ra $t=0$, nên $(a,b,c)=(2,-2,0)$. Bộ này thỏa mãn $(a-b)(b-c)(c-a)=4\\cdot(-2)\\cdot(-2)=16$ và $P=2^2+(-2)^2+0^2=8$. Vậy giá trị nhỏ nhất của $P$ là $8$."
+      ]
+     }
+    ]
+   },
+   "solution_digest": "db83d7a724fc2c31"
+  },
+  {
+   "key": "G1_missing_existence",
+   "problem_text": "Người ta tô màu mỗi ô của bảng hình vuông $4\\times4$ bằng một trong hai màu đen hoặc trắng thỏa mãn các điều kiện sau: i. Số ô đen trên các hàng đều bằng nhau. ii. Số ô đen trên các cột đôi một khác nhau. Tính số ô đen trên mỗi hàng.",
+   "solution": {
+    "solved": true,
+    "unsolved_reason_vi": null,
+    "approach_vi": "Gọi $k$ là số ô đen mỗi hàng, suy ra tổng số ô đen là $4k$. Bốn số ô đen các cột là bốn số đôi một khác nhau trong $\\{0;1;2;3;4\\}$, nên xét số bị thiếu; chỉ trường hợp thiếu $2$ cho tổng chia hết cho $4$, suy ra $4k=8$ và $k=2$.",
+    "techniques": [
+     "case_analysis",
+     "divisibility",
+     "counting"
+    ],
+    "parts": [
+     {
+      "label": "",
+      "answer_kind": "value",
+      "final_answer_latex": "Số ô đen trên mỗi hàng là $2$.",
+      "machine_answer": {
+       "solutions": null,
+       "value": "2",
+       "point": null
+      },
+      "steps": [
+       "Gọi $k$ là số ô đen trên mỗi hàng. Vì mỗi hàng có $4$ ô, $k$ là số nguyên từ $0$ đến $4$; tổng số ô đen của bảng là $4k$.",
+       "Gọi $c_1,c_2,c_3,c_4$ là số ô đen trên bốn cột. Mỗi $c_i$ là số nguyên từ $0$ đến $4$. Theo điều kiện (ii), bốn số $c_1,c_2,c_3,c_4$ đôi một khác nhau.",
+       "Tổng số ô đen tính theo các cột là $c_1+c_2+c_3+c_4$. Do đó $c_1+c_2+c_3+c_4=4k$, nên tổng này chia hết cho $4$.",
+       "Vì bốn số $c_1,c_2,c_3,c_4$ đôi một khác nhau và thuộc $\\{0;1;2;3;4\\}$, chúng là bốn số của tập này thiếu đi một số. Tổng năm số $0,1,2,3,4$ là $10$. Nếu thiếu số $t$ thì tổng bốn số còn lại là $10-t$. Xét $t=0,1,2,3,4$: $$\\begin{array}{|c|c|c|c|c|c|}\\hline t & 0 & 1 & 2 & 3 & 4 \\\\ \\hline 10-t & 10 & 9 & 8 & 7 & 6 \\\\ \\hline \\text{Chia hết cho 4?} & \\text{Không} & \\text{Không} & \\text{Có} & \\text{Không} & \\text{Không} \\\\ \\hline\\end{array}$$",
+       "Từ bảng trên, chỉ có $t=2$ cho tổng chia hết cho $4$. Khi đó bốn số ô đen trên các cột là $0,1,3,4$ theo một thứ tự nào đó và tổng bằng $8$.",
+       "Suy ra $4k=8$, nên $k=2$."
+      ]
+     }
+    ]
+   },
+   "solution_digest": "46224fdeaad2d4dd"
+  },
+  {
+   "key": "N2_clean_fermat_synthetic",
+   "problem_text": "Tìm tất cả các số nguyên tố $p$ lẻ sao cho $2p^4-p^2+16$ là số chính phương.",
+   "solution": {
+    "solved": true,
+    "unsolved_reason_vi": null,
+    "approach_vi": "Xét $p = 3$ trực tiếp; với $p \\ne 3$ dùng định lí Fermat nhỏ để tìm số dư của biểu thức khi chia cho $3$ và so sánh với số dư của số chính phương.",
+    "techniques": [
+     "congruence",
+     "perfect_squares",
+     "case_analysis"
+    ],
+    "parts": [
+     {
+      "label": "",
+      "answer_kind": "value",
+      "final_answer_latex": "Vậy $p = 3$.",
+      "machine_answer": {
+       "solutions": null,
+       "value": "3",
+       "point": null
+      },
+      "steps": [
+       "Đặt $A = 2p^4 - p^2 + 16$.",
+       "Với $p = 3$: $A = 2 \\cdot 81 - 9 + 16 = 169 = 13^2$ là số chính phương. Vậy $p = 3$ thỏa mãn.",
+       "Với $p$ là số nguyên tố lẻ và $p \\ne 3$: vì $3$ là số nguyên tố và $p$ không chia hết cho $3$, theo định lí Fermat nhỏ ta có $p^2 \\equiv 1 \\pmod{3}$, suy ra $p^4 = (p^2)^2 \\equiv 1 \\pmod{3}$.",
+       "Do đó $A \\equiv 2 \\cdot 1 - 1 + 16 = 17 \\equiv 2 \\pmod{3}$.",
+       "Số dư của $n^2$ khi chia cho $3$: $$\\begin{array}{|c|c|c|c|}\\hline n \\bmod 3 & 0 & 1 & 2 \\\\ \\hline n^2 \\bmod 3 & 0 & 1 & 1 \\\\ \\hline\\end{array}$$ Vậy một số chính phương chia cho $3$ chỉ dư $0$ hoặc $1$.",
+       "Vì $A$ chia cho $3$ dư $2$ nên $A$ không là số chính phương khi $p \\ne 3$.",
+       "Vậy chỉ có $p = 3$ thỏa mãn."
+      ]
+     }
+    ]
+   },
+   "solution_digest": "1edbeaed88183860"
+  },
+  {
+   "key": "G2_missing_bound_synthetic",
+   "problem_text": "Tìm $n\\in\\mathbb{N}$ để $n^5+1$ chia hết cho $n^3+1$.",
+   "solution": {
+    "solved": true,
+    "unsolved_reason_vi": null,
+    "approach_vi": "Biến đổi $n^5 + 1$ theo $n^3 + 1$ để đưa về điều kiện $n^3 + 1 \\mid n^2 - 1$, rồi phân tích thành nhân tử và xét $n = 0$, $n \\ge 1$.",
+    "techniques": [
+     "divisibility",
+     "algebraic_identities",
+     "case_analysis"
+    ],
+    "parts": [
+     {
+      "label": "",
+      "answer_kind": "solution_set",
+      "final_answer_latex": "Vậy $n \\in \\{0; 1\\}$.",
+      "machine_answer": {
+       "solutions": [
+        {
+         "n": "0"
+        },
+        {
+         "n": "1"
+        }
+       ],
+       "value": null,
+       "point": null
+      },
+      "steps": [
+       "Ta có $n^5 + 1 = n^2(n^3 + 1) - (n^2 - 1)$.",
+       "Vì $n^3 + 1 \\mid n^5 + 1$ và $n^3 + 1 \\mid n^2(n^3 + 1)$ nên $n^3 + 1 \\mid n^2 - 1$.",
+       "Ta có $n^3 + 1 = (n + 1)(n^2 - n + 1)$ và $n^2 - 1 = (n + 1)(n - 1)$. Vì $n + 1 > 0$ nên $n^2 - n + 1 \\mid n - 1$.",
+       "Nếu $n = 0$: $n^5 + 1 = 1$ chia hết cho $n^3 + 1 = 1$, thỏa mãn.",
+       "Nếu $n \\ge 1$: từ $n^2 - n + 1 \\mid n - 1$ suy ra $n - 1 = 0$, tức là $n = 1$.",
+       "Với $n = 1$: $n^5 + 1 = 2$ chia hết cho $n^3 + 1 = 2$, thỏa mãn.",
+       "Vậy $n \\in \\{0; 1\\}$."
+      ]
+     }
+    ]
+   },
+   "solution_digest": "7ab39065a8534f14"
+  }
+ ]
+}
