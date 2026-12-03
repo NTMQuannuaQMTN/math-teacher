@@ -63,3 +63,35 @@ make test-web     # Next build, client-bundle secret scan, vinext (Workers) buil
 make cf-check     # wrangler dry-run of the API container Worker
 SOCLAAS_API_KEY=... uv run pytest -m live   # live OCR golden test (in services/api)
 ```
+
+### Test database (required, fail-closed)
+
+Database-using tests create, migrate and drop their own `mathtutor_test_<pid>` database. They do this on a
+PostgreSQL server that you must name explicitly in `TEST_DATABASE_ADMIN_URL`. There is **no fallback**: the
+harness never uses `DATABASE_URL`, `.env` or the app's database.
+
+The variable must be exactly one of the approved isolated servers in `services/api/tests/db_target.py`:
+
+| `TEST_DATABASE_ADMIN_URL` | Server |
+|---|---|
+| `postgresql+asyncpg://isodev:isodev@127.0.0.1:54349/isodev` | the isolated development copy (`./isolated.sh` sets it) |
+| `postgresql+asyncpg://verify:verify@127.0.0.1:54359/verify` | a throwaway verification server (below) |
+
+Anything else is refused before any engine or connection is created:
+- a missing or blank value;
+- a malformed URL, or one without an explicit user, port or database;
+- any query string or multi-host list;
+- `localhost` or `::1` spellings of the approved servers;
+- the app's database (`:54329`, from `make services`) and the old evidence database (`:54339`), on any host spelling.
+
+Tests that need no database still run without the variable.
+
+To create the throwaway verification server, which keeps its data on tmpfs only:
+
+```bash
+docker run -d --pull never --name math-teacher-verify-pg -p 127.0.0.1:54359:5432 --tmpfs /var/lib/postgresql/data \
+  -e POSTGRES_USER=verify -e POSTGRES_PASSWORD=verify -e POSTGRES_DB=verify postgres:17-alpine
+cd services/api && TEST_DATABASE_ADMIN_URL=postgresql+asyncpg://verify:verify@127.0.0.1:54359/verify uv run pytest -q
+```
+
+To remove it afterwards: `docker rm -f math-teacher-verify-pg`.

@@ -1,4 +1,6 @@
-"""Test fixtures. Tests run against a real PostgreSQL database (docker compose up -d postgres).
+"""Test fixtures. Database-using tests run against a real PostgreSQL server that must be named explicitly in
+TEST_DATABASE_ADMIN_URL and be one of the approved isolated servers (tests/db_target.py); there is no fallback to
+DATABASE_URL, .env or the app's database. Tests that need no database run without it.
 
 Model calls go to a scripted in-process provider (`ScriptedProvider`), which exercises the real gateway,
 budget, cache and OCR code. Live SoCLaaS tests are marked `live` and skipped by default.
@@ -29,13 +31,10 @@ from app.main import create_app
 from app.models import Base
 from app.providers.base import ChatRequest, ChatResult, ProviderError, Usage
 from app.providers.catalog import ModelCatalog
+from tests import db_target
 
 API_DIR = Path(__file__).resolve().parent.parent
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
-ADMIN_URL = os.environ.get("TEST_DATABASE_ADMIN_URL",
-                           "postgresql+asyncpg://mathtutor:mathtutor@127.0.0.1:54329/mathtutor")
-TEST_DB = f"mathtutor_test_{os.getpid()}"
-TEST_URL = ADMIN_URL.rsplit("/", 1)[0] + f"/{TEST_DB}"
 # USD→SGD rate of the captured live runs (docs/math-agent/math-teacher-fresh-chain-context-off-on-report.md). Tests that
 # price calls with the tracked USD replay catalogue use it explicitly instead of whatever a machine's .env holds.
 REPLAY_FX_USD_TO_SGD = Decimal("1.35")
@@ -135,30 +134,44 @@ def ocr_reply(page: dict[str, Any], prompt_tokens: int = 2000, completion_tokens
     return make
 
 
-@pytest.fixture(scope="session")
-def database_url() -> str:
+def create_test_database(target: db_target.DatabaseTarget) -> None:
+    """(Re)create the test database on the approved admin server and migrate it to head."""
     async def create() -> None:
-        engine = create_async_engine(ADMIN_URL, isolation_level="AUTOCOMMIT")
+        engine = create_async_engine(target.admin_url, isolation_level="AUTOCOMMIT")
         async with engine.connect() as conn:
-            await conn.execute(text(f'DROP DATABASE IF EXISTS "{TEST_DB}"'))
-            await conn.execute(text(f'CREATE DATABASE "{TEST_DB}"'))
+            await conn.execute(text(f'DROP DATABASE IF EXISTS "{target.test_db}"'))
+            await conn.execute(text(f'CREATE DATABASE "{target.test_db}"'))
         await engine.dispose()
 
     asyncio.run(create())
     cfg = Config(str(API_DIR / "alembic.ini"))
     cfg.set_main_option("script_location", str(API_DIR / "migrations"))
-    cfg.attributes["database_url"] = TEST_URL
+    cfg.attributes["database_url"] = target.test_url
     cfg.attributes["configure_logger"] = False
     command.upgrade(cfg, "head")
-    yield TEST_URL
 
+
+def drop_test_database(target: db_target.DatabaseTarget) -> None:
     async def drop() -> None:
-        engine = create_async_engine(ADMIN_URL, isolation_level="AUTOCOMMIT")
+        engine = create_async_engine(target.admin_url, isolation_level="AUTOCOMMIT")
         async with engine.connect() as conn:
-            await conn.execute(text(f'DROP DATABASE IF EXISTS "{TEST_DB}" WITH (FORCE)'))
+            await conn.execute(text(f'DROP DATABASE IF EXISTS "{target.test_db}" WITH (FORCE)'))
         await engine.dispose()
 
     asyncio.run(drop())
+
+
+@pytest.fixture(scope="session")
+def approved_database_target() -> db_target.DatabaseTarget:
+    """The approved isolated server, or UnsafeTestDatabase before any engine exists (tests/db_target.py)."""
+    return db_target.resolve(os.environ, os.getpid())
+
+
+@pytest.fixture(scope="session")
+def database_url(approved_database_target: db_target.DatabaseTarget) -> Iterator[str]:
+    create_test_database(approved_database_target)
+    yield approved_database_target.test_url
+    drop_test_database(approved_database_target)
 
 
 @pytest.fixture
