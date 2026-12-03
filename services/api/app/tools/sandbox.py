@@ -6,9 +6,17 @@ ever executed as code. A forkserver with SymPy preloaded keeps start-up around t
 
 `run_stream` runs a named GENERATOR (STREAMS) the same way and collects what it yields as it goes, under one
 wall-clock deadline that also counts the wait for a free slot: on timeout the child is killed and the items already
-received are returned (status "timeout"). Cancelling the awaiting task (either function) kills the child within
-POLL_SECONDS instead of letting it run on to its own timeout. The waiting is done in a worker thread that only polls
-a pipe, so the event loop is never blocked by the computation.
+received are returned (status "timeout"). The waiting is done in a worker thread that only polls a pipe, so the event
+loop is never blocked by the computation.
+
+Cancellation contract (either function). Cancelling the awaiting task tells the worker. Within POLL_SECONDS the
+worker kills the child, instead of letting it run on to its own timeout. If the worker is still waiting for a slot,
+it gives up the wait and starts no child. CancelledError reaches the caller only AFTER the worker has finished:
+- the child is dead and reaped;
+- its pipe is closed;
+- its PID is out of `_running`;
+- its slot is free.
+The event loop keeps running during that short wait, and further cancellations during it do not cut it short.
 """
 
 from __future__ import annotations
@@ -19,6 +27,7 @@ import multiprocessing as mp
 import sys
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from multiprocessing.connection import Connection
 from typing import Any
@@ -65,9 +74,27 @@ def _child(conn: Connection, name: str, payload: dict[str, Any]) -> None:
         conn.close()
 
 
+def _acquire_slot(cancel: threading.Event, end: float | None) -> bool:
+    """Wait for a free slot, noticing cancellation within POLL_SECONDS. False if cancelled or past `end` (None: no
+    limit on the wait, as before for run_check)."""
+    while not cancel.is_set():
+        wait = POLL_SECONDS if end is None else max(0.0, min(POLL_SECONDS, end - time.monotonic()))
+        if _slots.acquire(timeout=wait):
+            return True
+        if end is not None and time.monotonic() >= end:
+            return False
+    return False
+
+
 def _run_blocking(name: str, payload: dict[str, Any], timeout: float, cancel: threading.Event) -> dict[str, Any]:
-    with _slots:
+    if not _acquire_slot(cancel, None):
+        return {"ok": False, "error": "cancelled"}
+    try:
+        if cancel.is_set():
+            return {"ok": False, "error": "cancelled"}
         return _run_in_process(name, payload, timeout, cancel)
+    finally:
+        _slots.release()
 
 
 def _start(target: Any, args: tuple[Any, ...]) -> tuple[Any, Connection]:
@@ -81,9 +108,12 @@ def _start(target: Any, args: tuple[Any, ...]) -> tuple[Any, Connection]:
 
 
 def _stop(process: Any, parent: Connection) -> None:
-    if process.is_alive():
+    """Kill the child if it still runs and wait until it has exited (SIGKILL cannot be ignored; it is re-sent if a
+    join times out); only then stop tracking it, so `_running` never drops a live child. Then close the pipe."""
+    while process.is_alive():
         process.kill()
-    process.join(1)
+        process.join(1)
+    process.join()
     _running.discard(process.pid)
     parent.close()
 
@@ -107,14 +137,28 @@ def _run_in_process(name: str, payload: dict[str, Any], timeout: float, cancel: 
         _stop(process, parent)
 
 
+async def _await_worker[T](worker_fn: Callable[..., T], *args: Any) -> T:
+    """Run worker_fn(*args, cancel) in a thread. If the awaiting task is cancelled, set `cancel`, wait without
+    blocking the loop until the worker has cleaned up, and only then let CancelledError propagate."""
+    cancel = threading.Event()
+    worker = asyncio.ensure_future(asyncio.to_thread(worker_fn, *args, cancel))
+    try:
+        return await asyncio.shield(worker)
+    except asyncio.CancelledError:
+        cancel.set()  # the worker notices within POLL_SECONDS, kills the child and cleans up
+        while not worker.done():
+            try:
+                await asyncio.wait({worker})
+            except asyncio.CancelledError:
+                continue  # a repeated cancellation: the cleanup still finishes first, then we propagate
+        if not worker.cancelled():
+            worker.exception()  # mark a worker failure as retrieved; the cancellation is what propagates
+        raise
+
+
 async def run_check(name: str, payload: dict[str, Any], limit_seconds: float = DEFAULT_TIMEOUT) -> dict[str, Any]:
     """Run REGISTRY[name](payload) in an isolated process. Returns {"ok": bool, "result"|"error": ...}."""
-    cancel = threading.Event()
-    try:
-        return await asyncio.to_thread(_run_blocking, name, payload, limit_seconds, cancel)
-    except asyncio.CancelledError:
-        cancel.set()  # the worker thread kills the child at its next poll
-        raise
+    return await _await_worker(_run_blocking, name, payload, limit_seconds)
 
 
 # --- streaming checks ------------------------------------------------------------------------------------------------
@@ -154,8 +198,10 @@ def _stream_blocking(target: str, payload: dict[str, Any], deadline: float, canc
     def outcome(status: str, error: str | None = None, pid: int | None = None) -> StreamOutcome:
         return StreamOutcome(status, items, error, round(time.monotonic() - started, 3), pid)
 
-    # The wait for a free slot counts against the same deadline.
-    if not _slots.acquire(timeout=max(0.0, end - time.monotonic())):
+    # The wait for a free slot counts against the same deadline (and gives way to a cancellation).
+    if not _acquire_slot(cancel, end):
+        if cancel.is_set():
+            return outcome("cancelled")
         return outcome("timeout", "no free checker slot before the deadline")
     try:
         if cancel.is_set():
@@ -188,9 +234,4 @@ def _stream_blocking(target: str, payload: dict[str, Any], deadline: float, canc
 async def run_stream(name: str, payload: dict[str, Any], deadline_seconds: float) -> StreamOutcome:
     """Run the generator STREAMS[name](payload) in an isolated process under one total deadline (slot wait,
     start-up, all the work). Items yielded before a timeout or an error are returned with that status."""
-    cancel = threading.Event()
-    try:
-        return await asyncio.to_thread(_stream_blocking, STREAMS[name], payload, deadline_seconds, cancel)
-    except asyncio.CancelledError:
-        cancel.set()  # the worker thread kills the child at its next poll
-        raise
+    return await _await_worker(_stream_blocking, STREAMS[name], payload, deadline_seconds)
