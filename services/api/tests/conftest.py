@@ -10,7 +10,7 @@ import asyncio
 import json
 import os
 import uuid
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Iterator
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -36,6 +36,9 @@ ADMIN_URL = os.environ.get("TEST_DATABASE_ADMIN_URL",
                            "postgresql+asyncpg://mathtutor:mathtutor@127.0.0.1:54329/mathtutor")
 TEST_DB = f"mathtutor_test_{os.getpid()}"
 TEST_URL = ADMIN_URL.rsplit("/", 1)[0] + f"/{TEST_DB}"
+# USD→SGD rate of the captured live runs (docs/math-agent/math-teacher-fresh-chain-context-off-on-report.md). Tests that
+# price calls with the tracked USD replay catalogue use it explicitly instead of whatever a machine's .env holds.
+REPLAY_FX_USD_TO_SGD = Decimal("1.35")
 
 
 def make_catalog(price_in: str = "1.00", price_out: str = "4.00", currency: str = "SGD") -> ModelCatalog:
@@ -167,8 +170,30 @@ def settings(database_url: str, tmp_path: Path) -> Settings:
         per_user_daily_budget_sgd=Decimal("5"), soclaas_max_retries=1, worker_poll_seconds=0.05,
         rate_limit_requests_per_minute=10_000, rate_limit_uploads_per_hour=1000,
         rate_limit_question_edits_per_minute=1000, rate_limit_guest_sessions_per_hour_per_ip=1000,
-        db_pool_size=10,
+        db_pool_size=10, fx_usd_to_sgd=REPLAY_FX_USD_TO_SGD,
     )
+
+
+@pytest.fixture
+def tracked_runner_config(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """For the evaluation runners' `freeze`/`check_frozen` (scripts/freshcc_evaluation.py, savedjudge_evaluation.py),
+    which price with the machine's own config/models.json and the FX rate from `get_settings()`: serve the tracked
+    replay catalogue for that path and the replay FX rate instead, so the tests do not depend on a machine's priced
+    catalogue or .env. `frozen_hashes()` still hashes the file itself, so it must exist (README: copy the example)."""
+    from app.config import get_settings
+    from tests.replay import REPLAY_DIR
+
+    local = API_DIR / "config" / "models.json"
+    load = ModelCatalog.load
+
+    def redirected(cls: type[ModelCatalog], path: Path) -> ModelCatalog:
+        return load(REPLAY_DIR / "catalog.json" if Path(path) == local else path)
+
+    monkeypatch.setattr(ModelCatalog, "load", classmethod(redirected))
+    monkeypatch.setenv("FX_USD_TO_SGD", str(REPLAY_FX_USD_TO_SGD))
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
 
 
 @pytest.fixture

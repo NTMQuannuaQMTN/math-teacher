@@ -13,11 +13,14 @@ import pytest
 
 import scripts.freshcc_evaluation as fc
 from app.diagnostics.spend_guard import SessionAllowanceExceeded
-from app.providers.catalog import ModelCatalog, cost_sgd
+from app.providers.catalog import cost_sgd
+from tests.conftest import REPLAY_FX_USD_TO_SGD
+from tests.replay import replay_catalog
 
 API = Path(__file__).resolve().parents[1]
-SPEC = ModelCatalog.load(API / "config" / "models.json").for_tier("reasoning")
-FX = Decimal("1.35")
+# The tracked catalogue (same reasoning model, prices and limits as the live run), not the machine's config/models.json.
+SPEC = replay_catalog().for_tier("reasoning")
+FX = REPLAY_FX_USD_TO_SGD
 
 
 def test_the_request_bound_is_strict_for_plain_thinking_and_repair_rounds() -> None:
@@ -99,7 +102,7 @@ async def test_the_gateway_wrapper_sets_the_bound_and_refuses_other_inputs() -> 
     from app.solvers.schemas import ModelSolution
 
     class Inner:
-        catalog = ModelCatalog.load(API / "config" / "models.json")
+        catalog = replay_catalog()
         calls = 0
 
         async def structured(self, **kwargs: object) -> str:
@@ -123,6 +126,7 @@ async def test_the_gateway_wrapper_sets_the_bound_and_refuses_other_inputs() -> 
     assert Inner.calls == 1 and gateway.sent[-1]["refused"]
 
 
+@pytest.mark.usefixtures("tracked_runner_config")
 async def test_generate_refuses_offline_before_touching_the_session(tmp_path: Path) -> None:
     import argparse
     import json

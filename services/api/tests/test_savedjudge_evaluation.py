@@ -45,6 +45,7 @@ def test_the_session_cap_is_frozen(tmp_path: Path) -> None:
         sj.read_session(session)
 
 
+@pytest.mark.usefixtures("tracked_runner_config")
 async def test_judge_refuses_offline(tmp_path: Path) -> None:
     frozen = tmp_path / "frozen.json"
     assert sj.freeze(argparse.Namespace(inputs=[], out=frozen)) == 0
