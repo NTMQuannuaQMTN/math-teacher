@@ -44,11 +44,12 @@ from ..solvers.schemas import (
 from ..tools.sandbox import run_check
 from ..tutoring.hints import generate_hints
 from ..verification import acceptance as acceptance_policy
-from ..verification import equality_claims, modular_claims
+from ..verification import equality_claims, grounding, modular_claims
 from ..verification.acceptance import Acceptance
 from ..verification.style import angle_letter_notes, degree_notes, set_equation_notes
 from ..verification.tables import case_list_notes, table_defects
 from ..verification.verdict import (
+    QUARANTINE_VI,
     CheckRunner,
     drop_invalid_templates,
     inherit_geometry,
@@ -180,6 +181,8 @@ class SolveOutcome:
     hints: list[Hint] = field(default_factory=list)
     # Whether `best` may be presented as a lesson (verification.acceptance); set once the best attempt is final.
     acceptance: Acceptance | None = None
+    # Per part label: is its template supported by the question (verification.grounding)? Untrusted: quarantined.
+    trust: dict[str, grounding.Trust] = field(default_factory=dict)
 
 
 def _templates(formalization: Formalization) -> int:
@@ -215,12 +218,15 @@ def revision_feedback(attempt: Attempt) -> list[str]:
     problems: list[str] = []
     for verdict in attempt.verdicts:
         label = f"Ý {verdict.label}: " if verdict.label else ""
+        if verdict.reason_vi.startswith(QUARANTINE_VI):
+            continue  # a quarantined template (verification.grounding) is no instruction to the solver
         if verdict.status == "INCORRECT":
             problems.append(f"{label}{verdict.reason_vi}")
         elif verdict.status == "UNVERIFIED" and ("chưa nêu" in verdict.reason_vi or "không khớp" in verdict.reason_vi):
             problems.append(f"{label}{verdict.reason_vi} Hãy điền machine_answer đúng định dạng.")
         elif verdict.status == "UNSOLVED" and "bỏ sót" in verdict.reason_vi:
             problems.append(f"{label}{verdict.reason_vi}")
+    # A quarantined part (verification.grounding) has no refuted evidence: nothing of it reaches the solver.
     for item in attempt.evidence:
         if item.outcome == "refuted" and item.data:
             problems.append(f"Dữ liệu kiểm tra ({item.kind}): {prompts.compact_json(item.data)[:400]}")
@@ -393,7 +399,12 @@ class Orchestrator:
                 except (InvalidModelOutput, ModelCallFailed) as exc:
                     outcome.cost_sgd += exc.cost_sgd
         outcome.formalization, outcome.drawing = formalization, drawing
+        # TRUST BOUNDARY: the final formalization (first reply or repair alike) is compared with the question's written
+        # maths; an unsupported part is quarantined by verification, never replaced by another target.
+        outcome.trust = grounding.assess(data.problem_text, formalization)
+        quarantined = {label: list(t.reasons) for label, t in outcome.trust.items() if not t.trusted}
         self._log(outcome, SolveState.FORMALIZE, started, parts=len(formalization.parts), repaired=bool(problems),
+                  **({"quarantined": quarantined} if quarantined else {}),
                   figure_repaired=figure_repaired, **figure_trace,
                   templates=[p.template.kind if p.template else None for p in formalization.parts],
                   **({"repair_error": repair_error} if repair_error else {}))
@@ -566,7 +577,8 @@ class Orchestrator:
                                   solution_digest=lambda value=solved.value: diag.digest(value), solution=solved.value)
 
             started = time.monotonic()
-            verdicts, evidence, status = await verify_solution(outcome.formalization, solved.value, self.run)
+            verdicts, evidence, status = await verify_solution(outcome.formalization, solved.value, self.run,
+                                                               outcome.trust)
             self._log(outcome, SolveState.VERIFY, started, status=status)
             diag.annotate_attempt(verification={"status": status, "verdicts": verdicts, "evidence": evidence})
 

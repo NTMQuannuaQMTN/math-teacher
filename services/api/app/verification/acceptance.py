@@ -18,7 +18,10 @@ Rules, in order:
    A finding on a step the edit deleted is about text no longer shown; the re-read of the exact edited version
    decides, and the finding stays in the record (`on_deleted_steps`). Only a new solver attempt resolves findings.
    Examiner "presentation" notes and curriculum warnings never block.
-4. `accepted`: everything else, with its tool label unchanged. Accepted is not "proved": VERIFIED is an exact answer
+4. `unreviewed_quarantine`: a part's verification template was quarantined (verification.grounding: not supported by
+   the question) and the examiner did not read this exact version. Removing an invalid check is not evidence that the
+   answer is right, so an unavailable examiner is no route to acceptance. Withheld.
+5. `accepted`: everything else, with its tool label unchanged. Accepted is not "proved": VERIFIED is an exact answer
    check, PARTIALLY_VERIFIED a bounded search, sampled figures or an attained value, UNVERIFIED no tool check at all,
    and the examiner finding nothing is no proof either (`examiner` says whether it read this exact version).
 
@@ -41,7 +44,7 @@ if TYPE_CHECKING:
     from ..agents.critic import CriticIssue, Critique
     from ..solvers.schemas import EvidenceOut, ModelSolution, PartVerdict
 
-Reason = Literal["accepted", "not_solved", "answer_refuted", "blocking_findings"]
+Reason = Literal["accepted", "not_solved", "answer_refuted", "blocking_findings", "unreviewed_quarantine"]
 # What remains unresolved in a withheld attempt: the written reasoning only ("proof": for an answer question, the
 # answer itself was checked exactly), or the answer as well ("both").
 Unresolved = Literal["proof", "both"]
@@ -67,6 +70,9 @@ _MESSAGES: dict[tuple[Reason, str], str] = {
     ("blocking_findings", "both"): "Cả đáp số và lời giải đều chưa được xác nhận: lời giải còn lỗi hoặc thiếu lập luận "
                                    "chưa được khắc phục. Hệ thống chưa đưa ra lời giải cho bài này. Em có thể bấm "
                                    "“Giải lại”.",
+    ("unreviewed_quarantine", "both"): "Bài này chưa có phép kiểm tra tự động đáng tin cậy và lời giải chưa được giám "
+                                       "khảo đọc, nên hệ thống chưa đưa ra lời giải cho bài này. Em có thể bấm "
+                                       "“Giải lại”.",
 }
 
 
@@ -90,8 +96,8 @@ class Acceptance:
 
     @property
     def withheld(self) -> bool:
-        """A solved attempt kept from students because of a known mathematical problem."""
-        return self.reason in ("answer_refuted", "blocking_findings")
+        """A solved attempt kept from students: a known mathematical problem, or an unchecked one (quarantine)."""
+        return self.reason in ("answer_refuted", "blocking_findings", "unreviewed_quarantine")
 
     def record(self) -> dict[str, Any]:
         return {"version": 1, "reason": self.reason, "unresolved": self.unresolved, "examiner": self.examiner,
@@ -172,7 +178,15 @@ def _decide(*, solved: bool, status: str, findings: list[str], parts: Sequence[d
             unresolved, key = "both", "both"
         return Acceptance("blocking_findings", unresolved, findings=tuple(findings),
                           message_vi=_MESSAGES[("blocking_findings", key)], **common)
+    if examiner != "reviewed" and quarantined(evidence):
+        return Acceptance("unreviewed_quarantine", "both", message_vi=_MESSAGES[("unreviewed_quarantine", "both")],
+                          **common)
     return Acceptance("accepted", **common)
+
+
+def quarantined(evidence: Sequence[dict[str, Any]]) -> bool:
+    """Did verification quarantine a template of this attempt (verification.grounding)?"""
+    return any(isinstance(e.get("data"), dict) and e["data"].get("quarantined") is True for e in evidence)
 
 
 def assess(*, solution: ModelSolution, status: str, verdicts: Sequence[PartVerdict], evidence: Sequence[EvidenceOut],

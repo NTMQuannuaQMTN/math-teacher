@@ -48,6 +48,8 @@ def stored_solution(outcome: SolveOutcome) -> tuple[dict[str, Any], str, str, Ac
         "evidence": [e.model_dump(mode="json") for e in best.evidence],
         "curriculum_findings": findings,
         "formalization": outcome.formalization.model_dump(mode="json") if outcome.formalization else None,
+        # verification.grounding: which templates were quarantined and why (never used as a reference elsewhere)
+        "formalization_trust": {label: t.record() for label, t in outcome.trust.items()},
         "hints": [h.model_dump() for h in outcome.hints],
     }
     decision = outcome.acceptance or best.acceptance()
