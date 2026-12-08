@@ -457,7 +457,12 @@ async def test_the_script_records_a_full_run_offline(container: Container, provi
     assert ledger["foreign_calls_during_run"] == [] and summary["foreign_calls_during_run"] == 0
     provider_calls = spans(records, "provider_call")
     assert {p["ledger_call_id"] for p in provider_calls} == {r["ledger_call_id"] for r in ledger["rows"]}
-    assert summary["status"] == "VERIFIED" and summary["evidence_capture_failed"] is None
+    # 2026-12-08 (verification.grounding): the scripted formalization (solve x^2 - 5x + 6 = 0) is a test shortcut that
+    # does not belong to this item's problem (2x^2 - 7x + 4 = 0, compute A), so it is quarantined instead of
+    # certifying the answer: UNVERIFIED, not VERIFIED. The recording checks of this test are unchanged.
+    assert summary["status"] == "UNVERIFIED" and summary["evidence_capture_failed"] is None
+    assert any("quarantined" in json.dumps(r, ensure_ascii=False) for r in records
+               if r.get("kind") == "solve_run" and r.get("event") == "end")
     assert "run_error" not in summary and summary["ledger_open_reservations"] == 0
     # The guard saw every provider request of the run (retries, repairs, examiner, editor, hints included).
     guard = summary["spend_guard"]

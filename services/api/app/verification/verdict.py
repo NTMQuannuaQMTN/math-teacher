@@ -14,8 +14,8 @@ Agreement between models is never used as evidence.
 from __future__ import annotations
 
 import re
-from collections.abc import Awaitable, Callable
-from typing import Any
+from collections.abc import Awaitable, Callable, Mapping
+from typing import TYPE_CHECKING, Any
 
 from ..solvers.schemas import (
     CountTemplate,
@@ -37,7 +37,12 @@ from ..solvers.schemas import (
     VerificationStatus,
 )
 
+if TYPE_CHECKING:
+    from .grounding import Trust
+
 CheckRunner = Callable[[str, dict[str, Any]], Awaitable[dict[str, Any]]]
+# The reason shown for a quarantined part (verification.grounding); kept free of the words revision feedback reacts to
+QUARANTINE_VI = "Mẫu kiểm tra tự động của ý này không được đề bài hỗ trợ nên không dùng để chấm"
 
 _ORDER: dict[VerificationStatus, int] = {
     "INCORRECT": 0, "UNSOLVED": 1, "UNVERIFIED": 2, "PARTIALLY_VERIFIED": 3, "VERIFIED": 4,
@@ -167,8 +172,14 @@ def _status_for(form: PartFormalization, evidence: EvidenceOut) -> tuple[Verific
     return "PARTIALLY_VERIFIED", evidence.detail
 
 
-async def verify_solution(formalization: Formalization | None, solution: ModelSolution, run: CheckRunner
+async def verify_solution(formalization: Formalization | None, solution: ModelSolution, run: CheckRunner,
+                          trust: Mapping[str, Trust] | None = None
                           ) -> tuple[list[PartVerdict], list[EvidenceOut], VerificationStatus]:
+    """`trust` (verification.grounding.assess of the same problem text): a part whose template is not supported by
+    the question is QUARANTINED — no check is run for it, its verdict is UNVERIFIED with the reason, and its evidence
+    is an explicit quarantine record (outcome "inconclusive", strength "none", data.quarantined). It can neither
+    refute nor confirm an answer, and nothing downstream (revision feedback, ranking, acceptance) reads it as a check.
+    """
     if not solution.solved or not solution.parts:
         reason = solution.unsolved_reason_vi or "Chưa tìm được lời giải."
         return [PartVerdict(label="", status="UNSOLVED", reason_vi=reason)], [], "UNSOLVED"
@@ -186,6 +197,16 @@ async def verify_solution(formalization: Formalization | None, solution: ModelSo
         if form is None:
             verdicts.append(PartVerdict(label=part.label, status="UNVERIFIED",
                                         reason_vi="Ý này không khớp với ý nào của đề bài."))
+            continue
+        verdict_trust = (trust or {}).get(normalize_label(form.label))
+        if verdict_trust is not None and not verdict_trust.trusted and form.template is not None:
+            reasons = list(verdict_trust.reasons)
+            evidence.append(EvidenceOut(part=part.label, source="formalization", kind=form.template.kind,
+                                        outcome="inconclusive", strength="none",
+                                        detail=f"{QUARANTINE_VI}: {'; '.join(reasons)[:300]}",
+                                        data={"quarantined": True, "reasons": reasons}))
+            verdicts.append(PartVerdict(label=part.label, status="UNVERIFIED",
+                                        reason_vi=f"{QUARANTINE_VI} ({'; '.join(reasons)[:300]})."))
             continue
         built = build_check(form, part)
         if isinstance(built, str):
