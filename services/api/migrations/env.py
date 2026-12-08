@@ -8,6 +8,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.config import get_settings
+from app.db import connect_args as db_connect_args
 from app.models import Base
 
 config = context.config
@@ -34,7 +35,11 @@ def _do_run(connection: Connection) -> None:
 
 
 async def _run_async() -> None:
-    engine = create_async_engine(_url())
+    # scripts/preview_migrate.py passes verified-TLS arguments; otherwise they follow the settings.
+    connect_args = config.attributes.get("connect_args")
+    if connect_args is None and config.attributes.get("database_url") is None:
+        connect_args = db_connect_args(get_settings())
+    engine = create_async_engine(_url(), connect_args=connect_args or {})
     async with engine.connect() as connection:
         await connection.run_sync(_do_run)
     await engine.dispose()

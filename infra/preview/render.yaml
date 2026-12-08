@@ -1,0 +1,77 @@
+# Render Blueprint for the FREE PREVIEW API (Render Free web service). Not applied: creating it is a future step that
+# needs separate authorization (RUNBOOK.md §4). Facts checked against https://render.com/docs/blueprint-spec,
+# /docs/free, /docs/web-services and /docs/health-checks on 2026-12-08.
+#
+# What it deliberately does NOT contain: a background worker (no Free plan; the job worker runs embedded in the web
+# process), a disk (not on Free; uploads live in Supabase Storage), a Render Postgres database (Supabase is used),
+# a preDeployCommand (paid-only; migrations are manual, RUNBOOK.md §3), scaling (Free = one instance), or automatic
+# deploys (autoDeployTrigger: off).
+#
+# Every secret uses `sync: false`: Render prompts for the value in the Dashboard; nothing secret is stored here.
+services:
+  - type: web
+    name: math-tutor-api-preview
+    runtime: docker
+    plan: free
+    region: singapore            # keep the Supabase project in the same area (ap-southeast-1)
+    rootDir: services/api
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    numInstances: 1
+    healthCheckPath: /health     # public, no database or provider access; /ready needs the gateway secret
+    autoDeployTrigger: "off"
+    envVars:
+      # --- fixed, non-secret preview settings ---
+      - key: ENVIRONMENT
+        value: production        # all production guards stay on (gateway secret, Turnstile, Access, TLS, S3…)
+      - key: DEPLOYMENT_PROFILE
+        value: free-preview      # extra fail-closed checks for Render Free + Supabase Free (app/config.py)
+      - key: PORT
+        value: "10000"           # Render's default; the image's CMD binds 0.0.0.0:${PORT}
+      - key: LOG_LEVEL
+        value: INFO
+      - key: RUN_EMBEDDED_WORKER
+        value: "true"
+      - key: WORKER_CONCURRENCY
+        value: "1"               # 512 MB instance; see the preview report's memory measurements
+      - key: DB_POOL_SIZE
+        value: "3"               # ≤ 6 connections per instance against the Free pooler (pool size 15)
+      - key: STORAGE_BACKEND
+        value: s3
+      - key: S3_ADDRESSING_STYLE
+        value: path
+      - key: S3_BUCKET
+        value: math-tutor-preview   # PRIVATE Supabase Storage bucket
+      - key: OCR_PROVIDER
+        value: soclaas
+      - key: LLM_PROVIDER
+        value: soclaas
+      # --- secrets and account-specific values: entered in the Render Dashboard, never committed ---
+      - key: DATABASE_URL                 # Supabase SESSION pooler, port 5432, no ssl= parameter
+        sync: false
+      - key: DATABASE_SSL_ROOT_CERT_PEM   # Supabase CA (Database Settings → SSL Configuration)
+        sync: false
+      - key: GATEWAY_SECRET               # same value as the web Worker's API_GATEWAY_SECRET
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
+      - key: CF_ACCESS_TEAM_DOMAIN
+        sync: false
+      - key: CF_ACCESS_AUDIENCE
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: SOCLAAS_API_KEY              # a SEPARATE preview key with its own provider-side spending limit
+        sync: false
+      - key: MODEL_CATALOG_JSON
+        sync: false
+      - key: FX_USD_TO_SGD
+        sync: false
+      - key: S3_ENDPOINT_URL              # https://<project_ref>.storage.supabase.co/storage/v1/s3
+        sync: false
+      - key: S3_REGION                    # from Supabase Storage → S3 settings
+        sync: false
+      - key: S3_ACCESS_KEY_ID             # server-only; bypasses RLS
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false

@@ -1,19 +1,20 @@
 // Server-only helpers for the web gateway. Never import from client components:
 // API_GATEWAY_SECRET must not reach the browser.
 import "server-only";
+import { validateApiOrigin, validateGatewaySecret } from "./origin";
 
+export { GatewayConfigError } from "./origin";
 export const SESSION_COOKIE = "mt_session";
 
+/** Validated API origin; throws GatewayConfigError (fail closed) when missing, a placeholder or not https. */
 export function apiOrigin(): string {
-  const origin = process.env.API_ORIGIN;
-  if (!origin) throw new Error("API_ORIGIN is not configured");
-  return origin.replace(/\/$/, "");
+  return validateApiOrigin(process.env.API_ORIGIN);
 }
 
 /** Headers added to every request forwarded to the Python API. */
 export function gatewayHeaders(request: Request): Headers {
   const headers = new Headers();
-  const secret = process.env.API_GATEWAY_SECRET;
+  const secret = validateGatewaySecret(process.env.API_GATEWAY_SECRET, process.env.NODE_ENV);
   if (secret) headers.set("X-Gateway-Secret", secret);
   const ip = request.headers.get("cf-connecting-ip");
   if (ip) headers.set("CF-Connecting-IP", ip);

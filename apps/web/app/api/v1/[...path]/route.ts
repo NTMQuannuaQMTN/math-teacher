@@ -1,5 +1,6 @@
 // Gateway: forwards /api/v1/* to the Python API with the session token and gateway secret.
 import {
+  GatewayConfigError,
   SESSION_COOKIE,
   apiOrigin,
   errorJson,
@@ -35,8 +36,17 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
   }
 
   const url = new URL(request.url);
-  const target = `${apiOrigin()}/api/v1/${path.map(encodeURIComponent).join("/")}${url.search}`;
-  const headers = gatewayHeaders(request);
+  let target: string;
+  let headers: Headers;
+  try {
+    target = `${apiOrigin()}/api/v1/${path.map(encodeURIComponent).join("/")}${url.search}`;
+    headers = gatewayHeaders(request);
+  } catch (error) {
+    if (error instanceof GatewayConfigError) {
+      return errorJson(503, "gateway_not_configured", "Máy chủ chưa được cấu hình. Hãy thử lại sau.");
+    }
+    throw error;
+  }
   for (const name of FORWARD_REQUEST_HEADERS) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
