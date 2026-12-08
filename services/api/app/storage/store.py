@@ -75,7 +75,8 @@ class LocalObjectStore:
 
 
 class S3ObjectStore:
-    """S3-compatible store. With Cloudflare R2 use endpoint https://<account_id>.r2.cloudflarestorage.com."""
+    """S3-compatible store: Cloudflare R2 (https://<account_id>.r2.cloudflarestorage.com) or Supabase Storage
+    (https://<project_ref>.storage.supabase.co/storage/v1/s3, path-style, private bucket, server-side keys)."""
 
     def __init__(self, settings: Settings, client: Any | None = None) -> None:
         import boto3
@@ -89,7 +90,9 @@ class S3ObjectStore:
             aws_secret_access_key=(settings.s3_secret_access_key.get_secret_value()
                                    if settings.s3_secret_access_key else None),
             region_name=settings.s3_region,
-            config=Config(retries={"max_attempts": 3, "mode": "standard"}, connect_timeout=10, read_timeout=60),
+            config=Config(retries={"max_attempts": 3, "mode": "standard"}, connect_timeout=10, read_timeout=60,
+                          s3={"addressing_style": settings.s3_addressing_style},
+                          request_checksum_calculation=settings.s3_request_checksum_calculation),
         )
 
     async def put(self, key: str, data: bytes, content_type: str) -> None:

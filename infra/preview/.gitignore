@@ -1,0 +1,7 @@
+# Filled-in copies of the templates and downloaded certificates must never be committed.
+*.env
+*.secrets
+*.dev.vars
+*.crt
+*.pem
+!*.template

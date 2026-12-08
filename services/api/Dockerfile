@@ -18,4 +18,6 @@ USER app
 ENV PATH="/app/.venv/bin:$PATH" ENVIRONMENT=production PORT=8080
 EXPOSE 8080
 # Migrations run explicitly at deploy time (`alembic upgrade head`), not on every container start.
-CMD ["sh", "-c", "uvicorn app.main:app_factory --factory --host 0.0.0.0 --port ${PORT} --proxy-headers --timeout-graceful-shutdown 25"]
+# `exec` makes uvicorn PID 1, so the platform's SIGTERM (deploys, restarts) reaches it and the graceful shutdown runs;
+# without it /bin/sh (dash) swallows SIGTERM and the process is SIGKILLed when the grace period ends.
+CMD ["sh", "-c", "exec uvicorn app.main:app_factory --factory --host 0.0.0.0 --port ${PORT} --proxy-headers --timeout-graceful-shutdown 25"]

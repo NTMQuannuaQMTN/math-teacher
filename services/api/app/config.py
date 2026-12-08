@@ -2,25 +2,40 @@
 
 from __future__ import annotations
 
+import re
 from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Environment = Literal["development", "test", "production"]
+# Configuration templates mark every value an operator must supply with this prefix (infra/preview/*.template).
+PLACEHOLDER = "REPLACE_ME"
+_WEAK_DB_TLS = re.compile(r"[?&](?:ssl|sslmode)=(?:disable|allow|prefer|require)(?:&|$)")
+_DB_PORT = re.compile(r"@[^/?#]*:(\d+)(?:/|$|\?)")
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore", env_ignore_empty=True)
+    # hide_input_in_errors: a refused configuration must not echo secret values into logs.
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore", env_ignore_empty=True,
+                                      hide_input_in_errors=True)
 
     environment: Environment = "development"
     log_level: str = "INFO"
 
     database_url: str = "postgresql+asyncpg://mathtutor:mathtutor@127.0.0.1:54329/mathtutor"
     db_pool_size: int = Field(default=5, ge=1, le=50)
+    # Verified TLS to the database: the server certificate must chain to this CA and match the host name
+    # (equivalent to libpq sslmode=verify-full). Give a file path (e.g. a Render secret file) or the PEM text.
+    database_ssl_root_cert: Path | None = None
+    database_ssl_root_cert_pem: str | None = None
+
+    # "free-preview" = Render Free web service + Supabase Free (docs: infra/preview/README.md). In production it adds
+    # fail-closed checks for that hosting on top of the production checks below; it relaxes nothing.
+    deployment_profile: Literal["default", "free-preview"] = "default"
 
     # --- Gateway / auth -------------------------------------------------------------------------
     # Shared secret sent by the Cloudflare web Worker. When set, requests without it are rejected,
@@ -126,6 +141,11 @@ class Settings(BaseSettings):
     s3_access_key_id: SecretStr | None = None
     s3_secret_access_key: SecretStr | None = None
     s3_region: str = "auto"
+    # Supabase Storage's S3 endpoint needs path-style addressing; R2 and SeaweedFS accept either.
+    s3_addressing_style: Literal["auto", "virtual", "path"] = "auto"
+    # botocore's default ("when_supported") sends CRC checksums on uploads. "when_required" exists only for
+    # S3-compatible stores that reject them; it is not set by any template.
+    s3_request_checksum_calculation: Literal["when_supported", "when_required"] = "when_supported"
 
     # --- Workers --------------------------------------------------------------------------------
     run_embedded_worker: bool = True
@@ -133,6 +153,17 @@ class Settings(BaseSettings):
     worker_poll_seconds: float = 1.0
     job_timeout_seconds: int = 3000  # longer than the solve's time budget (accuracy first)
     ocr_page_concurrency: int = Field(default=2, ge=1, le=8)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _refuse_placeholders(cls, data: Any) -> Any:
+        """Refuse template placeholders before typed parsing, naming the settings but never echoing values."""
+        if isinstance(data, dict):
+            names = sorted(str(k).upper() for k, v in data.items() if PLACEHOLDER in _text(v))
+            if names:
+                raise ValueError("Configuration still contains template placeholders (" + PLACEHOLDER + "…): "
+                                 + ", ".join(names))
+        return data
 
     @model_validator(mode="after")
     def _check(self) -> Settings:
@@ -142,6 +173,12 @@ class Settings(BaseSettings):
             raise ValueError("REASONING_MODE=multi_path_verified is not available yet: candidate verification and "
                              "selection (Phase 2) are not implemented, so it cannot answer students. Run "
                              "scripts/multipath_experiment.py for experiments.")
+        if self.database_ssl_root_cert is not None and self.database_ssl_root_cert_pem is not None:
+            raise ValueError("Set only one of DATABASE_SSL_ROOT_CERT and DATABASE_SSL_ROOT_CERT_PEM")
+        if self.database_ssl_root_cert is not None and not self.database_ssl_root_cert.is_file():
+            raise ValueError(f"DATABASE_SSL_ROOT_CERT does not exist: {self.database_ssl_root_cert}")
+        if self.database_ssl_root_cert_pem is not None and "BEGIN CERTIFICATE" not in self.database_ssl_root_cert_pem:
+            raise ValueError("DATABASE_SSL_ROOT_CERT_PEM is not a PEM certificate")
         if self.environment == "production":
             problems: list[str] = []
             if self.gateway_secret is None:
@@ -159,11 +196,52 @@ class Settings(BaseSettings):
             if not (self.cf_access_team_domain and self.cf_access_audience):
                 problems.append("CF_ACCESS_TEAM_DOMAIN and CF_ACCESS_AUDIENCE are required in production")
             if "sslmode=" not in self.database_url and "ssl=" not in self.database_url and \
+                    not self.database_tls_verified and \
                     "@127.0.0.1" not in self.database_url and "@localhost" not in self.database_url:
                 problems.append("DATABASE_URL must require TLS in production (add ?ssl=require)")
+            if self.deployment_profile == "free-preview":
+                problems.extend(self._free_preview_problems())
             if problems:
                 raise ValueError("; ".join(problems))
         return self
+
+    @property
+    def database_tls_verified(self) -> bool:
+        return self.database_ssl_root_cert is not None or self.database_ssl_root_cert_pem is not None
+
+    def _free_preview_problems(self) -> list[str]:
+        """Render Free + Supabase Free. Each rule keeps a guarantee that hosting would otherwise silently lose."""
+        problems: list[str] = []
+        if not self.database_tls_verified:
+            problems.append("free-preview: set DATABASE_SSL_ROOT_CERT or DATABASE_SSL_ROOT_CERT_PEM (Supabase CA) so "
+                            "the database certificate and host name are verified")
+        if _WEAK_DB_TLS.search(self.database_url):
+            problems.append("free-preview: remove ssl=/sslmode= values that skip verification from DATABASE_URL")
+        port = _DB_PORT.search(self.database_url)
+        if port and port.group(1) == "6543":
+            problems.append("free-preview: DATABASE_URL uses Supabase transaction mode (6543); use the session pooler "
+                            "(port 5432), which keeps prepared statements and session state")
+        if "@127.0.0.1" in self.database_url or "@localhost" in self.database_url:
+            problems.append("free-preview: DATABASE_URL points at a local database; set the Supabase session pooler")
+        if not self.run_embedded_worker:
+            problems.append("free-preview: RUN_EMBEDDED_WORKER must be true (Render Free has no background workers)")
+        if not (self.s3_endpoint_url or "").startswith("https://"):
+            problems.append("free-preview: S3_ENDPOINT_URL must be the https Supabase Storage S3 endpoint")
+        if self.s3_addressing_style != "path":
+            problems.append("free-preview: S3_ADDRESSING_STYLE=path is required by Supabase Storage")
+        if self.s3_access_key_id is None or self.s3_secret_access_key is None:
+            problems.append("free-preview: S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY are required")
+        return problems
+
+
+def _text(value: object) -> str:
+    if isinstance(value, SecretStr):
+        return value.get_secret_value()
+    if isinstance(value, (str, Path)):
+        return str(value)
+    if isinstance(value, list):
+        return " ".join(map(str, value))
+    return ""
 
 
 @lru_cache

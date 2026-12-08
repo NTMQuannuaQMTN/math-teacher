@@ -2,9 +2,16 @@ import { bindings, defineConfig, defineWorker } from "cf/config";
 
 // Web Worker (vinext). Values for secrets come from .dev.vars locally and `wrangler secret put` in production.
 // ADMIN_DEV_TOKEN is deliberately not declared: production admin access goes through Cloudflare Access.
+//
+// MT_DEPLOY_PROFILE=free-preview builds the frontend-only preview Worker for Workers Free: a separate Worker name,
+// served on workers.dev, with API_ORIGIN pointing at the Render Free web service (infra/preview/README.md). It never
+// declares Containers or Durable Objects (those need Workers Paid; see infra/cloudflare/api-worker).
+const preview = process.env.MT_DEPLOY_PROFILE === "free-preview";
+
 export default defineConfig({
   worker: defineWorker({
-    name: "math-tutor-web",
+    name: preview ? "math-tutor-web-preview" : "math-tutor-web",
+    ...(preview ? { workersDev: true, previewUrls: false } : {}),
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-10-20",
     compatibilityFlags: ["nodejs_compat"],
@@ -15,7 +22,7 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
-      // Origin of the Python API Worker (Cloudflare Container front), e.g. https://api.example.com
+      // Origin of the Python API: the API Worker (Cloudflare Container front), or the Render service in free-preview.
       API_ORIGIN: bindings.secret(),
       // Shared secret checked by FastAPI (GATEWAY_SECRET) so the API cannot be called around this gateway.
       API_GATEWAY_SECRET: bindings.secret(),
