@@ -28,7 +28,7 @@ async function workerConfigFor(profile) {
 
 test("MT_DEPLOY_PROFILE=free-preview selects the preview Worker identity", async () => {
   const worker = await workerConfigFor("free-preview");
-  assert.equal(worker.name, "math-tutor-web-preview");
+  assert.equal(worker.name, "math-teacher");
   assert.equal(worker.workersDev, true);
   assert.equal(worker.previewUrls, false);
   assert.deepEqual(Object.keys(worker.env).sort(), ["API_GATEWAY_SECRET", "API_ORIGIN", "ASSETS"]);

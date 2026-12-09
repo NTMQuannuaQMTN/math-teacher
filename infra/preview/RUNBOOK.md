@@ -8,7 +8,7 @@ Facts about the free plans were checked against the official documentation on 20
 are in the preparation report's `docs/DOCS-CONSULTED.md`. Re-check them before deploying, because free plans change.
 
 ```
-Browser ─► math-tutor-web-preview  (Cloudflare Worker, Workers Free, *.workers.dev)
+Browser ─► math-teacher  (Cloudflare Worker, Workers Free, *.workers.dev)
              │  static assets (free)   /api/session, /api/v1/*  → fetch(API_ORIGIN) + X-Gateway-Secret
              ▼
            math-tutor-api-preview      (Render Free web service, Docker, 1 instance, 0.1 CPU / 512 MB, sleeps)
@@ -41,7 +41,7 @@ docker build -t math-tutor-api:preview services/api
 
 `npm run check:preview-output` (`scripts/check-preview-output.mjs`, run by `build:preview` and again by
 `deploy:preview`) refuses the output unless `.cloudflare/output/v0` holds exactly one Worker:
-- named `math-tutor-web-preview`, with `workersDev: true` and `previewUrls: false`;
+- named `math-teacher`, with `workersDev: true` and `previewUrls: false`;
 - built in production mode, not Preview mode;
 - with only the `ASSETS`, `API_ORIGIN` and `API_GATEWAY_SECRET` bindings, and no containers, Durable Objects or routes;
 - with an entry module that exists, default-exports the Worker, and routes `/api/session` and `/api/v1/:path+`;
@@ -134,7 +134,7 @@ or an assets-only deployment to silence it: use the commands below.
 
 The Worker name comes from the Build Output, which is why `MT_DEPLOY_PROFILE=free-preview` must be set **at build
 time**. `build:preview` and `deploy:preview` set it themselves and refuse output whose name is not
-`math-tutor-web-preview`.
+`math-teacher`.
 
 ### 5a. From a local machine
 
@@ -149,8 +149,8 @@ npm run deploy:preview                   # check:preview-output, then vinext-clo
 
 ### 5b. From Workers Builds (Git-connected Worker)
 
-Make these settings by hand in the Dashboard: Workers & Pages → `math-tutor-web-preview` → Settings → Build.
-The connected Worker must be named **`math-tutor-web-preview`** (the same name as in the Build Output).
+Make these settings by hand in the Dashboard: Workers & Pages → `math-teacher` → Settings → Build.
+The connected Worker must be named **`math-teacher`** (the same name as in the Build Output).
 
 | Field | Value |
 | --- | --- |
@@ -181,7 +181,7 @@ Unverified (no cloud test was authorized):
 
 - Changing a secret deploys a new version immediately. Until both secrets are set, the gateway answers
   **503 `gateway_not_configured`** and never forwards anything, so share the URL only afterwards.
-- The Dashboard must show the Worker `math-tutor-web-preview` with only the `ASSETS` binding and the two secrets.
+- The Dashboard must show the Worker `math-teacher` with only the `ASSETS` binding and the two secrets.
   If it shows anything else, stop.
 - The gateway refuses a `REPLACE_ME` origin, a plain-http non-loopback origin, an origin with a path or
   credentials, and a missing secret.

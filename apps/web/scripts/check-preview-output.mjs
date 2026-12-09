@@ -14,7 +14,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const PREVIEW_WORKER_NAME = "math-tutor-web-preview";
+export const PREVIEW_WORKER_NAME = "math-teacher";
 export const DEFAULT_OUTPUT_DIR = ".cloudflare/output/v0";
 
 const ALLOWED_WORKER_KEYS = new Set([

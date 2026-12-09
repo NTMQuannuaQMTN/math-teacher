@@ -11,7 +11,7 @@ const preview = process.env.MT_DEPLOY_PROFILE === "free-preview";
 
 export default defineConfig({
   worker: defineWorker({
-    name: preview ? "math-tutor-web-preview" : "math-tutor-web",
+    name: preview ? "math-teacher" : "math-tutor-web",
     ...(preview ? { workersDev: true, previewUrls: false } : {}),
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-10-20",

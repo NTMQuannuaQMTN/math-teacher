@@ -8,7 +8,7 @@ import path from "node:path";
 import { checkPreviewOutput } from "./check-preview-output.mjs";
 
 const GOOD_CONFIG = {
-  name: "math-tutor-web-preview",
+  name: "math-teacher",
   compatibilityDate: "2026-10-20",
   compatibilityFlags: ["nodejs_compat"],
   assets: { htmlHandling: "none", notFoundHandling: "none", runWorkerFirst: ["/*", "!/_next/static/*"] },
@@ -61,7 +61,7 @@ test("a missing output directory is refused", () => {
 });
 
 test("a production-profile build (wrong Worker name) is refused", () => {
-  assertRefused({ config: { ...GOOD_CONFIG, name: "math-tutor-web" } }, "expected \"math-tutor-web-preview\"");
+  assertRefused({ config: { ...GOOD_CONFIG, name: "math-tutor-web" } }, "expected \"math-teacher\"");
 });
 
 test("a Preview-mode or non-production build is refused", () => {
