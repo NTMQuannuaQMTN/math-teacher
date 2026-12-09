@@ -4,7 +4,7 @@ A small, sleeping, invite-only preview on free plans. It is not a production lau
 
 | Piece | Where | File |
 | --- | --- | --- |
-| Web Worker, frontend only (no Containers) | Cloudflare Workers Free, `*.workers.dev` | `apps/web/cloudflare.config.ts` with `MT_DEPLOY_PROFILE=free-preview`; secrets in `web.secrets.template` |
+| Web Worker, frontend only (no Containers) | Cloudflare Workers Free, `*.workers.dev` | `apps/web/cloudflare.config.ts` with `MT_DEPLOY_PROFILE=free-preview`, built by `npm run build:preview` and deployed by `npm run deploy:preview` (vinext + `cf`, never Wrangler); secrets in `web.secrets.template` |
 | API + embedded job worker | Render Free web service (Docker, 1 instance) | `render.yaml`, `api.env.template` |
 | PostgreSQL | Supabase Free, session pooler :5432, CA-verified TLS | `services/api/scripts/preview_migrate.py` (manual migration + Data API lockdown) |
 | Uploads, page images | Supabase Storage, private bucket, S3 protocol, path-style | `api.env.template` |

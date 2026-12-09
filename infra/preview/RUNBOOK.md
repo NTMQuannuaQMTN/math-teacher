@@ -33,14 +33,21 @@ Browser ─► math-tutor-web-preview  (Cloudflare Worker, Workers Free, *.worke
 
 ```bash
 cd services/api && uv run pytest -q tests/test_free_preview_config.py          # fail-closed config, blueprint shape
-cd apps/web && MT_DEPLOY_PROFILE=free-preview npm run build:vinext \
-  && node scripts/check-bundle-secrets.mjs .cloudflare/output/v0/workers/default/assets \
-  && npm run test:unit
+cd apps/web && npm ci && npm run test:unit \
+  && npm run build:preview                 # MT_DEPLOY_PROFILE=free-preview vite build, then check:preview-output
+MT_DEPLOY_PROFILE=free-preview npm run deploy:vinext -- --skip-build --dry-run   # local checks only, uploads nothing
 docker build -t math-tutor-api:preview services/api
 ```
 
-`.cloudflare/output/v0/workers/default/worker.config.json` must name `math-tutor-web-preview` and contain only
-the `ASSETS`, `API_ORIGIN` and `API_GATEWAY_SECRET` bindings: no containers and no Durable Objects.
+`npm run check:preview-output` (`scripts/check-preview-output.mjs`, run by `build:preview` and again by
+`deploy:preview`) refuses the output unless `.cloudflare/output/v0` holds exactly one Worker:
+- named `math-tutor-web-preview`, with `workersDev: true` and `previewUrls: false`;
+- built in production mode, not Preview mode;
+- with only the `ASSETS`, `API_ORIGIN` and `API_GATEWAY_SECRET` bindings, and no containers, Durable Objects or routes;
+- with an entry module that exists, default-exports the Worker, and routes `/api/session` and `/api/v1/:path+`;
+- with non-empty static assets.
+
+It then runs the client-asset secret scan.
 
 ## 2. Supabase project ⛔ FUTURE — needs separate authorization
 
@@ -119,25 +126,63 @@ unset PREVIEW_DATABASE_URL PREVIEW_DATABASE_CA
 ## 5. Web Worker on Workers Free ⛔ FUTURE — needs separate authorization
 
 This project uses the typed `cloudflare.config.ts`, so `vinext-cloudflare deploy` deploys with the `cf` CLI
-(`apps/web/node_modules/.bin/cf`). Wrangler is not installed here.
+(`apps/web/node_modules/.bin/cf`): it runs `cf deploy --prebuilt`, which uploads the Build Output in
+`.cloudflare/output/v0` exactly as built. **Wrangler is not used and not installed.** There is no Wrangler config
+in `apps/web`, so `npx wrangler deploy` (the Workers Builds default) downloads the latest Wrangler and fails with
+`Missing entry-point to Worker script or to assets directory`. Do not add a Wrangler config, a dummy entry point
+or an assets-only deployment to silence it: use the commands below.
+
+The Worker name comes from the Build Output, which is why `MT_DEPLOY_PROFILE=free-preview` must be set **at build
+time**. `build:preview` and `deploy:preview` set it themselves and refuse output whose name is not
+`math-tutor-web-preview`.
+
+### 5a. From a local machine
 
 ```bash
 cd apps/web
-npx cf auth login                        # or CLOUDFLARE_API_TOKEN with Workers-edit permission only
-MT_DEPLOY_PROFILE=free-preview NEXT_PUBLIC_TURNSTILE_SITE_KEY=<site key> npm run build:vinext
-node scripts/check-bundle-secrets.mjs .cloudflare/output/v0/workers/default/assets
-MT_DEPLOY_PROFILE=free-preview npx vinext-cloudflare deploy --skip-build --dry-run   # validates only
-MT_DEPLOY_PROFILE=free-preview npx vinext-cloudflare deploy --skip-build
-# Then add the two secrets to the Worker math-tutor-web-preview (Dashboard → Worker → Settings → Variables and
-# Secrets, type "Secret"; or `npx cf workers secrets update <name>`, see its --help for the Worker/account flags):
-#   API_ORIGIN          = https://<service>.onrender.com
-#   API_GATEWAY_SECRET  = the Render GATEWAY_SECRET value
+npm ci
+npx cf auth login                        # or CLOUDFLARE_API_TOKEN (Workers edit only) + CLOUDFLARE_ACCOUNT_ID
+NEXT_PUBLIC_TURNSTILE_SITE_KEY=<site key> npm run build:preview
+npm run deploy:preview -- --dry-run      # local checks only; uploads nothing
+npm run deploy:preview                   # check:preview-output, then vinext-cloudflare deploy --skip-build
 ```
+
+### 5b. From Workers Builds (Git-connected Worker)
+
+Make these settings by hand in the Dashboard: Workers & Pages → `math-tutor-web-preview` → Settings → Build.
+The connected Worker must be named **`math-tutor-web-preview`** (the same name as in the Build Output).
+
+| Field | Value |
+| --- | --- |
+| Git branch (production) | A dedicated branch that only receives reviewed preview releases (e.g. `deploy/free-preview`), not a working branch. |
+| Root directory | `apps/web` (dependencies install from `apps/web/package-lock.json` with npm, devDependencies included) |
+| Build command | `npm run build:preview` |
+| Deploy command | `npm run deploy:preview` (replaces the default `npx wrangler deploy`) |
+| Builds for non-production branches | **Disabled.** Its default Preview command (`npx wrangler preview`) would fail the same way, and other branches must not upload Previews or versions to this Worker. Cloudflare's docs require a custom Preview command to call `npx wrangler preview` or `npx cf previews deploy`, both of which upload, so there is no check-only alternative: keep it off. |
+| Build watch paths | Leave the default. Narrowing it to `apps/web` would skip API-only commits, but the pattern syntax was not verified here. |
+| Build variables | `NEXT_PUBLIC_TURNSTILE_SITE_KEY=<site key>`; `NODE_VERSION=22.23.4` (the version this was validated on and one of the two the build image preinstalls; the default, Node 24.22.1, is untested here). Do **not** set `NODE_ENV=production`: the build needs devDependencies. |
+
+The two runtime secrets are set on the Worker itself (Settings → Variables and Secrets), not as build variables:
+
+```
+API_ORIGIN          = https://<service>.onrender.com
+API_GATEWAY_SECRET  = the Render GATEWAY_SECRET value
+```
+
+Unverified (no cloud test was authorized):
+- Whether Workers Builds passes credentials that `cf` accepts to a non-Wrangler deploy command. `cf` reads
+  `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. If the first build fails to authenticate, add a token
+  scoped to *Workers Scripts: Edit* on this account as the build variable `CLOUDFLARE_API_TOKEN` (type Secret),
+  and the account id as `CLOUDFLARE_ACCOUNT_ID`.
+- That the hosted build, with the hosted Node version, produces the same output. `check:preview-output` runs inside
+  the hosted build and stops the deploy if it does not.
+
+### 5c. After either path
 
 - Changing a secret deploys a new version immediately. Until both secrets are set, the gateway answers
   **503 `gateway_not_configured`** and never forwards anything, so share the URL only afterwards.
-- Unverified here: whether `MT_DEPLOY_PROFILE` reaches the config at deploy time exactly as it does at build time.
-  The dry-run and the Dashboard must show the Worker name `math-tutor-web-preview`. If they don't, stop.
+- The Dashboard must show the Worker `math-tutor-web-preview` with only the `ASSETS` binding and the two secrets.
+  If it shows anything else, stop.
 - The gateway refuses a `REPLACE_ME` origin, a plain-http non-loopback origin, an origin with a path or
   credentials, and a missing secret.
 - **Never** deploy `infra/cloudflare/api-worker` for the preview. It uses Cloudflare Containers, which need Workers

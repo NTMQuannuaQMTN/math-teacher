@@ -1,6 +1,7 @@
 import { bindings, defineConfig, defineWorker } from "cf/config";
 
-// Web Worker (vinext). Values for secrets come from .dev.vars locally and `wrangler secret put` in production.
+// Web Worker (vinext). Values for secrets come from .dev.vars locally and Worker secrets (Dashboard) in production.
+// Deployed by vinext-cloudflare with the cf CLI from the Build Output, never by Wrangler (no Wrangler config here).
 // ADMIN_DEV_TOKEN is deliberately not declared: production admin access goes through Cloudflare Access.
 //
 // MT_DEPLOY_PROFILE=free-preview builds the frontend-only preview Worker for Workers Free: a separate Worker name,
