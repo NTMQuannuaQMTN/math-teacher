@@ -81,6 +81,11 @@ def solution_out(solution: Solution, question_version: int, *, hints_revealed: i
     all_hints = view.hints
     decision = view.acceptance
     model = result.get("solution") or {}
+    if decision is not None and decision.reason == "not_solved":
+        # An abstention is not a checked mathematical claim. Keep the raw draft in diagnostics only.
+        model = {"solved": False, "parts": [], "unsolved_reason_vi":
+                 "Hệ thống chưa tìm được lời giải đủ tin cậy cho bài này. Em có thể bấm “Giải lại”."}
+        result = {**result, "evidence": [], "curriculum_findings": []}
     verdicts = result.get("verdicts") or []
     by_label = {_normalize(v["label"]): v for v in verdicts}
     parts = []
