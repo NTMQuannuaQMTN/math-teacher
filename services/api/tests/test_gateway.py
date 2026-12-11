@@ -239,7 +239,7 @@ async def test_json_repair_after_thinking_runs_without_thinking(container: Conta
     assert result.value.value == 3
     first, repair = provider.requests
     assert (first.thinking, first.max_tokens, first.timeout_seconds) == (True, 12000, 300)
-    assert (repair.thinking, repair.max_tokens, repair.timeout_seconds) == (False, 8000, None)
+    assert (repair.thinking, repair.max_tokens, repair.timeout_seconds) == (False, 500, None)
 
 
 async def test_thinking_flag_not_sent_by_default(container: Container, provider: ScriptedProvider) -> None:

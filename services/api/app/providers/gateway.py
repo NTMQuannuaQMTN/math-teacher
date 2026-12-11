@@ -133,9 +133,21 @@ def repair_latex_escapes(text: str) -> str:
 def extract_json(content: str) -> Any:
     """Parse JSON from a model reply, tolerating reasoning blocks, code fences and single-backslash LaTeX."""
     cleaned = _THINK.sub("", content).strip()
+    # An unfinished reasoning block is not a final answer. Never mine a JSON example from it.
+    if re.search(r"</?think\b", cleaned, re.I):
+        raise json.JSONDecodeError("Unfinished reasoning block", cleaned, 0)
     fence = _FENCE.match(cleaned)
     if fence:
         cleaned = fence.group(1)
+    else:
+        # A visible LaTeX preamble may contain braces before the actual fenced JSON answer.
+        # Read one explicitly fenced answer; do not guess between conflicting objects.
+        fences = list(re.finditer(r"(?:^|\n)[ \t]*```(?:json)?[ \t]*\r?\n(.*?)\r?\n[ \t]*```[ \t]*(?=\r?\n|$)",
+                                  cleaned, re.S | re.I))
+        if len(fences) > 1:
+            raise json.JSONDecodeError("Ambiguous fenced JSON answers", cleaned, 0)
+        if fences:
+            cleaned = fences[0].group(1)
     cleaned = repair_latex_escapes(cleaned)
     try:
         return json.loads(cleaned)
@@ -280,12 +292,16 @@ class LLMGateway:
         if thinking and status.state == BudgetState.RESTRICTED:
             thinking = False  # restricted budget mode: no long reasoning runs
         timeout = spec.thinking_timeout_seconds if thinking else timeout_seconds
+        if thinking and timeout_seconds is not None:
+            timeout = min(timeout, timeout_seconds) if timeout is not None else timeout_seconds
         if thinking:
+            plain_max_tokens = min(max_tokens, spec.max_output_tokens)
             max_tokens = spec.thinking_max_output_tokens or spec.max_output_tokens
         else:
             if status.state == BudgetState.RESTRICTED:
                 max_tokens = max(256, max_tokens // 2)
             max_tokens = min(max_tokens, spec.max_output_tokens)
+            plain_max_tokens = max_tokens
         schema = require_all_fields(output.model_json_schema())
         if spec.structured_output != "json_schema":
             messages = with_schema_instruction(messages, schema)
@@ -310,8 +326,7 @@ class LLMGateway:
                 if think_now and controllable and spec.thinking_min_temperature is not None:
                     round_temperature = max(temperature, spec.thinking_min_temperature)
                 request = ChatRequest(model=spec.id, messages=conversation,
-                                      max_tokens=max_tokens if think_now or not thinking
-                                      else min(spec.max_output_tokens, max_tokens),
+                                      max_tokens=max_tokens if repair == 0 else plain_max_tokens,
                                       temperature=round_temperature, response_schema=schema, schema_name=schema_name,
                                       structured_mode=spec.structured_output,
                                       thinking=(think_now if thinking else thinking) if controllable else None,
@@ -358,7 +373,7 @@ class LLMGateway:
                             failure.cost_sgd, failure.truncated = total_cost, True
                             raise failure from exc  # a repair would hit the same output limit
                         conversation = [*messages,
-                                        ChatMessage(role="assistant", content=result.content[:6000]),
+                                        ChatMessage(role="assistant", content=result.content),
                                         ChatMessage(role="user", content=(
                                             "Your previous reply did not match the required JSON schema. "
                                             f"Validation errors:\n{last_error}\n"
