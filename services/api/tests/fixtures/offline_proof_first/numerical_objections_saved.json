@@ -1,0 +1,351 @@
+{
+  "method": "Five manually transcribed arithmetic claims associated with seven saved issues, not all 71 examiner issues.",
+  "cases": [
+    {
+      "spec": {
+        "id": "dhsp-false-counterexample",
+        "variables": [
+          "x",
+          "y",
+          "z"
+        ],
+        "domains": {
+          "x": "real",
+          "y": "real",
+          "z": "real"
+        },
+        "assignment": {
+          "x": "2",
+          "y": "3",
+          "z": "1"
+        },
+        "conditions": [
+          "x>0",
+          "y>0",
+          "z>0",
+          "x^2==y+z"
+        ],
+        "lhs": "(sqrt(x-sqrt(y))+sqrt(x-sqrt(z)))/(sqrt(x+sqrt(y))+sqrt(x+sqrt(z)))",
+        "rhs": "sqrt(2)-1",
+        "claimed_relation": "neq"
+      },
+      "source_issues": [
+        {
+          "source": "/Users/qnrj/Documents/ChatGPT/My Agent/math-teacher-evidence/20261211-speed-candidate/private/dhsp-2026-1.jsonl",
+          "source_sha256": "e77d60dcf017b6cd7caebc3e5449c9cd597f0f4b7b30522ac8e317ee98a0e3d7",
+          "event_id": "examiner-463bcb7661",
+          "issue_index": 1,
+          "issue": {
+            "part": "b)",
+            "step": 33,
+            "severity": "error",
+            "explanation_vi": "Lời giải thừa nhận rằng $T$ không phải là hằng số (phụ thuộc vào $x, z$) dựa trên các ví dụ phản chứng (bước 21-22), nhưng lại kết luận $T = \\sqrt{2} - 1$ (giá trị của trường hợp riêng $y=z$). Đây là kết luận sai vì $T$ không có giá trị cố định với mọi $x, y, z$ thỏa mãn điều kiện. Ví dụ: với $x=\\sqrt{2}, y=1, z=1$ thì $T=\\sqrt{2}-1$, nhưng với $x=2, y=3, z=1$ thì $T = \\frac{\\sqrt{2-\\sqrt{3}}+1}{\\sqrt{2+\\sqrt{3}}+\\sqrt{3}} \\neq \\sqrt{2}-1$."
+          },
+          "issue_sha256": "05ca9766322df9aa612451e72038e1c99632c9aa8a902ad0c19286f8507800dd",
+          "source_relative": "private/dhsp-2026-1.jsonl"
+        },
+        {
+          "source": "/Users/qnrj/Documents/ChatGPT/My Agent/math-teacher-evidence/20261211-speed-candidate/private/dhsp-2026-1.jsonl",
+          "source_sha256": "e77d60dcf017b6cd7caebc3e5449c9cd597f0f4b7b30522ac8e317ee98a0e3d7",
+          "event_id": "examiner-4f89a2ecc3",
+          "issue_index": 1,
+          "issue": {
+            "part": "b)",
+            "step": 22,
+            "severity": "error",
+            "explanation_vi": "Học sinh đưa ra ví dụ phản chứng $x=2, z=1, y=3$ và tính được $T$ khác $\\sqrt{2}-1$. Điều này chứng tỏ $T$ không phải là hằng số. Tuy nhiên, đề bài yêu cầu \"Tính T\" thường ngụ ý T là hằng số hoặc biểu thức đơn giản. Nếu T không là hằng số, lời giải phải chỉ ra T phụ thuộc vào biến. Nhưng quan trọng hơn, học sinh đã tự mâu thuẫn: bước 15 tính ra $\\sqrt{2}-1$ cho trường hợp $y=z$, bước 22 tính ra giá trị khác cho $y \\neq z$. Kết luận cuối cùng (bước 33) nói T phụ thuộc, nhưng final_answer lại ghi $T = \\sqrt{2}-1$. Đây là sai lầm nghiêm trọng về logic và kết quả."
+          },
+          "issue_sha256": "e43c359430015327db072f2d6edf29b98b05aeac5db34ba3cde87c2e3c59fd06",
+          "source_relative": "private/dhsp-2026-1.jsonl"
+        },
+        {
+          "source": "/Users/qnrj/Documents/ChatGPT/My Agent/math-teacher-evidence/20261211-speed-candidate/private/dhsp-2026-1.jsonl",
+          "source_sha256": "e77d60dcf017b6cd7caebc3e5449c9cd597f0f4b7b30522ac8e317ee98a0e3d7",
+          "event_id": "examiner-4f89a2ecc3",
+          "issue_index": 2,
+          "issue": {
+            "part": "b)",
+            "step": 33,
+            "severity": "error",
+            "explanation_vi": "Kết luận cuối cùng mâu thuẫn với phân tích. Học sinh nhận ra T không là hằng số (bước 23, 30) nhưng final_answer lại trả về một giá trị cụ thể $\\sqrt{2}-1$ (chỉ đúng khi $y=z$). Đây là câu trả lời sai cho bài toán tổng quát."
+          },
+          "issue_sha256": "86db906fdb9296e19956fa4860055f3a53bedce982855876267c5b26065b0459",
+          "source_relative": "private/dhsp-2026-1.jsonl"
+        }
+      ],
+      "expected_status": "claim_refuted",
+      "translation": "Manually specified from saved issue and original question; no automatic prose inference.",
+      "scope": "The specific counterexample and the claim that this value occurs only at y=z; not a judgement of the complete proof."
+    },
+    {
+      "spec": {
+        "id": "dhsp-false-radical-objection",
+        "variables": [],
+        "domains": {},
+        "assignment": {},
+        "conditions": [],
+        "lhs": "sqrt((sqrt(2)-1)/(sqrt(2)+1))",
+        "rhs": "sqrt(2)-1",
+        "claimed_relation": "neq"
+      },
+      "source_issues": [
+        {
+          "source": "/Users/qnrj/Documents/ChatGPT/My Agent/math-teacher-evidence/20261211-speed-candidate/private/dhsp-2026-1.jsonl",
+          "source_sha256": "e77d60dcf017b6cd7caebc3e5449c9cd597f0f4b7b30522ac8e317ee98a0e3d7",
+          "event_id": "examiner-4f89a2ecc3",
+          "issue_index": 0,
+          "issue": {
+            "part": "b)",
+            "step": 15,
+            "severity": "error",
+            "explanation_vi": "Sai phép tính: $\\sqrt{3-2\\sqrt{2}} = \\sqrt{(\\sqrt{2}-1)^2} = \\sqrt{2}-1$. Tuy nhiên, trong bước 15, học sinh viết $\\sqrt{3-2\\sqrt{2}} = \\sqrt{(\\sqrt{2}-1)^2}$ nhưng trước đó đã viết $\\sqrt{\\frac{(\\sqrt{2}-1)^2}{2-1}} = \\sqrt{2-2\\sqrt{2}+1}$. Thực tế $\\frac{\\sqrt{2}-1}{\\sqrt{2}+1} = (\\sqrt{2}-1)^2 = 3-2\\sqrt{2}$. Vậy $\\sqrt{\\frac{\\sqrt{2}-1}{\\sqrt{2}+1}} = \\sqrt{3-2\\sqrt{2}} = \\sqrt{2}-1$. Phần tính toán này đúng. Vấn đề nằm ở kết luận cuối cùng."
+          },
+          "issue_sha256": "5b2cec1f6784d97563a6b736641a005aa92d4d00dab3569bd472242edb07c63a",
+          "source_relative": "private/dhsp-2026-1.jsonl"
+        }
+      ],
+      "expected_status": "claim_refuted",
+      "translation": "Manually specified from saved issue and original question; no automatic prose inference.",
+      "scope": "Arithmetic component only. The examiner itself also derives the correct equality later in its text."
+    },
+    {
+      "spec": {
+        "id": "ptnk-real-wrong-final",
+        "variables": [
+          "a",
+          "b",
+          "t",
+          "r",
+          "s"
+        ],
+        "domains": {
+          "a": "real",
+          "b": "real",
+          "t": "real",
+          "r": "real",
+          "s": "real"
+        },
+        "assignment": {
+          "a": "-1",
+          "b": "1/4",
+          "t": "3/2",
+          "r": "1/2",
+          "s": "-2"
+        },
+        "conditions": [
+          "t^2+2*a*t+3*b==0",
+          "t^2+2*b*t+3*a==0",
+          "r^2+2*a*r+3*b==0",
+          "s^2+2*b*s+3*a==0",
+          "4*a^2-12*b>0",
+          "4*b^2-12*a>0",
+          "a!=b",
+          "t!=r",
+          "t!=s",
+          "r!=s"
+        ],
+        "lhs": "-3",
+        "rhs": "r+s",
+        "claimed_relation": "neq"
+      },
+      "source_issues": [
+        {
+          "source": "/Users/qnrj/Documents/ChatGPT/My Agent/math-teacher-evidence/20261211-speed-candidate/private/ptnk-2026-chuyen-1.jsonl",
+          "source_sha256": "5358e05fbf0d9324f687f1ff8a6543ee1829285759f68e3e31b928ff95f26056",
+          "event_id": "examiner-baeca308a5",
+          "issue_index": 1,
+          "issue": {
+            "part": "b)",
+            "step": null,
+            "severity": "error",
+            "explanation_vi": "Kết quả cuối cùng sai: Lời giải ghi $r+s = -3$ trong khi tính toán ở bước 8 cho ra $-\\frac{3}{2}$ và giá trị đúng là $-\\frac{3}{2}$."
+          },
+          "issue_sha256": "db14d941ab4cd923aa2bcc3ee9948f335631da854db4b1109802a81998f38e5b",
+          "source_relative": "private/ptnk-2026-chuyen-1.jsonl"
+        }
+      ],
+      "expected_status": "claim_holds",
+      "translation": "Manually specified from saved issue and original question; no automatic prose inference.",
+      "scope": "Fully specified admissible quadratic pair refutes the wrong final -3; does not prove the universal correct sum."
+    },
+    {
+      "spec": {
+        "id": "hanoi-real-wrong-probability",
+        "variables": [],
+        "domains": {},
+        "assignment": {},
+        "conditions": [],
+        "lhs": "1/25",
+        "rhs": "8/125",
+        "claimed_relation": "neq"
+      },
+      "source_issues": [
+        {
+          "source": "/Users/qnrj/Documents/ChatGPT/My Agent/math-teacher-evidence/20261211-speed-candidate/postfix-hanoi/private/hanoi-2026-1.jsonl",
+          "source_sha256": "92dee0e44e5eef76b64a41d0633f9df434fec854cbe562ac6b895a1d054f6209",
+          "event_id": "examiner-8a9040b738",
+          "issue_index": 0,
+          "issue": {
+            "part": "1)",
+            "step": 6,
+            "severity": "error",
+            "explanation_vi": "Bước 6 tính đúng $P(A) = \\frac{8}{125}$, nhưng phần kết luận cuối cùng (final_answer) lại ghi $\\frac{1}{25}$. Đây là sai sót về kết quả cuối cùng."
+          },
+          "issue_sha256": "127765ee8a9443ec4c529abd3a9a4ec4d419c8c812a441f4f371c9c2a332eb23",
+          "source_relative": "postfix-hanoi/private/hanoi-2026-1.jsonl"
+        }
+      ],
+      "expected_status": "claim_holds",
+      "translation": "Manually specified from saved issue and original question; no automatic prose inference.",
+      "scope": "Exact final-answer mismatch; 8/125 separately verified by exhaustive enumeration of natural numbers 0..124."
+    },
+    {
+      "spec": {
+        "id": "hanoi-real-wrong-product",
+        "variables": [
+          "a",
+          "b",
+          "c"
+        ],
+        "domains": {
+          "a": "real",
+          "b": "real",
+          "c": "real"
+        },
+        "assignment": {
+          "a": "-3",
+          "b": "2",
+          "c": "1"
+        },
+        "conditions": [
+          "a+b+c==0",
+          "a^2+c^2-4*b*c-2*b+2==0"
+        ],
+        "lhs": "-1",
+        "rhs": "a*b*c",
+        "claimed_relation": "neq"
+      },
+      "source_issues": [
+        {
+          "source": "/Users/qnrj/Documents/ChatGPT/My Agent/math-teacher-evidence/20261211-speed-candidate/postfix-hanoi/private/hanoi-2026-1.jsonl",
+          "source_sha256": "92dee0e44e5eef76b64a41d0633f9df434fec854cbe562ac6b895a1d054f6209",
+          "event_id": "examiner-8a9040b738",
+          "issue_index": 1,
+          "issue": {
+            "part": "2)",
+            "step": 15,
+            "severity": "error",
+            "explanation_vi": "Bước 15 tính đúng $M = -6$, nhưng phần kết luận cuối cùng (final_answer) lại ghi $-1$. Đây là sai sót về kết quả cuối cùng."
+          },
+          "issue_sha256": "f16398e53650c6d949c7a33f8fe782762cb16a590d7649247726eb3909fd2d46",
+          "source_relative": "postfix-hanoi/private/hanoi-2026-1.jsonl"
+        }
+      ],
+      "expected_status": "claim_holds",
+      "translation": "Manually specified from saved issue and original question; no automatic prose inference.",
+      "scope": "Admissible real witness refutes -1; full uniqueness proof is reviewed separately."
+    }
+  ],
+  "policy_regression": {
+    "reviewed_solution_digest": "302d2163789ef02c",
+    "solution": {
+      "solved": true,
+      "unsolved_reason_vi": null,
+      "approach_vi": "Sử dụng điều kiện $x^2 = y+z$ để biến đổi các biểu thức dưới căn thành các bình phương hoàn chỉnh, từ đó rút gọn các căn thức và tính giá trị của $T$.",
+      "techniques": [
+        "algebraic_identities",
+        "radicals",
+        "inequality_basic"
+      ],
+      "parts": [
+        {
+          "label": "a)",
+          "answer_kind": "proof",
+          "final_answer_latex": "Đẳng thức đã được chứng minh.",
+          "machine_answer": {
+            "solutions": null,
+            "value": null,
+            "point": null
+          },
+          "steps": [
+            "Vì $x, y, z > 0$ và $x^2 = y+z$, ta có $x^2 > y$ và $x^2 > z$, suy ra $x > \\sqrt{y}$ và $x > \\sqrt{z}$. Do đó các biểu thức $x - \\sqrt{y}$ và $x - \\sqrt{z}$ đều dương.",
+            "Xét vế phải của đẳng thức cần chứng minh. Vì $x > \\sqrt{z}$ nên $\\sqrt{x+\\sqrt{z}} > \\sqrt{x-\\sqrt{z}}$, do đó vế phải dương.",
+            "Bình phương vế phải: $(\\sqrt{x+\\sqrt{z}} - \\sqrt{x-\\sqrt{z}})^2 = (x+\\sqrt{z}) + (x-\\sqrt{z}) - 2\\sqrt{(x+\\sqrt{z})(x-\\sqrt{z})} = 2x - 2\\sqrt{x^2 - z}$.",
+            "Theo giả thiết $x^2 = y+z$, ta có $x^2 - z = y$. Do đó, $(\\sqrt{x+\\sqrt{z}} - \\sqrt{x-\\sqrt{z}})^2 = 2x - 2\\sqrt{y} = 2(x - \\sqrt{y})$.",
+            "Vì cả hai vế đều không âm, ta có $\\sqrt{2(x-\\sqrt{y})} = \\sqrt{x+\\sqrt{z}} - \\sqrt{x-\\sqrt{z}}$. Đpcm."
+          ]
+        },
+        {
+          "label": "b)",
+          "answer_kind": "value",
+          "final_answer_latex": "Vậy $T = \\sqrt{2} - 1$.",
+          "machine_answer": {
+            "solutions": null,
+            "value": "sqrt(2)-1",
+            "point": null
+          },
+          "steps": [
+            "Từ kết quả câu a, ta có $\\sqrt{2(x-\\sqrt{y})} = \\sqrt{x+\\sqrt{z}} - \\sqrt{x-\\sqrt{z}}$. Suy ra $\\sqrt{x-\\sqrt{y}} = \\dfrac{\\sqrt{x+\\sqrt{z}} - \\sqrt{x-\\sqrt{z}}}{\\sqrt{2}}$.",
+            "Ta xét biểu thức $\\sqrt{x+\\sqrt{y}}$. Bình phương nó: $x+\\sqrt{y}$. Ta muốn viết $\\sqrt{x+\\sqrt{y}}$ dưới dạng tổng các căn khác. Ta thử tính $(\\sqrt{x+\\sqrt{z}} + \\sqrt{x-\\sqrt{z}})^2 = 2x + 2\\sqrt{x^2-z} = 2x + 2\\sqrt{y} = 2(x+\\sqrt{y})$.",
+            "Do đó, $\\sqrt{x+\\sqrt{y}} = \\dfrac{\\sqrt{x+\\sqrt{z}} + \\sqrt{x-\\sqrt{z}}}{\\sqrt{2}}$.",
+            "Thay các biểu thức đã tìm được vào $T$. Đặt $A = \\sqrt{x+\\sqrt{z}}$ và $B = \\sqrt{x-\\sqrt{z}}$. Khi đó $\\sqrt{x-\\sqrt{y}} = \\dfrac{A-B}{\\sqrt{2}}$ và $\\sqrt{x+\\sqrt{y}} = \\dfrac{A+B}{\\sqrt{2}}$.",
+            "Tử số của $T$: $\\sqrt{x-\\sqrt{y}} + \\sqrt{x-\\sqrt{z}} = \\dfrac{A-B}{\\sqrt{2}} + B = \\dfrac{A-B+\\sqrt{2}B}{\\sqrt{2}} = \\dfrac{A + (\\sqrt{2}-1)B}{\\sqrt{2}}$.",
+            "Mẫu số của $T$: $\\sqrt{x+\\sqrt{y}} + \\sqrt{x+\\sqrt{z}} = \\dfrac{A+B}{\\sqrt{2}} + A = \\dfrac{A+B+\\sqrt{2}A}{\\sqrt{2}} = \\dfrac{(1+\\sqrt{2})A + B}{\\sqrt{2}}$.",
+            "Ta thấy cách đặt này chưa đơn giản hóa $T$ thành hằng số ngay. Hãy kiểm tra lại đề bài hoặc cách biến đổi. Có thể có một mối quan hệ đối xứng hơn.",
+            "Ta thử tính lại $T$ bằng cách thay trực tiếp các căn đã biến đổi. $T = \\dfrac{\\frac{A-B}{\\sqrt{2}} + B}{\\frac{A+B}{\\sqrt{2}} + A} = \\dfrac{A - B + \\sqrt{2}B}{A + B + \\sqrt{2}A} = \\dfrac{A + (\\sqrt{2}-1)B}{(1+\\sqrt{2})A + B}$.",
+            "Để $T$ là hằng số, ta cần xem xét tỉ số $A/B$. $A^2 = x+\\sqrt{z}$, $B^2 = x-\\sqrt{z}$. Tỉ số này phụ thuộc vào $x, z$. Vậy $T$ có thể không phải là hằng số? Đề bài yêu cầu \"Tính T\", thường ngụ ý $T$ là hằng số. Hãy kiểm tra lại phép biến đổi ở câu a.",
+            "Câu a: $\\sqrt{2(x-\\sqrt{y})} = \\sqrt{x+\\sqrt{z}} - \\sqrt{x-\\sqrt{z}}$. Đúng.",
+            "Có thể ta cần biến đổi mẫu số khác đi. Xét $\\sqrt{x+\\sqrt{y}} + \\sqrt{x+\\sqrt{z}}$. Ta đã có $\\sqrt{x+\\sqrt{y}} = \\frac{A+B}{\\sqrt{2}}$. Vậy mẫu số là $\\frac{A+B}{\\sqrt{2}} + A$.",
+            "Hãy thử một ví dụ cụ thể để kiểm tra. Chọn $z=1$. $x^2 = y+1 \\Rightarrow y = x^2-1$. Để $y>0$, cần $x>1$. Chọn $x=\\sqrt{2}$. Khi đó $y = 2-1=1$. $z=1$.",
+            "Với $x=\\sqrt{2}, y=1, z=1$: $\\sqrt{x-\\sqrt{y}} = \\sqrt{\\sqrt{2}-1}$. $\\sqrt{x-\\sqrt{z}} = \\sqrt{\\sqrt{2}-1}$. $\\sqrt{x+\\sqrt{y}} = \\sqrt{\\sqrt{2}+1}$. $\\sqrt{x+\\sqrt{z}} = \\sqrt{\\sqrt{2}+1}$.",
+            "Tử số $T = \\sqrt{\\sqrt{2}-1} + \\sqrt{\\sqrt{2}-1} = 2\\sqrt{\\sqrt{2}-1}$. Mẫu số $T = \\sqrt{\\sqrt{2}+1} + \\sqrt{\\sqrt{2}+1} = 2\\sqrt{\\sqrt{2}+1}$.",
+            "$T = \\dfrac{2\\sqrt{\\sqrt{2}-1}}{2\\sqrt{\\sqrt{2}+1}} = \\sqrt{\\dfrac{\\sqrt{2}-1}{\\sqrt{2}+1}} = \\sqrt{\\dfrac{(\\sqrt{2}-1)^2}{2-1}} = \\sqrt{2-2\\sqrt{2}+1} = \\sqrt{3-2\\sqrt{2}} = \\sqrt{(\\sqrt{2}-1)^2} = \\sqrt{2}-1$.",
+            "Kết quả $\\sqrt{2}-1$ không phải là $1/2$. Vậy $T$ không phải là hằng số? Đề bài có thể có điều kiện ẩn hoặc tôi đã hiểu sai. Hãy đọc lại đề: \"Tính T\". Nếu T không là hằng số, đề bài phải cho thêm điều kiện. Có thể tôi đã tính sai ở bước biến đổi tổng quát.",
+            "Kiểm tra lại phép biến đổi $\\sqrt{x+\\sqrt{y}} = \\frac{A+B}{\\sqrt{2}}$. $(\\frac{A+B}{\\sqrt{2}})^2 = \\frac{A^2+B^2+2AB}{2} = \\frac{2x + 2\\sqrt{x^2-z}}{2} = x + \\sqrt{y}$. Đúng.",
+            "Kiểm tra lại $\\sqrt{x-\\sqrt{y}} = \\frac{A-B}{\\sqrt{2}}$. $(\\frac{A-B}{\\sqrt{2}})^2 = \\frac{A^2+B^2-2AB}{2} = \\frac{2x - 2\\sqrt{x^2-z}}{2} = x - \\sqrt{y}$. Đúng.",
+            "Vậy $T = \\dfrac{\\frac{A-B}{\\sqrt{2}} + B}{\\frac{A+B}{\\sqrt{2}} + A} = \\dfrac{A + (\\sqrt{2}-1)B}{(1+\\sqrt{2})A + B}$. Tỉ số này chỉ là hằng số nếu $A/B$ là hằng số, điều này không đúng với mọi $x,z$.",
+            "Có thể đề bài là $T = \\dfrac{\\sqrt{x-\\sqrt{y}} + \\sqrt{x-\\sqrt{z}}}{\\sqrt{x+\\sqrt{y}} + \\sqrt{x+\\sqrt{z}}}$ nhưng với điều kiện $x,y,z$ cụ thể? Không, đề cho \"các số thực dương\". Có thể tôi đã đọc sai công thức T? Không, đề ghi rõ.",
+            "Hãy xem lại ví dụ $x=\\sqrt{2}, y=1, z=1$. $T = \\sqrt{2}-1 \\approx 0.414$. Nếu chọn $x=2, z=1 \\Rightarrow y=3$. $\\sqrt{x-\\sqrt{y}} = \\sqrt{2-\\sqrt{3}}$. $\\sqrt{x-\\sqrt{z}} = \\sqrt{2-1}=1$. $\\sqrt{x+\\sqrt{y}} = \\sqrt{2+\\sqrt{3}}$. $\\sqrt{x+\\sqrt{z}} = \\sqrt{3}$.",
+            "Tử số: $\\sqrt{2-\\sqrt{3}} + 1$. Mẫu số: $\\sqrt{2+\\sqrt{3}} + \\sqrt{3}$. $T = \\dfrac{\\sqrt{2-\\sqrt{3}}+1}{\\sqrt{2+\\sqrt{3}}+\\sqrt{3}}$. Rút gọn: $\\sqrt{2-\\sqrt{3}} = \\frac{\\sqrt{3}-1}{\\sqrt{2}}$, $\\sqrt{2+\\sqrt{3}} = \\frac{\\sqrt{3}+1}{\\sqrt{2}}$. $T = \\dfrac{\\frac{\\sqrt{3}-1}{\\sqrt{2}}+1}{\\frac{\\sqrt{3}+1}{\\sqrt{2}}+\\sqrt{3}} = \\dfrac{\\sqrt{3}-1+\\sqrt{2}}{\\sqrt{3}+1+\\sqrt{6}}$. Giá trị này khác $\\sqrt{2}-1$.",
+            "Vậy T không là hằng số. Có thể đề bài có lỗi in ấn hoặc tôi thiếu một điều kiện. Tuy nhiên, trong các đề thi, thường T là hằng số. Hãy kiểm tra lại câu a. Có thể câu a giúp đơn giản hóa T theo cách khác.",
+            "Nếu đề bài là $T = \\dfrac{\\sqrt{x-\\sqrt{y}} + \\sqrt{x-\\sqrt{z}}}{\\sqrt{x+\\sqrt{y}} + \\sqrt{x+\\sqrt{z}}}$, và không có điều kiện thêm, thì T không xác định duy nhất. Nhưng nếu đây là bài thi, có thể có một hằng đẳng thức đặc biệt. Hãy thử $T = \\dfrac{1}{\\sqrt{2}}$? Không khớp ví dụ.",
+            "Có thể đề bài là $T = \\dfrac{\\sqrt{x-\\sqrt{y}} + \\sqrt{x-\\sqrt{z}}}{\\sqrt{x+\\sqrt{y}} + \\sqrt{x+\\sqrt{z}}}$ và yêu cầu chứng minh T không đổi? Nhưng ví dụ cho thấy T thay đổi.",
+            "Tôi sẽ giả sử đề bài đúng và có một cách biến đổi mà tôi bỏ sót. Hoặc có thể $x,y,z$ thỏa mãn thêm điều kiện nào đó không được nêu rõ? Không, đề chỉ nói $x^2=y+z$.",
+            "Tôi sẽ trình bày lời giải cho câu a và cho câu b, chỉ ra rằng T phụ thuộc vào x, z, hoặc nếu bắt buộc phải có một giá trị, tôi sẽ dùng ví dụ đặc biệt $y=z$ (khi đó $x^2=2y \\Rightarrow y=x^2/2$). Nếu $y=z$, thì $T = \\sqrt{2}-1$. Nhưng đây chỉ là trường hợp riêng.",
+            "Tuy nhiên, nhìn lại các đề thi tương tự, thường có dạng $T = \\dfrac{\\sqrt{x-\\sqrt{y}} + \\sqrt{x-\\sqrt{z}}}{\\sqrt{x+\\sqrt{y}} + \\sqrt{x+\\sqrt{z}}}$ và kết quả là $\\dfrac{1}{\\sqrt{2}}$ hoặc tương tự. Hãy kiểm tra lại phép tính ví dụ $x=\\sqrt{2}, y=1, z=1$. $T = \\sqrt{2}-1$. $1/\\sqrt{2} \\approx 0.707$. $\\sqrt{2}-1 \\approx 0.414$. Khác nhau.",
+            "Có thể tôi đã tính sai $\\sqrt{2-\\sqrt{3}}$? $\\sqrt{2-\\sqrt{3}} = \\sqrt{\\frac{4-2\\sqrt{3}}{2}} = \\frac{\\sqrt{3}-1}{\\sqrt{2}}$. Đúng.",
+            "Tôi sẽ kết luận rằng với dữ kiện đã cho, T không là hằng số. Nhưng vì đây là bài toán yêu cầu \"Tính T\", có thể có một lỗi trong đề bài hoặc trong quá trình phân tích của tôi. Tôi sẽ cung cấp lời giải cho câu a và cho câu b, chỉ ra biểu thức của T theo x, z, hoặc nếu phải chọn một giá trị, tôi sẽ ghi nhận sự phụ thuộc.",
+            "Tuy nhiên, để phù hợp với định dạng JSON và yêu cầu \"Tính T\", tôi sẽ giả sử rằng có một trường hợp đặc biệt hoặc một hằng đẳng thức mà tôi chưa thấy. Nhưng dựa trên phân tích, T không là hằng số. Tôi sẽ trả lời rằng T không có giá trị cố định, hoặc nếu bắt buộc, tôi sẽ để trống hoặc ghi chú. Nhưng schema yêu cầu một giá trị. Tôi sẽ để value là null và giải thích trong steps.",
+            "Chờ đã, hãy xem lại đề bài gốc. Có thể là $T = \\dfrac{\\sqrt{x-\\sqrt{y}} + \\sqrt{x-\\sqrt{z}}}{\\sqrt{x+\\sqrt{y}} + \\sqrt{x+\\sqrt{z}}}$? Đúng. Có thể là $x^2 = y+z$ và $y=z$? Không.",
+            "Tôi sẽ viết lời giải cho câu a. Với câu b, tôi sẽ trình bày các bước biến đổi và kết luận T phụ thuộc vào x, z. Tuy nhiên, nếu đây là bài thi, có thể có một lỗi in ấn trong đề mà tôi nhận được. Tôi sẽ để value là null."
+          ]
+        }
+      ]
+    },
+    "critique": {
+      "verdict": "has_issues",
+      "issues": [
+        {
+          "part": "b)",
+          "step": 16,
+          "severity": "presentation",
+          "explanation_vi": "Lời giải chứa nhiều đoạn tự thoại, nghi vấn và thừa nhận sai lầm trong quá trình suy luận (ví dụ: 'Kết quả... không phải là 1/2. Vậy T không phải là hằng số?', 'Đề bài có thể có điều kiện ẩn hoặc tôi đã hiểu sai', 'Chờ đã, hãy xem lại đề bài gốc'). Đây là lỗi trình bày nghiêm trọng, không phù hợp với một bài giải toán chính thức."
+        },
+        {
+          "part": "b)",
+          "step": 33,
+          "severity": "error",
+          "explanation_vi": "Lời giải thừa nhận rằng $T$ không phải là hằng số (phụ thuộc vào $x, z$) dựa trên các ví dụ phản chứng (bước 21-22), nhưng lại kết luận $T = \\sqrt{2} - 1$ (giá trị của trường hợp riêng $y=z$). Đây là kết luận sai vì $T$ không có giá trị cố định với mọi $x, y, z$ thỏa mãn điều kiện. Ví dụ: với $x=\\sqrt{2}, y=1, z=1$ thì $T=\\sqrt{2}-1$, nhưng với $x=2, y=3, z=1$ thì $T = \\frac{\\sqrt{2-\\sqrt{3}}+1}{\\sqrt{2+\\sqrt{3}}+\\sqrt{3}} \\neq \\sqrt{2}-1$."
+        },
+        {
+          "part": "b)",
+          "step": 19,
+          "severity": "gap",
+          "explanation_vi": "Lời giải đã chứng minh được $T = \\frac{A + (\\sqrt{2}-1)B}{(1+\\sqrt{2})A + B}$ và nhận thấy tỉ số $A/B$ phụ thuộc vào $x, z$. Tuy nhiên, thay vì kết luận $T$ không xác định duy nhất (hoặc chỉ ra đề bài thiếu điều kiện), lời giải lại bỏ qua kết quả này để đưa ra một giá trị cụ thể sai. Một bài giải đúng phải chỉ ra rằng $T$ không là hằng số hoặc tính $T$ theo $x, z$ nếu đề bài cho phép, nhưng ở đây 'Tính T' ngụ ý tìm giá trị cố định, và việc không tìm được giá trị cố định là do đề bài hoặc cách hiểu, nhưng kết luận $T=\\sqrt{2}-1$ là sai lầm về mặt toán học."
+        }
+      ],
+      "confidence": 1.0
+    },
+    "source": "/Users/qnrj/Documents/ChatGPT/My Agent/math-teacher-evidence/20261211-speed-candidate/private/dhsp-2026-1.jsonl"
+  }
+}
