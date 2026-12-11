@@ -1,0 +1,103 @@
+{
+  "provenance": {
+    "kind": "saved live model output",
+    "source": "/Users/qnrj/Documents/ChatGPT/My Agent/math-teacher-evidence/20261211-speed-candidate/private/hanoi-2026-1-result.json",
+    "sha256": "e426478ce7b03d7300c0ff156f4669c40d49e66b8e4418d3d7184d2051833e3d",
+    "question_id": "hanoi-2026/1"
+  },
+  "problem_text": "Câu I. 1) Chọn ngẫu nhiên một số tự nhiên nhỏ hơn 125. Tính xác suất của biến cố $A$: “Số được chọn viết được dưới dạng tổng của hai số chính phương liên tiếp”.\n2) Cho $a,b,c$ là các số thực thỏa mãn đồng thời $a+b+c=0$ và $a^2+c^2-4bc-2b+2=0$. Tính giá trị của biểu thức $M=abc$.",
+  "formalization": {
+    "parts": [
+      {
+        "task": "compute",
+        "label": "1)",
+        "template": null
+      },
+      {
+        "task": "compute",
+        "label": "2)",
+        "template": {
+          "kind": "value",
+          "relations": [
+            "a + b + c = 0",
+            "a^2 + c^2 - 4*b*c - 2*b + 2 = 0"
+          ],
+          "variables": [
+            "a",
+            "b",
+            "c",
+            "M"
+          ],
+          "expression": "M"
+        }
+      }
+    ],
+    "figure": null
+  },
+  "solution": {
+    "parts": [
+      {
+        "label": "1)",
+        "steps": [
+          "Gọi $n$ là số tự nhiên được chọn. Vì $n < 125$ nên $n \\in \\{0;\\, 1;\\, 2;\\, \\dots;\\, 124\\}$. Không gian mẫu có $125$ phần tử.",
+          "Biến cố $A$ xảy ra khi $n = k^2 + (k+1)^2$ với $k$ là số tự nhiên. Ta có $n = 2k^2 + 2k + 1$.",
+          "Điều kiện $n < 125$: $2k^2 + 2k + 1 < 125 \\Leftrightarrow k^2 + k - 62 < 0$. Ta thấy $7^2 + 7 - 62 = -6 < 0$ và $8^2 + 8 - 62 = 10 > 0$, nên $k \\in \\{0;\\, 1;\\, 2;\\, 3;\\, 4;\\, 5;\\, 6;\\, 7\\}$.",
+          "Liệt kê các giá trị của $n$ tương ứng:\n$$\\begin{array}{|c|c|c|c|c|c|c|c|c|}\\hline k & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 \\\\ \\hline n = k^2+(k+1)^2 & 1 & 5 & 13 & 25 & 41 & 61 & 85 & 113 \\\\ \\hline\\end{array}$$",
+          "Các số này đều nhỏ hơn $125$ và phân biệt. Vậy có $8$ số thuận lợi.",
+          "Xác suất của biến cố $A$ là $P(A) = \\dfrac{8}{125}$."
+        ],
+        "answer_kind": "value",
+        "machine_answer": {
+          "point": null,
+          "value": "8/125",
+          "solutions": null
+        },
+        "final_answer_latex": "Vậy xác suất của biến cố $A$ là $\\dfrac{8}{125}$."
+      },
+      {
+        "label": "2)",
+        "steps": [
+          "Từ giả thiết $a + b + c = 0$, ta có $c = -a - b$.",
+          "Thay $c = -a - b$ vào phương trình $a^2 + c^2 - 4bc - 2b + 2 = 0$:\n$$a^2 + (-a-b)^2 - 4b(-a-b) - 2b + 2 = 0$$\n$$a^2 + a^2 + 2ab + b^2 + 4ab + 4b^2 - 2b + 2 = 0$$\n$$2a^2 + 6ab + 5b^2 - 2b + 2 = 0 \\quad (\\ast)$$",
+          "Xét $(\\ast)$ như phương trình bậc hai theo ẩn $a$ với tham số $b$. Biệt thức:\n$$\\Delta_a = (6b)^2 - 4 \\cdot 2 \\cdot (5b^2 - 2b + 2) = 36b^2 - 40b^2 + 16b - 16 = -4b^2 + 16b - 16 = -4(b-2)^2$$",
+          "Vì $a$ là số thực nên $\\Delta_a \\geq 0$. Ta có $-4(b-2)^2 \\geq 0 \\Leftrightarrow (b-2)^2 \\leq 0$. Do $(b-2)^2 \\geq 0$ với mọi $b$, suy ra $(b-2)^2 = 0$, tức là $b = 2$.",
+          "Với $b = 2$, phương trình $(\\ast)$ trở thành $2a^2 + 12a + 20 - 4 + 2 = 0$, tức là $2a^2 + 12a + 18 = 0$, hay $a^2 + 6a + 9 = 0$, tức là $(a+3)^2 = 0$. Do đó $a = -3$.",
+          "Khi đó $c = -a - b = -(-3) - 2 = 1$.",
+          "Tính $M = abc = (-3) \\cdot 2 \\cdot 1 = -6$."
+        ],
+        "answer_kind": "value",
+        "machine_answer": {
+          "point": null,
+          "value": "-6",
+          "solutions": null
+        },
+        "final_answer_latex": "Vậy giá trị của biểu thức $M$ là $-6$."
+      }
+    ],
+    "solved": true,
+    "techniques": [
+      "counting",
+      "substitution",
+      "linear_quadratic_equations"
+    ],
+    "approach_vi": "Câu 1: Liệt kê các tổng của hai số chính phương liên tiếp nhỏ hơn 125 để đếm số thuận lợi. Câu 2: Biểu diễn $c$ theo $a, b$ từ $a+b+c=0$, thay vào phương trình thứ hai, xem như phương trình bậc hai theo $a$ rồi dùng điều kiện $\\Delta_a \\geq 0$ để xác định $b$, từ đó tính $M=abc$.",
+    "unsolved_reason_vi": null
+  },
+  "original_false_refutation": [
+    {
+      "data": {
+        "point": {
+          "M": 2.8307398275397966,
+          "c": 1.0
+        },
+        "computed": 2.8307398275397966
+      },
+      "kind": "value",
+      "part": "2)",
+      "detail": "Tại một điểm thỏa mãn đề bài, giá trị khác với đáp số.",
+      "source": "formalization",
+      "outcome": "refuted",
+      "strength": "sampled"
+    }
+  ]
+}

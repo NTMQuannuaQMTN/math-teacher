@@ -416,6 +416,22 @@ class _Judge:
         for prose in self.scope.prose_hypotheses:
             self.reasons.append(f"giả thiết viết bằng lời chưa được biểu diễn: “{prose}”")
 
+    def target_definitions(self, expression: Any, hypotheses: list[_Rel]) -> None:
+        """A written target name is not a free variable: preserve its definition and any aliases it uses."""
+        if expression is None:
+            return
+        needed = {symbol.name for symbol in expression.free_symbols}
+        seen: set[str] = set()
+        while needed - seen:
+            name = min(needed - seen)
+            seen.add(name)
+            for relation in self.scope.relations:
+                if relation.role != "definition" or relation.name != name:
+                    continue
+                if not any(_proportional(h, relation) for h in hypotheses):
+                    self.reasons.append(f"định nghĩa '{relation.tex[:60]}' của đại lượng cần tính bị bỏ qua")
+                needed.update(symbol.name for symbol in relation.expr.free_symbols)
+
     def domain(self, domain: str, positive: bool, variables: list[str]) -> None:
         for name in variables:
             flags = self.scope.domain.get(_canon(name), set())
@@ -486,6 +502,7 @@ def assess_part(part: PartFormalization, scope: _Scope) -> Trust:
         written = expression is not None and not expression.is_Symbol and any(
             r.kind == "eq" and r.role == "definition" and sp.cancel(r.expr - (sp.Symbol(r.name or "") - expression))
             == 0 for r in scope.relations)
+        judge.target_definitions(expression, hypotheses)
         if not (is_name or written):
             judge.reasons.append(f"đại lượng cần tính '{template.expression}' không được viết trong đề bài")
     elif isinstance(template, ExtremumTemplate):
@@ -495,6 +512,7 @@ def assess_part(part: PartFormalization, scope: _Scope) -> Trust:
                 (objective.is_Symbol and objective.name == r.name) or
                 sp.cancel(r.expr - (sp.Symbol(r.name or "") - objective)) == 0 for r in definitions):
             judge.reasons.append(f"biểu thức cần tìm cực trị '{template.objective}' không có trong đề bài")
+        judge.target_definitions(objective, hypotheses)
         sense = _MIN if template.sense == "min" else _MAX
         if not sense.search(scope.words):  # min asked as min, max as max
             judge.reasons.append(f"đề bài không hỏi giá trị {'nhỏ' if template.sense == 'min' else 'lớn'} nhất")
