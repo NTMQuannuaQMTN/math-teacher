@@ -231,7 +231,9 @@ def formalize_figure_repair(problems: list[str]) -> str:
             "each point is on). Return the corrected full formalization JSON (all parts and the figure).")
 
 
-HINTS_SYSTEM = """You write progressive hints in Vietnamese for a Grade 9 student preparing for Toán chuyên vào 10.
+HINTS_SYSTEM = """Mathematics in a hint must quote the exact notation of an expression or relation already written in the supplied proof steps. Do not introduce a new identity, change a sign, rename a variable or omit a factor. Prefer short method guidance when no source formula is needed.
+
+You write progressive hints in Vietnamese for a Grade 9 student preparing for Toán chuyên vào 10.
 You are given a problem and its complete, checked solution. Write 3 to 5 hints, each more specific than the last:
 1. "concept": which knowledge or tool is relevant (no computation).
 2. "observation": a useful transformation or thing to notice.

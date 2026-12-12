@@ -59,8 +59,8 @@ def make_catalog(price_in: str = "1.00", price_out: str = "4.00", currency: str 
 CRITIQUE_OK = json.dumps({"verdict": "correct", "issues": [], "confidence": 0.9})
 HINTS_REPLY = json.dumps({"hints": [
     {"level": "concept", "text_vi": "Em hãy nhớ lại cách phân tích tam thức bậc hai thành nhân tử."},
-    {"level": "observation", "text_vi": "Tìm hai số có tổng bằng $5$ và tích bằng $6$."},
-    {"level": "strategy", "text_vi": "Đưa phương trình về dạng tích $A \\cdot B = 0$ rồi xét từng nhân tử."},
+    {"level": "observation", "text_vi": "Em hãy xác định các hệ số và tìm cách nhóm các hạng tử."},
+    {"level": "strategy", "text_vi": "Em hãy áp dụng tính chất tích bằng không sau khi phân tích thành nhân tử."},
 ]}, ensure_ascii=False)
 
 

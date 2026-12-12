@@ -1,0 +1,1098 @@
+{
+  "hanoi-current": {
+    "id": "248db057-2ac6-4dd9-b596-e33a1a1c1eef",
+    "question_id": "f4eb2856-8da9-4232-82e3-dd58f8c9d628",
+    "owner_id": "a48fa9dd-e721-4a39-9504-31f0a359562d",
+    "question_version": 1,
+    "cache_key": "cc3866addc1787ed13aac0974f6d9e8d6fde6b4f78d89476f8b1991a6f46650c",
+    "status": "done",
+    "verification_status": "UNVERIFIED",
+    "curriculum_status": "COMPLIANT",
+    "topics": [
+      "algebra",
+      "combinatorics"
+    ],
+    "result": {
+      "hints": [
+        {
+          "level": "concept",
+          "text_vi": "Em hãy nhớ lại định nghĩa xác suất cổ điển: $P(A) = \\frac{n(A)}{n(\\Omega)}$, trong đó $n(\\Omega)$ là tổng số phần tử của không gian mẫu và $n(A)$ là số phần tử thuận lợi cho biến cố $A$."
+        },
+        {
+          "level": "observation",
+          "text_vi": "Tổng của hai số chính phương liên tiếp có dạng $k^2 + (k+1)^2 = 2k^2 + 2k + 1$ với $k \\in \\mathbb{N}$. Em hãy giải bất phương trình $2k^2 + 2k + 1 < 125$ để tìm các giá trị nguyên của $k$ thỏa mãn."
+        },
+        {
+          "level": "strategy",
+          "text_vi": "Từ hệ phương trình đã cho, em hãy thay $a = -b - c$ vào phương trình bậc hai để khử biến $a$, sau đó biến đổi vế trái thành tổng của các bình phương."
+        },
+        {
+          "level": "key_step",
+          "text_vi": "Sau khi thay và rút gọn, phương trình sẽ có dạng $(b - c - 1)^2 + (c - 1)^2 = 0$. Từ đây, em hãy suy ra giá trị của $c$ và $b$."
+        }
+      ],
+      "evidence": [
+        {
+          "data": null,
+          "kind": "value",
+          "part": "2)",
+          "detail": "Không đủ điểm hợp lệ để kiểm tra giá trị.",
+          "source": "formalization",
+          "outcome": "inconclusive",
+          "strength": "none"
+        }
+      ],
+      "solution": {
+        "parts": [
+          {
+            "label": "1)",
+            "steps": [
+              "Các số tự nhiên nhỏ hơn $125$ là $0,1,2,\\dots,124$, có tất cả $125$ số, mỗi số có khả năng như nhau.",
+              "Hai số chính phương liên tiếp có dạng $k^2$ và $(k+1)^2$ với $k \\in \\mathbb N$ (kể cả $k=0$). Khi đó tổng của chúng là $n=k^2+(k+1)^2=2k^2+2k+1$.",
+              "Điều kiện $n<125$ tương đương $2k^2+2k+1<125 \\Leftrightarrow k^2+k-62<0$.",
+              "Vì $(k+1)^2+(k+1)-(k^2+k)=2k+2>0$ nên $k^2+k$ tăng khi $k$ tăng. Ta có $7^2+7=56<62$ và $8^2+8=72>62$, do đó $k=0,1,2,3,4,5,6,7$.",
+              "Các số thỏa mãn là $1,5,13,25,41,61,85,113$, có tất cả $8$ số.",
+              "Xác suất của biến cố $A$ là $P(A)=\\frac{8}{125}$."
+            ],
+            "answer_kind": "value",
+            "machine_answer": {
+              "point": null,
+              "value": "8/125",
+              "solutions": null
+            },
+            "final_answer_latex": "Vậy xác suất của biến cố $A$ là $\\frac{8}{125}$."
+          },
+          {
+            "label": "2)",
+            "steps": [
+              "Từ $a+b+c=0$ suy ra $a=-b-c$.",
+              "Thay vào phương trình $a^2+c^2-4bc-2b+2=0$, ta được $(-b-c)^2+c^2-4bc-2b+2=0$.",
+              "Rút gọn: $b^2+2bc+c^2+c^2-4bc-2b+2=0 \\Leftrightarrow b^2-2bc+2c^2-2b+2=0$.",
+              "Ta có $b^2-2bc+2c^2-2b+2=(b-c-1)^2+(c-1)^2$ (khai triển vế phải thu được vế trái).",
+              "Do đó $(b-c-1)^2+(c-1)^2=0$. Vì mỗi bình phương không âm, nên $b-c-1=0$ và $c-1=0$, suy ra $c=1$ và $b=2$.",
+              "Từ $a+b+c=0$ suy ra $a=-b-c=-2-1=-3$.",
+              "Vậy $M=abc=(-3)\\cdot 2\\cdot 1=-6$."
+            ],
+            "answer_kind": "value",
+            "machine_answer": {
+              "point": null,
+              "value": "-6",
+              "solutions": null
+            },
+            "final_answer_latex": "Vậy giá trị của biểu thức $M$ là $-6$."
+          }
+        ],
+        "solved": true,
+        "techniques": [
+          "counting",
+          "substitution",
+          "algebraic_identities",
+          "inequality_basic"
+        ],
+        "approach_vi": "Câu 1: đếm các số có dạng $k^2+(k+1)^2$ nhỏ hơn $125$. Câu 2: thay $a=-b-c$, rút gọn thành tổng hai bình phương bằng $0$ để suy ra $c=1, b=2, a=-3$.",
+        "unsolved_reason_vi": null
+      },
+      "verdicts": [
+        {
+          "label": "1)",
+          "status": "UNVERIFIED",
+          "reason_vi": "Chưa chuyển được ý này thành dạng kiểm tra tự động."
+        },
+        {
+          "label": "2)",
+          "status": "UNVERIFIED",
+          "reason_vi": "Không đủ điểm hợp lệ để kiểm tra giá trị."
+        }
+      ],
+      "acceptance": {
+        "reason": "accepted",
+        "version": 1,
+        "examiner": "reviewed",
+        "findings": [],
+        "message_vi": null,
+        "unresolved": null,
+        "attempt_status": "UNVERIFIED",
+        "reviewed_digest": "db7ff77416403dca",
+        "solution_digest": "db7ff77416403dca",
+        "carried_findings": 0,
+        "on_deleted_steps": [],
+        "attempt_curriculum_status": "COMPLIANT"
+      },
+      "formalization": {
+        "parts": [
+          {
+            "task": "compute",
+            "label": "1",
+            "template": null
+          },
+          {
+            "task": "compute",
+            "label": "2",
+            "template": {
+              "kind": "value",
+              "relations": [
+                "a + b + c == 0",
+                "a^2 + c^2 - 4*b*c - 2*b + 2 == 0",
+                "M == a*b*c"
+              ],
+              "variables": [
+                "a",
+                "b",
+                "c",
+                "M"
+              ],
+              "expression": "M"
+            }
+          }
+        ],
+        "figure": null
+      },
+      "curriculum_findings": [],
+      "formalization_trust": {
+        "1": {
+          "reasons": [],
+          "trusted": true
+        },
+        "2": {
+          "reasons": [],
+          "trusted": true
+        }
+      }
+    },
+    "trace": [
+      {
+        "ms": 0,
+        "state": "classify",
+        "topics": [
+          "algebra",
+          "combinatorics"
+        ]
+      },
+      {
+        "ms": 7306,
+        "parts": 2,
+        "state": "formalize",
+        "repaired": true,
+        "templates": [
+          null,
+          "value"
+        ],
+        "figure_repaired": false
+      },
+      {
+        "ms": 10597,
+        "model": "qwen3.8:27b",
+        "state": "solve",
+        "cost_sgd": "0.008769",
+        "thinking": false
+      },
+      {
+        "ms": 1597,
+        "state": "verify",
+        "status": "INCORRECT"
+      },
+      {
+        "ms": 2,
+        "state": "curriculum",
+        "status": "COMPLIANT_WITH_WARNINGS"
+      },
+      {
+        "ms": 99486,
+        "model": "qwen3.8:27b",
+        "state": "revise",
+        "cost_sgd": "0.061217",
+        "thinking": true
+      },
+      {
+        "ms": 818,
+        "state": "verify",
+        "status": "UNVERIFIED"
+      },
+      {
+        "ms": 1,
+        "state": "curriculum",
+        "status": "COMPLIANT"
+      },
+      {
+        "ms": 634,
+        "gaps": 0,
+        "state": "critique",
+        "errors": 0,
+        "verdict": "correct"
+      },
+      {
+        "ms": 2418,
+        "state": "edit",
+        "edited": true,
+        "parts_edited": 0,
+        "steps_removed": 0
+      },
+      {
+        "ms": 4021,
+        "hints": 4,
+        "state": "hints",
+        "dropped": 0
+      }
+    ],
+    "attempts": 2,
+    "cost_sgd": "0.086234",
+    "from_cache": false,
+    "pipeline_version": "solve-2026.11.5",
+    "policy_version": "curriculum-2026.11-v1.7",
+    "error_code": null,
+    "error_message": null,
+    "job_id": "247c3a8e-07cc-4edf-88ed-0cc51ec80d66",
+    "created_at": "2026-12-11 16:09:33.667347+00:00",
+    "updated_at": "2026-12-11 16:11:41.813053+00:00"
+  },
+  "hanoi-proof-first": {
+    "id": "99dff9e2-58c1-4377-8308-2c914de6f456",
+    "question_id": "f0e269e2-742c-49ac-86a7-c478066b886e",
+    "owner_id": "3e2899bc-8724-450d-be7a-54f6f3ec2194",
+    "question_version": 1,
+    "cache_key": "cc3866addc1787ed13aac0974f6d9e8d6fde6b4f78d89476f8b1991a6f46650c",
+    "status": "done",
+    "verification_status": "UNVERIFIED",
+    "curriculum_status": "COMPLIANT",
+    "topics": [
+      "algebra",
+      "combinatorics"
+    ],
+    "result": {
+      "hints": [
+        {
+          "level": "concept",
+          "text_vi": "Em hãy nhớ lại định nghĩa xác suất cổ điển và cách biểu diễn một số chính phương liên tiếp dưới dạng đại số."
+        },
+        {
+          "level": "observation",
+          "text_vi": "Em hãy thiết lập bất phương trình $2k^2 + 2k + 1 < 125$ để tìm các giá trị nguyên không âm của $k$ thỏa mãn điều kiện đề bài."
+        },
+        {
+          "level": "strategy",
+          "text_vi": "Với câu 2, em hãy thay $a = -b-c$ vào phương trình thứ hai để biến đổi nó thành phương trình bậc hai theo ẩn $c$."
+        },
+        {
+          "level": "key_step",
+          "text_vi": "Em hãy tính biệt thức $\\Delta_c$ của phương trình bậc hai theo $c$ vừa tìm được và sử dụng điều kiện $\\Delta_c \\ge 0$ để xác định giá trị của $b$."
+        }
+      ],
+      "evidence": [
+        {
+          "data": {
+            "reasons": [
+              "giả thiết 'p = 8 / 125' không có trong đề bài (một ẩn được gán thẳng một hằng số: có thể là đáp số đoán trước)",
+              "đại lượng cần tính 'p' không được viết trong đề bài"
+            ],
+            "quarantined": true
+          },
+          "kind": "value",
+          "part": "1)",
+          "detail": "Mẫu kiểm tra tự động của ý này không được đề bài hỗ trợ nên không dùng để chấm: giả thiết 'p = 8 / 125' không có trong đề bài (một ẩn được gán thẳng một hằng số: có thể là đáp số đoán trước); đại lượng cần tính 'p' không được viết trong đề bài",
+          "source": "formalization",
+          "outcome": "inconclusive",
+          "strength": "none"
+        },
+        {
+          "data": {
+            "reasons": [
+              "định nghĩa 'M=abc' của đại lượng cần tính bị bỏ qua"
+            ],
+            "quarantined": true
+          },
+          "kind": "value",
+          "part": "2)",
+          "detail": "Mẫu kiểm tra tự động của ý này không được đề bài hỗ trợ nên không dùng để chấm: định nghĩa 'M=abc' của đại lượng cần tính bị bỏ qua",
+          "source": "formalization",
+          "outcome": "inconclusive",
+          "strength": "none"
+        }
+      ],
+      "solution": {
+        "parts": [
+          {
+            "label": "1)",
+            "steps": [
+              "Gọi $n$ là số tự nhiên được chọn. Vì $n < 125$ nên $n \\in \\{0, 1, \\dots, 124\\}$, có tất cả $125$ số.",
+              "Biến cố $A$ xảy ra khi $n$ viết được dưới dạng tổng của hai số chính phương liên tiếp. Gọi hai số đó là $k^2$ và $(k+1)^2$ với $k$ là số nguyên không âm.",
+              "Ta có $n = k^2 + (k+1)^2 = 2k^2 + 2k + 1$.",
+              "Điều kiện $n < 125$ tương đương với $2k^2 + 2k + 1 < 125 \\Leftrightarrow 2k^2 + 2k - 124 < 0 \\Leftrightarrow k^2 + k - 62 < 0$.",
+              "Xét các giá trị của $k \\ge 0$:",
+              "$k=0 \\Rightarrow n=1$;",
+              "$k=1 \\Rightarrow n=5$;",
+              "$k=2 \\Rightarrow n=13$;",
+              "$k=3 \\Rightarrow n=25$;",
+              "$k=4 \\Rightarrow n=41$;",
+              "$k=5 \\Rightarrow n=61$;",
+              "$k=6 \\Rightarrow n=85$;",
+              "$k=7 \\Rightarrow n=113$;",
+              "$k=8 \\Rightarrow n=145 > 125$ (loại).",
+              "Các giá trị của $n$ thỏa mãn là $1, 5, 13, 25, 41, 61, 85, 113$. Có tất cả $8$ số thuận lợi.",
+              "Xác suất của biến cố $A$ là $P(A) = \\frac{8}{125}$."
+            ],
+            "answer_kind": "value",
+            "machine_answer": {
+              "point": null,
+              "value": "8/125",
+              "solutions": null
+            },
+            "final_answer_latex": "Xác suất của biến cố $A$ là $\\frac{8}{125}$."
+          },
+          {
+            "label": "2)",
+            "steps": [
+              "Từ $a+b+c=0$, ta có $a = -b-c$.",
+              "Thay $a = -b-c$ vào biểu thức $a^2+c^2$, ta được $a^2+c^2 = (-b-c)^2+c^2 = b^2+2bc+c^2+c^2 = b^2+2bc+2c^2$.",
+              "Thay vào phương trình $a^2+c^2-4bc-2b+2=0$, ta có $b^2+2bc+2c^2-4bc-2b+2=0$.",
+              "Sắp xếp lại, ta được phương trình bậc hai theo $c$: $2c^2-2bc+b^2-2b+2=0$.",
+              "Vì $c$ là số thực nên biệt thức của phương trình này phải không âm: $\\Delta_c \\ge 0$.",
+              "Tính biệt thức: $\\Delta_c = (-2b)^2 - 4(2)(b^2-2b+2) = 4b^2 - 8b^2 + 16b - 16 = -4b^2 + 16b - 16$.",
+              "Ta có $\\Delta_c = -4(b^2-4b+4) = -4(b-2)^2$.",
+              "Vì $\\Delta_c \\ge 0$ và $-4(b-2)^2 \\le 0$ với mọi $b$, nên $\\Delta_c = 0 \\Leftrightarrow b=2$.",
+              "Với $b=2$, phương trình trở thành $2c^2-4c+2=0 \\Leftrightarrow c^2-2c+1=0 \\Leftrightarrow (c-1)^2=0 \\Leftrightarrow c=1$.",
+              "Khi đó $a = -b-c = -2-1 = -3$.",
+              "Kiểm tra: $a+b+c = -3+2+1=0$ (thỏa mãn). $a^2+c^2-4bc-2b+2 = 9+1-8-4+2=0$ (thỏa mãn).",
+              "Tính $M = abc = (-3) \\cdot 2 \\cdot 1 = -6$."
+            ],
+            "answer_kind": "value",
+            "machine_answer": {
+              "point": null,
+              "value": "-6",
+              "solutions": null
+            },
+            "final_answer_latex": "Giá trị của biểu thức $M$ là $-6$."
+          }
+        ],
+        "solved": true,
+        "techniques": [
+          "counting",
+          "linear_quadratic_equations",
+          "substitution",
+          "algebraic_identities"
+        ],
+        "approach_vi": "Câu 1: Liệt kê các cặp số chính phương liên tiếp có tổng nhỏ hơn 125 để đếm số thuận lợi. Câu 2: Dùng điều kiện a+b+c=0 để biến đổi phương trình thứ hai thành phương trình bậc hai theo c, xét biệt thức để tìm b, từ đó tính M.",
+        "unsolved_reason_vi": null
+      },
+      "verdicts": [
+        {
+          "label": "1)",
+          "status": "UNVERIFIED",
+          "reason_vi": "Mẫu kiểm tra tự động của ý này không được đề bài hỗ trợ nên không dùng để chấm (giả thiết 'p = 8 / 125' không có trong đề bài (một ẩn được gán thẳng một hằng số: có thể là đáp số đoán trước); đại lượng cần tính 'p' không được viết trong đề bài)."
+        },
+        {
+          "label": "2)",
+          "status": "UNVERIFIED",
+          "reason_vi": "Mẫu kiểm tra tự động của ý này không được đề bài hỗ trợ nên không dùng để chấm (định nghĩa 'M=abc' của đại lượng cần tính bị bỏ qua)."
+        }
+      ],
+      "acceptance": {
+        "reason": "accepted",
+        "version": 1,
+        "examiner": "reviewed",
+        "findings": [],
+        "message_vi": null,
+        "unresolved": null,
+        "attempt_status": "UNVERIFIED",
+        "reviewed_digest": "71a723b53a8808a8",
+        "solution_digest": "71a723b53a8808a8",
+        "carried_findings": 0,
+        "on_deleted_steps": [],
+        "attempt_curriculum_status": "COMPLIANT"
+      },
+      "formalization": {
+        "parts": [
+          {
+            "task": "compute",
+            "label": "1)",
+            "template": {
+              "kind": "value",
+              "relations": [
+                "p = 8 / 125"
+              ],
+              "variables": [
+                "p"
+              ],
+              "expression": "p"
+            }
+          },
+          {
+            "task": "compute",
+            "label": "2)",
+            "template": {
+              "kind": "value",
+              "relations": [
+                "a + b + c = 0",
+                "a^2 + c^2 - 4*b*c - 2*b + 2 = 0"
+              ],
+              "variables": [
+                "a",
+                "b",
+                "c",
+                "M"
+              ],
+              "expression": "M"
+            }
+          }
+        ],
+        "figure": null
+      },
+      "curriculum_findings": [],
+      "formalization_trust": {
+        "1": {
+          "reasons": [
+            "giả thiết 'p = 8 / 125' không có trong đề bài (một ẩn được gán thẳng một hằng số: có thể là đáp số đoán trước)",
+            "đại lượng cần tính 'p' không được viết trong đề bài"
+          ],
+          "trusted": false
+        },
+        "2": {
+          "reasons": [
+            "định nghĩa 'M=abc' của đại lượng cần tính bị bỏ qua"
+          ],
+          "trusted": false
+        }
+      }
+    },
+    "trace": [
+      {
+        "ms": 0,
+        "state": "classify",
+        "topics": [
+          "algebra",
+          "combinatorics"
+        ]
+      },
+      {
+        "ms": 6159,
+        "parts": 2,
+        "state": "formalize",
+        "repaired": true,
+        "templates": [
+          "value",
+          "value"
+        ],
+        "quarantined": {
+          "1": [
+            "giả thiết 'p = 8 / 125' không có trong đề bài (một ẩn được gán thẳng một hằng số: có thể là đáp số đoán trước)",
+            "đại lượng cần tính 'p' không được viết trong đề bài"
+          ],
+          "2": [
+            "định nghĩa 'M=abc' của đại lượng cần tính bị bỏ qua"
+          ]
+        },
+        "figure_repaired": false
+      },
+      {
+        "ms": 7256,
+        "model": "qwen3.8:27b",
+        "state": "solve",
+        "cost_sgd": "0.007003",
+        "thinking": false
+      },
+      {
+        "ms": 0,
+        "state": "verify",
+        "status": "UNVERIFIED"
+      },
+      {
+        "ms": 1,
+        "state": "curriculum",
+        "status": "COMPLIANT_WITH_WARNINGS"
+      },
+      {
+        "ms": 1818,
+        "gaps": 0,
+        "state": "critique",
+        "errors": 0,
+        "verdict": "has_issues"
+      },
+      {
+        "ms": 6374,
+        "model": "qwen3.8:27b",
+        "state": "revise",
+        "cost_sgd": "0.007425",
+        "thinking": false
+      },
+      {
+        "ms": 0,
+        "state": "verify",
+        "status": "UNVERIFIED"
+      },
+      {
+        "ms": 2,
+        "state": "curriculum",
+        "status": "COMPLIANT"
+      },
+      {
+        "ms": 613,
+        "gaps": 0,
+        "state": "critique",
+        "errors": 0,
+        "verdict": "correct"
+      },
+      {
+        "ms": 2430,
+        "state": "edit",
+        "edited": true,
+        "parts_edited": 0,
+        "steps_removed": 0
+      },
+      {
+        "ms": 3248,
+        "hints": 4,
+        "state": "hints",
+        "dropped": 0
+      }
+    ],
+    "attempts": 2,
+    "cost_sgd": "0.032976",
+    "from_cache": false,
+    "pipeline_version": "solve-2026.11.5",
+    "policy_version": "curriculum-2026.11-v1.7",
+    "error_code": null,
+    "error_message": null,
+    "job_id": "34b427ff-1a65-430a-86c4-2290be22dec9",
+    "created_at": "2026-12-11 16:11:42.263106+00:00",
+    "updated_at": "2026-12-11 16:12:11.946518+00:00"
+  },
+  "dhsp-current": {
+    "id": "ebd2fc46-62b6-4fbc-a4c7-46863e0310ea",
+    "question_id": "775f9d7e-5001-47fa-a9a2-9fe007d52192",
+    "owner_id": "bc504f7e-c96f-4e0c-aa8b-5b14be53a5df",
+    "question_version": 1,
+    "cache_key": "75ecc9aba37f2b7c77a90a1ade95d4ae0d10027423682072bc53a59961d9d639",
+    "status": "done",
+    "verification_status": "UNVERIFIED",
+    "curriculum_status": "COMPLIANT",
+    "topics": [
+      "algebra"
+    ],
+    "result": {
+      "hints": [
+        {
+          "level": "concept",
+          "text_vi": "Em hãy nhớ lại điều kiện để căn thức $\\sqrt{A}$ xác định là $A \\ge 0$, và tính chất: nếu $A, B \\ge 0$ thì $A=B \\Leftrightarrow A^2=B^2$."
+        },
+        {
+          "level": "observation",
+          "text_vi": "Từ giả thiết $x^2=y+z$, em hãy thử khai triển bình phương vế phải của đẳng thức cần chứng minh để thấy xuất hiện $\\sqrt{x^2-z}$ và $\\sqrt{x^2+y}$."
+        },
+        {
+          "level": "strategy",
+          "text_vi": "Em hãy bình phương hai vế của đẳng thức trong câu a, sử dụng $x^2=y+z$ để đơn giản hóa biểu thức dưới dấu căn, rồi so sánh với bình phương vế trái."
+        },
+        {
+          "level": "key_step",
+          "text_vi": "Đặt $a=\\sqrt{x-\\sqrt y}$ và $b=\\sqrt{x-\\sqrt z}$, em hãy tìm cách biểu diễn $\\sqrt{x+\\sqrt z}$ và $\\sqrt{x+\\sqrt y}$ theo $a, b$ bằng cách áp dụng kết quả câu a và một đẳng thức tương tự."
+        },
+        {
+          "level": "key_step",
+          "text_vi": "Sau khi thay các biểu thức theo $a, b$ vào $T$, em sẽ thu được mẫu số có dạng $(1+\\sqrt{2})(a+b)$, hãy rút gọn phân thức và khử mẫu."
+        }
+      ],
+      "evidence": [
+        {
+          "data": {
+            "error": "ExpressionError: cannot sample under these equality constraints"
+          },
+          "kind": "identity",
+          "part": "a)",
+          "detail": "Không chạy được phép kiểm tra (biểu thức không hợp lệ).",
+          "source": "formalization",
+          "outcome": "error",
+          "strength": "none"
+        },
+        {
+          "data": null,
+          "kind": "value",
+          "part": "b)",
+          "detail": "Giá trị bằng sqrt(2)-1 tại 265 điểm ngẫu nhiên thỏa mãn đề bài (chưa phải chứng minh).",
+          "source": "formalization",
+          "outcome": "confirmed",
+          "strength": "sampled"
+        }
+      ],
+      "solution": {
+        "parts": [
+          {
+            "label": "a)",
+            "steps": [
+              "Vì $x,y,z>0$ và $x^2=y+z$, ta có $x^2>y$ và $x^2>z$, suy ra $x>\\sqrt y$ và $x>\\sqrt z$. Do đó các căn thức trong đề bài đều xác định.",
+              "Ta có $x+\\sqrt z>x-\\sqrt z>0$, nên $\\sqrt{x+\\sqrt z}>\\sqrt{x-\\sqrt z}$; vế phải của đẳng thức cần chứng minh dương. Vế trái cũng dương.",
+              "Bình phương hai vế. Vế trái bình phương bằng $2(x-\\sqrt y)$.",
+              "Vế phải bình phương bằng $(\\sqrt{x+\\sqrt z}-\\sqrt{x-\\sqrt z})^2=(x+\\sqrt z)+(x-\\sqrt z)-2\\sqrt{(x+\\sqrt z)(x-\\sqrt z)}=2x-2\\sqrt{x^2-z}$.",
+              "Vì $x^2=y+z$ nên $x^2-z=y$. Do đó vế phải bình phương bằng $2x-2\\sqrt y=2(x-\\sqrt y)$, bằng bình phương vế trái.",
+              "Vì hai vế đều không âm và bình phương của chúng bằng nhau, nên đẳng thức đúng."
+            ],
+            "answer_kind": "proof",
+            "machine_answer": {
+              "point": null,
+              "value": null,
+              "solutions": null
+            },
+            "final_answer_latex": "Đẳng thức $\\sqrt{2(x-\\sqrt y)}=\\sqrt{x+\\sqrt z}-\\sqrt{x-\\sqrt z}$ được chứng minh."
+          },
+          {
+            "label": "b)",
+            "steps": [
+              "Đặt $a=\\sqrt{x-\\sqrt y}$ và $b=\\sqrt{x-\\sqrt z}$. Vì $x>\\sqrt y$ và $x>\\sqrt z$ nên $a,b>0$.",
+              "Từ câu a, ta có $\\sqrt{2(x-\\sqrt y)}=\\sqrt{x+\\sqrt z}-\\sqrt{x-\\sqrt z}$, tức là $\\sqrt2\\,a=\\sqrt{x+\\sqrt z}-b$. Suy ra $\\sqrt{x+\\sqrt z}=b+\\sqrt2\\,a$.",
+              "Tương tự, vì $x^2-y=z$, ta có $\\sqrt{2(x-\\sqrt z)}=\\sqrt{x+\\sqrt y}-\\sqrt{x-\\sqrt y}$. Thật vậy, vế phải dương; bình phương vế phải được $2x-2\\sqrt{x^2-y}=2x-2\\sqrt z=2(x-\\sqrt z)$, bằng bình phương vế trái.",
+              "Do đó $\\sqrt2\\,b=\\sqrt{x+\\sqrt y}-a$, suy ra $\\sqrt{x+\\sqrt y}=a+\\sqrt2\\,b$.",
+              "Thay vào $T$, ta có $T=\\dfrac{a+b}{(a+\\sqrt2\\,b)+(b+\\sqrt2\\,a)}=\\dfrac{a+b}{(1+\\sqrt2)(a+b)}$.",
+              "Vì $a+b>0$, ta có $T=\\dfrac{1}{1+\\sqrt2}$. Nhân tử và mẫu với $\\sqrt2-1$ được $T=\\dfrac{\\sqrt2-1}{2-1}=\\sqrt2-1$."
+            ],
+            "answer_kind": "value",
+            "machine_answer": {
+              "point": null,
+              "value": "sqrt(2)-1",
+              "solutions": null
+            },
+            "final_answer_latex": "Vậy $T=\\sqrt{2}-1$."
+          }
+        ],
+        "solved": true,
+        "techniques": [
+          "radicals",
+          "algebraic_identities",
+          "substitution"
+        ],
+        "approach_vi": "Câu a được chứng minh bằng cách bình phương hai vế sau khi kiểm tra dấu. Câu b đặt $a=\\sqrt{x-\\sqrt y}$, $b=\\sqrt{x-\\sqrt z}$, dùng kết quả câu a và đẳng thức tương tự để biểu diễn các căn còn lại, rồi rút gọn $T$.",
+        "unsolved_reason_vi": null
+      },
+      "verdicts": [
+        {
+          "label": "a)",
+          "status": "UNVERIFIED",
+          "reason_vi": "Không chạy được phép kiểm tra (biểu thức không hợp lệ)."
+        },
+        {
+          "label": "b)",
+          "status": "PARTIALLY_VERIFIED",
+          "reason_vi": "Giá trị bằng sqrt(2)-1 tại 265 điểm ngẫu nhiên thỏa mãn đề bài (chưa phải chứng minh)."
+        }
+      ],
+      "acceptance": {
+        "reason": "accepted",
+        "version": 1,
+        "examiner": "reviewed",
+        "findings": [],
+        "message_vi": null,
+        "unresolved": null,
+        "attempt_status": "UNVERIFIED",
+        "reviewed_digest": "3ffd2cff35a96cee",
+        "solution_digest": "3ffd2cff35a96cee",
+        "carried_findings": 0,
+        "on_deleted_steps": [],
+        "attempt_curriculum_status": "COMPLIANT"
+      },
+      "formalization": {
+        "parts": [
+          {
+            "task": "prove",
+            "label": "a",
+            "template": {
+              "lhs": "sqrt(2*(x-sqrt(y)))",
+              "rhs": "sqrt(x+sqrt(z))-sqrt(x-sqrt(z))",
+              "kind": "identity",
+              "positive": true,
+              "variables": [
+                "x",
+                "y",
+                "z"
+              ],
+              "conditions": [
+                "x>0",
+                "y>0",
+                "z>0",
+                "x^2=y+z"
+              ]
+            }
+          },
+          {
+            "task": "compute",
+            "label": "b",
+            "template": {
+              "kind": "value",
+              "relations": [
+                "x^2=y+z",
+                "x>0",
+                "y>0",
+                "z>0"
+              ],
+              "variables": [
+                "x",
+                "y",
+                "z"
+              ],
+              "expression": "(sqrt(x-sqrt(y))+sqrt(x-sqrt(z)))/(sqrt(x+sqrt(y))+sqrt(x+sqrt(z)))"
+            }
+          }
+        ],
+        "figure": null
+      },
+      "curriculum_findings": [],
+      "formalization_trust": {
+        "a": {
+          "reasons": [],
+          "trusted": true
+        },
+        "b": {
+          "reasons": [],
+          "trusted": true
+        }
+      }
+    },
+    "trace": [
+      {
+        "ms": 0,
+        "state": "classify",
+        "topics": [
+          "algebra"
+        ]
+      },
+      {
+        "ms": 4619,
+        "parts": 2,
+        "state": "formalize",
+        "repaired": false,
+        "templates": [
+          "identity",
+          "value"
+        ],
+        "figure_repaired": false
+      },
+      {
+        "ms": 12164,
+        "model": "qwen3.8:27b",
+        "state": "solve",
+        "cost_sgd": "0.010314",
+        "thinking": false
+      },
+      {
+        "ms": 1101,
+        "state": "verify",
+        "status": "INCORRECT"
+      },
+      {
+        "ms": 3,
+        "state": "curriculum",
+        "status": "COMPLIANT_WITH_WARNINGS"
+      },
+      {
+        "ms": 35136,
+        "model": "qwen3.8:27b",
+        "state": "revise",
+        "cost_sgd": "0.025391",
+        "thinking": true
+      },
+      {
+        "ms": 1023,
+        "state": "verify",
+        "status": "UNVERIFIED"
+      },
+      {
+        "ms": 1,
+        "state": "curriculum",
+        "status": "COMPLIANT"
+      },
+      {
+        "ms": 675,
+        "gaps": 0,
+        "state": "critique",
+        "errors": 0,
+        "verdict": "correct"
+      },
+      {
+        "ms": 2142,
+        "state": "edit",
+        "edited": true,
+        "parts_edited": 0,
+        "steps_removed": 0
+      },
+      {
+        "ms": 4431,
+        "hints": 5,
+        "state": "hints",
+        "dropped": 0
+      }
+    ],
+    "attempts": 2,
+    "cost_sgd": "0.045929",
+    "from_cache": false,
+    "pipeline_version": "solve-2026.11.5",
+    "policy_version": "curriculum-2026.11-v1.7",
+    "error_code": null,
+    "error_message": null,
+    "job_id": "f2cc0507-8da7-4056-8937-d05d2565451a",
+    "created_at": "2026-12-11 16:12:44.504788+00:00",
+    "updated_at": "2026-12-11 16:13:47.103768+00:00"
+  },
+  "dhsp-proof-first": {
+    "id": "7e2a72d9-459d-49c4-83e0-c779eb5ab04f",
+    "question_id": "dc310c28-aafe-4852-9bf5-e9ac2292d893",
+    "owner_id": "1aea2c2e-6991-4d54-9b82-18e5598c8ce0",
+    "question_version": 1,
+    "cache_key": "75ecc9aba37f2b7c77a90a1ade95d4ae0d10027423682072bc53a59961d9d639",
+    "status": "done",
+    "verification_status": "UNVERIFIED",
+    "curriculum_status": "COMPLIANT",
+    "topics": [
+      "algebra"
+    ],
+    "result": {
+      "hints": [
+        {
+          "level": "concept",
+          "text_vi": "Em hãy nhớ lại hằng đẳng thức $(A-B)^2 = A^2 - 2AB + B^2$ và cách bình phương hai vế của một đẳng thức chứa căn thức để loại bỏ dấu căn."
+        },
+        {
+          "level": "observation",
+          "text_vi": "Khi bình phương vế phải $\\sqrt{x+\\sqrt{z}}-\\sqrt{x-\\sqrt{z}}$, em sẽ xuất hiện số hạng $\\sqrt{(x+\\sqrt{z})(x-\\sqrt{z})}$. Hãy sử dụng giả thiết $x^2=y+z$ để rút gọn biểu thức dưới dấu căn này."
+        },
+        {
+          "level": "strategy",
+          "text_vi": "Với câu b, em hãy đặt ẩn phụ $a=\\sqrt{x-\\sqrt{y}}$ và $b=\\sqrt{x-\\sqrt{z}}$. Sau đó, sử dụng tích $(x-\\sqrt{y})(x+\\sqrt{y})=x^2-y$ và giả thiết đã cho để biểu diễn $\\sqrt{x+\\sqrt{y}}$ và $\\sqrt{x+\\sqrt{z}}$ theo $a, b, y, z$."
+        },
+        {
+          "level": "key_step",
+          "text_vi": "Một kết quả trung gian quan trọng là từ câu a, em có thể suy ra mối liên hệ giữa $a, b$ và $\\sqrt{y}, \\sqrt{z}$, cụ thể là $\\sqrt{2}ab = \\sqrt{y} + \\sqrt{z} - x$."
+        },
+        {
+          "level": "key_step",
+          "text_vi": "Khi thay vào mẫu số của $T$, em sẽ cần tính $b\\sqrt{z} + a\\sqrt{y}$. Hãy thử biến đổi biểu thức này thành $(a+b)ab(\\sqrt{2}+1)$ để rút gọn phân số."
+        }
+      ],
+      "evidence": [
+        {
+          "data": {
+            "error": "ExpressionError: cannot sample under these equality constraints"
+          },
+          "kind": "identity",
+          "part": "a)",
+          "detail": "Không chạy được phép kiểm tra (biểu thức không hợp lệ).",
+          "source": "formalization",
+          "outcome": "error",
+          "strength": "none"
+        },
+        {
+          "data": null,
+          "kind": "value",
+          "part": "b)",
+          "detail": "Giá trị bằng sqrt(2) - 1 tại 265 điểm ngẫu nhiên thỏa mãn đề bài (chưa phải chứng minh).",
+          "source": "formalization",
+          "outcome": "confirmed",
+          "strength": "sampled"
+        }
+      ],
+      "solution": {
+        "parts": [
+          {
+            "label": "a)",
+            "steps": [
+              "Vì $x, y, z$ là các số thực dương và $x^2 = y + z$, ta có $x^2 > y$ và $x^2 > z$, suy ra $x > \\sqrt{y}$ và $x > \\sqrt{z}$ (do $x > 0$). Do đó các căn thức trong đề bài đều xác định.",
+              "Xét vế phải của đẳng thức cần chứng minh: $\\sqrt{x+\\sqrt{z}}-\\sqrt{x-\\sqrt{z}}$. Vì $x > \\sqrt{z} > 0$, ta có $\\sqrt{x+\\sqrt{z}} > \\sqrt{x-\\sqrt{z}}$, nên vế phải nhận giá trị dương.",
+              "Ta bình phương hai vế của đẳng thức cần chứng minh. Vế trái bình phương là: $\\left(\\sqrt{2(x-\\sqrt{y})}\\right)^2 = 2(x-\\sqrt{y}) = 2x - 2\\sqrt{y}$.",
+              "Vế phải bình phương là: $\\left(\\sqrt{x+\\sqrt{z}}-\\sqrt{x-\\sqrt{z}}\\right)^2 = (x+\\sqrt{z}) - 2\\sqrt{(x+\\sqrt{z})(x-\\sqrt{z})} + (x-\\sqrt{z}) = 2x - 2\\sqrt{x^2 - z}$.",
+              "Theo giả thiết $x^2 = y + z$, ta có $x^2 - z = y$. Thay vào biểu thức trên, vế phải bình phương trở thành $2x - 2\\sqrt{y}$.",
+              "Như vậy, bình phương của vế trái bằng bình phương của vế phải. Vì cả hai vế đều dương, nên $\\sqrt{2(x-\\sqrt{y})} = \\sqrt{x+\\sqrt{z}} - \\sqrt{x-\\sqrt{z}}$.",
+              "Đẳng thức được chứng minh."
+            ],
+            "answer_kind": "proof",
+            "machine_answer": {
+              "point": null,
+              "value": null,
+              "solutions": null
+            },
+            "final_answer_latex": "Đẳng thức $\\sqrt{2(x-\\sqrt{y})}=\\sqrt{x+\\sqrt{z}}-\\sqrt{x-\\sqrt{z}}$ được chứng minh."
+          },
+          {
+            "label": "b)",
+            "steps": [
+              "Đặt $a = \\sqrt{x-\\sqrt{y}}$ và $b = \\sqrt{x-\\sqrt{z}}$. Vì $x > \\sqrt{y}$ và $x > \\sqrt{z}$, nên $a > 0$ và $b > 0$.",
+              "Ta có $a^2 = x - \\sqrt{y}$ và $b^2 = x - \\sqrt{z}$.",
+              "Xét tích $a \\cdot \\sqrt{x+\\sqrt{y}} = \\sqrt{(x-\\sqrt{y})(x+\\sqrt{y})} = \\sqrt{x^2 - y}$. Vì $x^2 = y + z$, nên $x^2 - y = z$, do đó $a \\cdot \\sqrt{x+\\sqrt{y}} = \\sqrt{z}$.",
+              "Tương tự, $b \\cdot \\sqrt{x+\\sqrt{z}} = \\sqrt{(x-\\sqrt{z})(x+\\sqrt{z})} = \\sqrt{x^2 - z} = \\sqrt{y}$.",
+              "Từ đó, ta suy ra $\\sqrt{x+\\sqrt{y}} = \\frac{\\sqrt{z}}{a}$ và $\\sqrt{x+\\sqrt{z}} = \\frac{\\sqrt{y}}{b}$.",
+              "Thay vào biểu thức $T$, ta có: $T = \\frac{a + b}{\\frac{\\sqrt{z}}{a} + \\frac{\\sqrt{y}}{b}} = \\frac{ab(a+b)}{b\\sqrt{z} + a\\sqrt{y}}$.",
+              "Từ câu a, ta có $\\sqrt{2(x-\\sqrt{y})} = \\sqrt{x+\\sqrt{z}} - \\sqrt{x-\\sqrt{z}}$. Thay $a, b$ vào, ta được $\\sqrt{2}a = \\frac{\\sqrt{y}}{b} - b = \\frac{\\sqrt{y} - b^2}{b}$.",
+              "Biến đổi: $\\sqrt{2}ab = \\sqrt{y} - b^2 = \\sqrt{y} - (x - \\sqrt{z}) = \\sqrt{y} + \\sqrt{z} - x$.",
+              "Ta cần tính $b\\sqrt{z} + a\\sqrt{y}$. Từ $\\sqrt{2}ab = \\sqrt{y} + \\sqrt{z} - x$, ta có $\\sqrt{y} + \\sqrt{z} = x + \\sqrt{2}ab$.",
+              "Xét $b\\sqrt{z} + a\\sqrt{y}$. Ta có $b^2 = x - \\sqrt{z} \\Rightarrow \\sqrt{z} = x - b^2$ và $a^2 = x - \\sqrt{y} \\Rightarrow \\sqrt{y} = x - a^2$.",
+              "Thay vào: $b\\sqrt{z} + a\\sqrt{y} = b(x - b^2) + a(x - a^2) = x(a+b) - (a^3 + b^3)$.",
+              "Ta có $a^3 + b^3 = (a+b)(a^2 - ab + b^2)$. Do đó $b\\sqrt{z} + a\\sqrt{y} = x(a+b) - (a+b)(a^2 - ab + b^2) = (a+b)(x - a^2 + ab - b^2)$.",
+              "Thay $a^2 = x - \\sqrt{y}$ và $b^2 = x - \\sqrt{z}$ vào biểu thức trong ngoặc: $x - (x - \\sqrt{y}) + ab - (x - \\sqrt{z}) = \\sqrt{y} + \\sqrt{z} - x + ab$.",
+              "Từ bước 8, $\\sqrt{y} + \\sqrt{z} - x = \\sqrt{2}ab$. Vậy $b\\sqrt{z} + a\\sqrt{y} = (a+b)(\\sqrt{2}ab + ab) = (a+b)ab(\\sqrt{2} + 1)$.",
+              "Thay vào biểu thức của $T$: $T = \\frac{ab(a+b)}{(a+b)ab(\\sqrt{2} + 1)} = \\frac{1}{\\sqrt{2} + 1}$.",
+              "Rationalize mẫu: $T = \\frac{1}{\\sqrt{2} + 1} \\cdot \\frac{\\sqrt{2} - 1}{\\sqrt{2} - 1} = \\sqrt{2} - 1$."
+            ],
+            "answer_kind": "value",
+            "machine_answer": {
+              "point": null,
+              "value": "sqrt(2) - 1",
+              "solutions": null
+            },
+            "final_answer_latex": "Giá trị của $T$ là $\\sqrt{2} - 1$."
+          }
+        ],
+        "solved": true,
+        "techniques": [
+          "algebraic_identities",
+          "radicals",
+          "substitution"
+        ],
+        "approach_vi": "Sử dụng điều kiện $x^2=y+z$ để biến đổi các biểu thức chứa căn. Với câu a, bình phương hai vế và chứng minh hai vế bằng nhau. Với câu b, đặt $a=\\sqrt{x-\\sqrt{y}}$ và $b=\\sqrt{x-\\sqrt{z}}$, từ đó suy ra $\\sqrt{x+\\sqrt{y}}=\\frac{1}{a}$ và $\\sqrt{x+\\sqrt{z}}=\\frac{1}{b}$, thay vào $T$ để rút gọn.",
+        "unsolved_reason_vi": null
+      },
+      "verdicts": [
+        {
+          "label": "a)",
+          "status": "UNVERIFIED",
+          "reason_vi": "Không chạy được phép kiểm tra (biểu thức không hợp lệ)."
+        },
+        {
+          "label": "b)",
+          "status": "PARTIALLY_VERIFIED",
+          "reason_vi": "Giá trị bằng sqrt(2) - 1 tại 265 điểm ngẫu nhiên thỏa mãn đề bài (chưa phải chứng minh)."
+        }
+      ],
+      "acceptance": {
+        "reason": "accepted",
+        "version": 1,
+        "examiner": "reviewed",
+        "findings": [],
+        "message_vi": null,
+        "unresolved": null,
+        "attempt_status": "UNVERIFIED",
+        "reviewed_digest": "89e3701530839da4",
+        "solution_digest": "89e3701530839da4",
+        "carried_findings": 0,
+        "on_deleted_steps": [],
+        "attempt_curriculum_status": "COMPLIANT"
+      },
+      "formalization": {
+        "parts": [
+          {
+            "task": "prove",
+            "label": "a",
+            "template": {
+              "lhs": "sqrt(2*(x-sqrt(y)))",
+              "rhs": "sqrt(x+sqrt(z))-sqrt(x-sqrt(z))",
+              "kind": "identity",
+              "positive": true,
+              "variables": [
+                "x",
+                "y",
+                "z"
+              ],
+              "conditions": [
+                "x>0",
+                "y>0",
+                "z>0",
+                "x^2=y+z"
+              ]
+            }
+          },
+          {
+            "task": "compute",
+            "label": "b",
+            "template": {
+              "kind": "value",
+              "relations": [
+                "x^2=y+z",
+                "x>0",
+                "y>0",
+                "z>0"
+              ],
+              "variables": [
+                "x",
+                "y",
+                "z"
+              ],
+              "expression": "(sqrt(x-sqrt(y))+sqrt(x-sqrt(z)))/(sqrt(x+sqrt(y))+sqrt(x+sqrt(z)))"
+            }
+          }
+        ],
+        "figure": null
+      },
+      "curriculum_findings": [],
+      "formalization_trust": {
+        "a": {
+          "reasons": [],
+          "trusted": true
+        },
+        "b": {
+          "reasons": [],
+          "trusted": true
+        }
+      }
+    },
+    "trace": [
+      {
+        "ms": 0,
+        "state": "classify",
+        "topics": [
+          "algebra"
+        ]
+      },
+      {
+        "ms": 4680,
+        "parts": 2,
+        "state": "formalize",
+        "repaired": false,
+        "templates": [
+          "identity",
+          "value"
+        ],
+        "figure_repaired": false
+      },
+      {
+        "ms": 10717,
+        "model": "qwen3.8:27b",
+        "state": "solve",
+        "cost_sgd": "0.008304",
+        "thinking": false
+      },
+      {
+        "ms": 896,
+        "state": "verify",
+        "status": "UNVERIFIED"
+      },
+      {
+        "ms": 2,
+        "state": "curriculum",
+        "status": "COMPLIANT"
+      },
+      {
+        "ms": 670,
+        "gaps": 0,
+        "state": "critique",
+        "errors": 0,
+        "verdict": "correct"
+      },
+      {
+        "ms": 7845,
+        "state": "edit",
+        "edited": true,
+        "parts_edited": 0,
+        "steps_removed": 0
+      },
+      {
+        "ms": 6025,
+        "hints": 5,
+        "state": "hints",
+        "dropped": 0
+      }
+    ],
+    "attempts": 1,
+    "cost_sgd": "0.021160",
+    "from_cache": false,
+    "pipeline_version": "solve-2026.11.5",
+    "policy_version": "curriculum-2026.11-v1.7",
+    "error_code": null,
+    "error_message": null,
+    "job_id": "24f9a170-f07b-457e-b8db-2780d038b06c",
+    "created_at": "2026-12-11 16:12:12.370018+00:00",
+    "updated_at": "2026-12-11 16:12:44.080510+00:00"
+  }
+}

@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 
 from sqlalchemy import select
@@ -17,6 +17,7 @@ from ..curriculum.policy import load_policy
 from ..documents.service import get_owned_question
 from ..errors import Conflict, NotFound
 from ..models import GeometryFigure, Job, Question, Solution, SolutionAccess
+from ..tutoring.auxiliary import covered_presentation
 from ..verification import acceptance
 from ..workers.queue import enqueue
 from .schemas import PIPELINE_VERSION
@@ -123,7 +124,13 @@ async def get_solution(session: AsyncSession, owner_id: uuid.UUID, question_id: 
 
 def presented(solution: Solution) -> acceptance.Presented:
     """The stored solution as students may see it (the acceptance policy's single read path)."""
-    return acceptance.presented(solution.result, solution.verification_status, solution.curriculum_status)
+    view = acceptance.presented(solution.result, solution.verification_status, solution.curriculum_status)
+    if not view.trusted:
+        return view  # Optional-field filtering never clears a rejection or an examiner finding.
+    model = view.result.get("solution") or {}
+    shown, hints = covered_presentation(model, view.hints)
+    data = {**view.result, "solution": shown, "hints": hints}
+    return replace(view, result=data, hints=hints)
 
 
 def solution_hints(solution: Solution) -> list[dict[str, str]]:

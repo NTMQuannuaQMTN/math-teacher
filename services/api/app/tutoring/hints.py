@@ -17,6 +17,7 @@ from ..providers.base import ChatMessage
 from ..providers.gateway import CallContext, InvalidModelOutput, LLMGateway, ModelCallFailed
 from ..solvers import prompts
 from ..solvers.schemas import Hint, HintSet, ModelSolution
+from .auxiliary import covered_hints, proof_math_sources
 
 logger = logging.getLogger(__name__)
 
@@ -90,7 +91,7 @@ async def generate_hints(gateway: LLMGateway, ctx: CallContext, problem: str, so
     """3–5 checked hints, or none if generation fails (the student can still reveal the solution)."""
     if not solution.solved or not solution.parts:
         return HintResult([], Decimal(0), 0)
-    solution_json = solution.model_dump_json(include={"approach_vi", "parts"})
+    solution_json = solution.model_dump_json(include={"parts"})
     cost = Decimal(0)
     leaked: list[str] | None = None
     hints: list[Hint] = []
@@ -113,4 +114,6 @@ async def generate_hints(gateway: LLMGateway, ctx: CallContext, problem: str, so
     leaks = find_leaks(hints, solution)
     kept = [h for i, h in enumerate(hints) if i not in leaks
             and check_curriculum([h.text_vi], [], topics, policy).compliant]
-    return HintResult(kept, cost, len(hints) - len(kept))
+    covered = covered_hints([hint.model_dump() for hint in kept], proof_math_sources(solution.model_dump()))
+    safe = [Hint.model_validate(hint) for hint in covered]
+    return HintResult(safe, cost, len(hints) - len(safe))
