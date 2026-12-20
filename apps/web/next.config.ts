@@ -37,7 +37,10 @@ const nextConfig: NextConfig = {
     agentUpgrade: "security",
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // "/(.*)", not "/:path*": vinext (the Worker build) compiles "/:path*" to `/[^/]+.*`, which skips "/" — the
+    // landing page with the Turnstile widget went out with no CSP. "/(.*)" matches "/" in both Next.js and vinext
+    // (lib/security-headers.test.ts runs vinext's matcher on every page path).
+    return [{ source: "/(.*)", headers: securityHeaders }];
   },
 };
 

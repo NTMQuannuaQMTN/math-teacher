@@ -35,12 +35,17 @@ export default function DashboardPage() {
     <div className="space-y-6">
       <BudgetBanner />
       <section className="rounded-3xl bg-gradient-to-br from-brand to-indigo-600 p-6 text-white sm:p-10">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-100">Ôn thi vào lớp 10 chuyên Toán</p>
+        {/* Keep in step with components/Landing.tsx and README "Status": no promise of solving or tutoring yet. */}
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-100">
+          Bản xem trước · Ôn thi vào lớp 10 chuyên Toán
+        </p>
         <h1 className="mt-3 max-w-2xl text-3xl font-bold leading-tight sm:text-4xl">
-          Chụp đề, kiểm tra lại câu hỏi, rồi học từng bước.
+          Tải đề lên, nhận dạng tự động, rồi kiểm tra lại từng câu.
         </h1>
         <p className="mt-3 max-w-xl text-blue-100">
-          Tải ảnh hoặc tệp PDF đề thi. Hệ thống nhận dạng từng câu và chuyển công thức sang LaTeX để bạn kiểm tra trước khi giải.
+          Tải ảnh hoặc tệp PDF đề thi. Hệ thống nhận dạng (OCR) từng câu và chuyển công thức sang LaTeX; bạn đối chiếu
+          với ảnh gốc, sửa chỗ sai rồi xác nhận. Bản xem trước chưa có lời giải hay hướng dẫn giải từng bước — phần này
+          đang được phát triển.
         </p>
         <Link
           href="/upload"

@@ -120,3 +120,20 @@ async def test_generated_hints_keep_existing_leak_and_curriculum_checks(containe
     # An answer-leak retry remains allowed by the existing policy; unsupported math adds no retry of its own.
     assert all(request.schema_name == "hints" for request in provider.requests)
     assert len(provider.requests) == 2
+
+
+def test_recorded_fixture_hints_survive_every_hint_filter() -> None:
+    """The LLM_PROVIDER=fixture hints (Playwright E2E expects all 3) must pass the leak and
+    proof-coverage filters; otherwise the E2E silently drops to fewer hints, as after the coverage guard landed."""
+    from app.solvers.schemas import Hint, ModelSolution
+    from app.tutoring.auxiliary import covered_hints
+    from app.tutoring.hints import find_leaks
+
+    fixtures = Path(__file__).parent / "fixtures/llm"
+    solution = ModelSolution.model_validate_json((fixtures / "solution.json").read_text())
+    hints = [Hint.model_validate(h) for h in json.loads((fixtures / "hints.json").read_text())["hints"]]
+    assert len(hints) == 3
+    assert find_leaks(hints, solution) == {}
+    sources = proof_math_sources(solution.model_dump())
+    assert [unsupported_math(h.text_vi, sources) for h in hints] == [(), (), ()]
+    assert len(covered_hints([h.model_dump() for h in hints], sources)) == 3

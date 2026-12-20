@@ -105,7 +105,7 @@ export default function UploadPage() {
         </div>
       </Card>
       <p className="text-sm text-muted">
-        Sau khi nhận dạng, bạn sẽ kiểm tra và sửa từng câu trước khi giải. Những chỗ AI không đọc rõ sẽ được tô vàng.
+        Sau khi nhận dạng, bạn sẽ đối chiếu với ảnh gốc, sửa rồi xác nhận từng câu. Những chỗ AI không đọc rõ sẽ được tô vàng.
       </p>
     </div>
   );

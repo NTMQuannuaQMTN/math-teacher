@@ -74,6 +74,47 @@ async def test_turnstile_enforced_when_configured(container: Container, settings
     assert calls[0]["remoteip"] == "203.0.113.9"
 
 
+async def test_turnstile_siteverify_errors_are_classified(container: Container, settings: Settings) -> None:
+    """A wrong secret is a site-side 503, never a 'robot' 403; expired tokens get their own code; no secrets leak."""
+    replies = {
+        "secret-wrong": {"success": False, "error-codes": ["invalid-input-secret"]},
+        "secret-missing": {"success": False, "error-codes": ["missing-input-secret"]},
+        "reused": {"success": False, "error-codes": ["timeout-or-duplicate"]},
+        "bogus": {"success": False, "error-codes": ["invalid-input-response"]},
+        "no-codes": {"success": False},
+        "truthy-not-true": {"success": "yes"},
+    }
+
+    def siteverify(request: httpx.Request) -> httpx.Response:
+        form = dict(x.split("=", 1) for x in request.content.decode().split("&"))
+        if form["response"] == "not-json":
+            return httpx.Response(502, text="<html>bad gateway</html>")
+        return httpx.Response(200, json=replies[form["response"]])
+
+    container.settings = settings.model_copy(update={"turnstile_secret_key": SecretStr("do-not-leak-me")})
+    container.http = httpx.AsyncClient(transport=httpx.MockTransport(siteverify))
+    app = create_app(container.settings, container, start_worker=False)
+    app.state.container = container
+    results = {}
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as http:
+        for token in [*replies, "not-json"]:
+            results[token] = await http.post("/api/v1/auth/guest", json={"turnstile_token": token})
+
+    def status_code(token: str) -> tuple[int, str]:
+        return results[token].status_code, results[token].json()["error"]["code"]
+
+    assert status_code("secret-wrong") == (503, "turnstile_misconfigured")
+    assert status_code("secret-missing") == (503, "turnstile_misconfigured")
+    assert status_code("reused") == (403, "turnstile_expired")
+    assert status_code("bogus") == (403, "turnstile_failed")
+    assert status_code("no-codes") == (403, "turnstile_failed")
+    assert status_code("truthy-not-true") == (403, "turnstile_failed")
+    assert status_code("not-json") == (503, "turnstile_unavailable")
+    for response in results.values():
+        assert "do-not-leak-me" not in response.text
+        assert "tải lại trang" not in response.json()["error"]["message"]
+
+
 async def test_gateway_secret_required_when_configured(container: Container, settings: Settings) -> None:
     secured = settings.model_copy(update={"gateway_secret": SecretStr("s3cret")})
     container.settings = secured

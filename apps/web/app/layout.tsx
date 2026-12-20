@@ -1,18 +1,24 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { SessionGate } from "@/components/SessionGate";
 import { SiteHeader } from "@/components/SiteHeader";
+import { SESSION_COOKIE } from "@/lib/server/gateway";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Trợ lý Toán chuyên", template: "%s · Trợ lý Toán chuyên" },
-  description: "Trợ lý học Toán cho học sinh ôn thi vào lớp 10 chuyên Toán.",
+  description:
+    "Bản xem trước cho học sinh lớp 9 ôn thi vào lớp 10 chuyên Toán: tải đề, nhận dạng từng câu và công thức, rồi kiểm tra lại.",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
+  // Only whether the httpOnly session cookie is present (never its value): first-time visitors get the landing in
+  // the server-rendered HTML, returning visitors skip it while their session is confirmed.
+  const hasSessionCookie = (await cookies()).has(SESSION_COOKIE);
   return (
     <html lang="vi">
       <head>
@@ -29,7 +35,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </a>
         <SiteHeader />
         <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6">
-          <SessionGate turnstileSiteKey={turnstileSiteKey}>{children}</SessionGate>
+          <SessionGate turnstileSiteKey={turnstileSiteKey} hasSessionCookie={hasSessionCookie}>{children}</SessionGate>
         </main>
       </body>
     </html>

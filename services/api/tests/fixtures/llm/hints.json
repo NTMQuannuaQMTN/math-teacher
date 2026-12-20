@@ -6,11 +6,11 @@
   },
   {
    "level": "observation",
-   "text_vi": "Tách $-5x = -2x - 3x$ để nhóm các hạng tử."
+   "text_vi": "Tách $-5x$ thành $-2x - 3x$ để nhóm các hạng tử."
   },
   {
    "level": "strategy",
-   "text_vi": "Đưa về phương trình tích $A \\cdot B = 0$ rồi xét từng nhân tử bằng $0$."
+   "text_vi": "Đưa về phương trình tích rồi xét từng nhân tử bằng $0$."
   }
  ]
 }
