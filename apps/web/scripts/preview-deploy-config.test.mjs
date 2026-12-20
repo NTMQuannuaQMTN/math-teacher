@@ -40,9 +40,9 @@ test("without the profile the production Worker name is kept", async () => {
   assert.equal((await workerConfigFor("something-else")).name, "math-tutor-web");
 });
 
-test("build:preview builds with the preview profile and then checks the output", () => {
+test("build:preview builds with the preview profile, without the solving UI, and then checks the output", () => {
   const script = pkg.scripts["build:preview"];
-  assert.match(script, /^MT_DEPLOY_PROFILE=free-preview vite build && npm run check:preview-output$/);
+  assert.match(script, /^MT_DEPLOY_PROFILE=free-preview NEXT_PUBLIC_MT_SOLVING=off vite build && npm run check:preview-output$/);
   assert.match(pkg.scripts["check:preview-output"], /check-preview-output\.mjs/);
   assert.match(pkg.scripts["check:preview-output"], /check-bundle-secrets\.mjs \.cloudflare\/output\/v0\/workers\/default\/assets/);
 });

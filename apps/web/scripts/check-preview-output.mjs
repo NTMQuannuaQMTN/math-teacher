@@ -9,6 +9,12 @@
 // two gateway secrets, Containers/Durable Objects/routes or any other unexpected setting, a missing or non-Worker
 // entry module, a bundle without the gateway/session routes, or missing static assets.
 //
+// It also refuses a preview that would mislead or lock visitors out: one still shipping the solving screens (hints,
+// full solutions; built without NEXT_PUBLIC_MT_SOLVING=off, see lib/features.ts) or missing the "not in the preview
+// yet" copy, and one whose Turnstile site key is empty or a Cloudflare test key (built without
+// NEXT_PUBLIC_TURNSTILE_SITE_KEY: visitors could not start a session). Source maps are not checked: they carry the
+// original source text, not code that runs.
+//
 // Usage: node scripts/check-preview-output.mjs [output dir, default .cloudflare/output/v0]
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -31,6 +37,13 @@ const EXPECTED_BINDINGS = { ASSETS: "assets", API_ORIGIN: "secret", API_GATEWAY_
 // The server-side gateway and session routes must be in the Worker, not replaced by an assets-only deployment.
 const REQUIRED_ROUTES = ["/api/session", "/api/v1/:path+"];
 const DEFAULT_EXPORT = /export\s*\{[^}]*\bas\s+default\b[^}]*\}|export\s+default\b/;
+// API paths only the solving screens call (app/questions/[id]/page.tsx); and part of SOLVING_LATER_VI (lib/features.ts).
+const SOLVING_MARKERS = ["hints/next", "solution/reveal"];
+const SOLVING_LATER_MARKER = "chưa có trong bản xem trước";
+// The layout passes the build-time site key to the session gate as this prop (app/layout.tsx). Real keys start with
+// "0x4"; Cloudflare's test keys (1x…, 2x…, 3x…) always pass or always fail and must not reach the preview.
+const SITE_KEY_PROP = /turnstileSiteKey:\s*(["'`])([^"'`]*)\1/;
+const REAL_SITE_KEY = /^0x4[A-Za-z0-9_-]{18,}$/;
 
 function readJson(file, problems) {
   try {
@@ -39,6 +52,16 @@ function readJson(file, problems) {
     problems.push(`${file}: missing or not valid JSON (${error.code ?? error.name})`);
     return undefined;
   }
+}
+
+/** Runnable code files (.js/.mjs) under dir, source maps excluded. */
+function codeFiles(dir) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).flatMap((entry) => {
+    const full = path.join(dir, entry);
+    if (statSync(full).isDirectory()) return codeFiles(full);
+    return /\.m?js$/.test(entry) ? [full] : [];
+  });
 }
 
 function hasFileUnder(dir) {
@@ -106,12 +129,33 @@ export function checkPreviewOutput(outputDir = DEFAULT_OUTPUT_DIR) {
       for (const route of REQUIRED_ROUTES) {
         if (!source.includes(route)) problems.push(`entry module bundle/${mainModule} does not route ${route}`);
       }
+      const siteKey = SITE_KEY_PROP.exec(source)?.[2];
+      if (siteKey === undefined) {
+        problems.push(`entry module bundle/${mainModule}: no build-time Turnstile site key found (turnstileSiteKey)`);
+      } else if (!REAL_SITE_KEY.test(siteKey)) {
+        problems.push(
+          `Turnstile site key is ${siteKey ? "a test or malformed key" : "empty"}: build with NEXT_PUBLIC_TURNSTILE_SITE_KEY=<site key>`,
+        );
+      }
     }
   }
 
   const assetsDir = path.join(workerDir, "assets");
   if (!existsSync(assetsDir) || !hasFileUnder(assetsDir)) problems.push("assets/ is missing or empty");
   else if (!existsSync(path.join(assetsDir, "_next", "static"))) problems.push("assets/_next/static is missing");
+
+  let laterCopy = false;
+  for (const file of [...codeFiles(assetsDir), ...codeFiles(bundleDir)]) {
+    const source = readFileSync(file, "utf8");
+    const found = SOLVING_MARKERS.filter((marker) => source.includes(marker));
+    if (found.length) {
+      problems.push(
+        `${path.relative(workerDir, file)} still contains the solving UI (${found.join(", ")}): build with NEXT_PUBLIC_MT_SOLVING=off`,
+      );
+    }
+    if (file.startsWith(assetsDir + path.sep) && source.includes(SOLVING_LATER_MARKER)) laterCopy = true;
+  }
+  if (!laterCopy) problems.push('no client asset has the "not in the preview yet" copy (lib/features.ts SOLVING_LATER_VI)');
 
   return problems;
 }
@@ -125,6 +169,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   }
   console.log(
     `OK: ${outputDir} is the ${PREVIEW_WORKER_NAME} Worker (entry module, gateway and session routes, assets, ` +
-      "bindings ASSETS/API_ORIGIN/API_GATEWAY_SECRET only, workers.dev on, preview URLs off).",
+      "bindings ASSETS/API_ORIGIN/API_GATEWAY_SECRET only, workers.dev on, preview URLs off, real Turnstile site key, " +
+      "no solving UI).",
   );
 }

@@ -17,9 +17,14 @@ const GOOD_CONFIG = {
   env: { ASSETS: { type: "assets" }, API_ORIGIN: { type: "secret" }, API_GATEWAY_SECRET: { type: "secret" } },
   manifest: { type: "partial", mainModule: "index.js", modules: {} },
 };
-const GOOD_ENTRY = 'const r={"/api/session":1,"/api/v1/:path+":2};var h={fetch(){}};export{h as default}\n';
+// A made-up key in the real-key format (not a key of any widget).
+const FAKE_SITE_KEY = "0x4AAAAAAAfakeSiteKey000";
+const GOOD_ENTRY =
+  'const r={"/api/session":1,"/api/v1/:path+":2};' +
+  `var l=()=>jsx(G,{turnstileSiteKey:\`${FAKE_SITE_KEY}\`});var h={fetch(){}};export{h as default}\n`;
+const GOOD_CLIENT = 'console.log("Lời giải, gợi ý… chưa có trong bản xem trước")';
 
-function makeOutput({ root, config, entry, workers = ["default"], assets = true } = {}) {
+function makeOutput({ root, config, entry, workers = ["default"], assets = true, client = GOOD_CLIENT, extra = {} } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), "preview-output-"));
   writeFileSync(path.join(dir, "config.json"), JSON.stringify(root ?? { buildContext: { isPreview: false, mode: "production" } }));
   for (const name of workers) {
@@ -29,7 +34,11 @@ function makeOutput({ root, config, entry, workers = ["default"], assets = true 
     writeFileSync(path.join(worker, "bundle", "index.js"), entry ?? GOOD_ENTRY);
     if (assets) {
       mkdirSync(path.join(worker, "assets", "_next", "static"), { recursive: true });
-      writeFileSync(path.join(worker, "assets", "_next", "static", "app.js"), "console.log(1)");
+      writeFileSync(path.join(worker, "assets", "_next", "static", "app.js"), client);
+    }
+    for (const [relative, content] of Object.entries(extra)) {
+      mkdirSync(path.dirname(path.join(worker, relative)), { recursive: true });
+      writeFileSync(path.join(worker, relative), content);
     }
   }
   return dir;
@@ -106,4 +115,25 @@ test("the entry module must exist, stay inside bundle/, export a Worker and keep
 
 test("missing static assets are refused", () => {
   assertRefused({ assets: false }, "assets/ is missing or empty");
+});
+
+test("a build that still ships the solving screens is refused, in client assets or the server bundle", () => {
+  assertRefused({ client: `${GOOD_CLIENT};fetch(\`/questions/\${i}/hints/next\`)` }, "still contains the solving UI (hints/next)");
+  assertRefused({ extra: { "bundle/ssr/page.js": 'api("solution/reveal")' } }, "still contains the solving UI (solution/reveal)");
+});
+
+test("source maps may quote the solving source", () => {
+  assert.deepEqual(problemsFor({ extra: { "bundle/ssr/page.js.map": '{"sourcesContent":["hints/next solution/reveal"]}' } }), []);
+});
+
+test("the client must carry the not-in-the-preview-yet copy", () => {
+  assertRefused({ client: "console.log(1)" }, "not in the preview yet");
+});
+
+test("the Turnstile site key must be built in and must be a real key", () => {
+  const entry = (key) => GOOD_ENTRY.replace(FAKE_SITE_KEY, key);
+  assertRefused({ entry: entry("") }, "Turnstile site key is empty");
+  assertRefused({ entry: entry("1x00000000000000000000AA") }, "a test or malformed key");
+  assertRefused({ entry: entry("3x00000000000000000000FF") }, "a test or malformed key");
+  assertRefused({ entry: GOOD_ENTRY.replace(/turnstileSiteKey:`[^`]*`/, "x:1") }, "no build-time Turnstile site key");
 });

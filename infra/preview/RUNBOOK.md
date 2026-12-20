@@ -134,7 +134,9 @@ or an assets-only deployment to silence it: use the commands below.
 
 The Worker name comes from the Build Output, which is why `MT_DEPLOY_PROFILE=free-preview` must be set **at build
 time**. `build:preview` and `deploy:preview` set it themselves and refuse output whose name is not
-`math-teacher`.
+`math-teacher`. `build:preview` also sets `NEXT_PUBLIC_MT_SOLVING=off`, which leaves the solving, hint and step-checking
+screens out of the preview (they are not offered there yet). `check:preview-output` refuses output that still contains
+them, and output whose Turnstile site key is empty or a Cloudflare test key.
 
 ### 5a. From a local machine
 

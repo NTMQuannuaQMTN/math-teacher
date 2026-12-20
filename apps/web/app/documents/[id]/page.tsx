@@ -14,6 +14,7 @@ import {
   jsonBody,
   type QuestionOut,
 } from "@/lib/api";
+import { SOLVING_ENABLED } from "@/lib/features";
 
 // Screen 1 ("compare"): every question next to the page image, the first stop after upload. Submitting it confirms
 // the questions and moves to screen 2 ("list"), which is home from then on. "Sửa" on a question in the list opens
@@ -251,7 +252,7 @@ export default function DocumentReviewPage() {
       {screen === "compare" && doc.questions.length > 0 && (
         <p className="rounded-xl bg-brand-soft px-4 py-3 text-sm">
           Hãy so sánh từng câu với ảnh gốc. Chỗ tô vàng là ký hiệu AI chưa đọc rõ. Khi tất cả đã đúng, bấm “Xác nhận tất
-          cả và tiếp tục”. Câu hỏi chỉ được giải sau khi bạn xác nhận.
+          cả và tiếp tục”.{SOLVING_ENABLED ? " Câu hỏi chỉ được giải sau khi bạn xác nhận." : ""}
         </p>
       )}
       {screen === "edit" && editing && (

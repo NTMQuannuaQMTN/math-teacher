@@ -18,6 +18,7 @@ import {
   type SolveRequestOut,
   TOPIC_LABELS,
 } from "@/lib/api";
+import { SOLVING_ENABLED, SOLVING_LATER_VI } from "@/lib/features";
 
 const POLL_MS = 2500;
 
@@ -45,7 +46,7 @@ export default function QuestionWorkspacePage() {
     api<QuestionOut>(`/questions/${id}`)
       .then(setQuestion)
       .catch((err: unknown) => setError(err instanceof ApiError ? err.message : "Không tải được câu hỏi."));
-    void loadSolution();
+    if (SOLVING_ENABLED) void loadSolution();
   }, [id, loadSolution]);
 
   const working = solution?.status === "queued" || solution?.status === "running";
@@ -120,16 +121,29 @@ export default function QuestionWorkspacePage() {
           // eslint-disable-next-line @next/next/no-img-element -- authenticated image through the gateway
           <img key={asset.id} src={asset.url} alt={`Hình vẽ của ${title}`} className="mt-4 max-h-72 rounded-lg border border-line" />
         ))}
-        <div className="mt-5 flex flex-wrap gap-2">
-          {!solution || solution.status === "failed" ? (
-            <Button onClick={() => void solve(false)} disabled={!confirmed || busy}>Giải bài</Button>
-          ) : (
-            <Button variant="secondary" onClick={() => void solve(true)} disabled={!confirmed || busy || working}>
-              Giải lại
-            </Button>
-          )}
-        </div>
-        {!confirmed && <p className="mt-2 text-sm text-amber-800">Hãy xác nhận đề bài đúng trước khi giải.</p>}
+        {SOLVING_ENABLED ? (
+          <>
+            <div className="mt-5 flex flex-wrap gap-2">
+              {!solution || solution.status === "failed" ? (
+                <Button onClick={() => void solve(false)} disabled={!confirmed || busy}>Giải bài</Button>
+              ) : (
+                <Button variant="secondary" onClick={() => void solve(true)} disabled={!confirmed || busy || working}>
+                  Giải lại
+                </Button>
+              )}
+            </div>
+            {!confirmed && <p className="mt-2 text-sm text-amber-800">Hãy xác nhận đề bài đúng trước khi giải.</p>}
+          </>
+        ) : (
+          <>
+            {!confirmed && (
+              <p className="mt-4 text-sm text-amber-800">
+                Câu này chưa được xác nhận. Quay lại danh sách và bấm “Sửa” để đối chiếu với ảnh gốc.
+              </p>
+            )}
+            <p className="mt-4 rounded-lg bg-brand-soft px-3 py-2 text-sm">{SOLVING_LATER_VI}</p>
+          </>
+        )}
         {notice && <p role="status" className="mt-3 rounded-lg bg-wash px-3 py-2 text-sm">{notice}</p>}
       </Card>
 
@@ -137,7 +151,7 @@ export default function QuestionWorkspacePage() {
         <GeometryPanel key={solution?.figure_id ?? "none"} questionId={question.id} canRequest={confirmed} />
       )}
 
-      {working && (
+      {SOLVING_ENABLED && working && (
         <Card>
           <p className="font-medium" aria-live="polite">
             Đang giải{elapsed !== null ? `… ${elapsed < 120 ? `${elapsed} giây` : `${Math.floor(elapsed / 60)} phút ${elapsed % 60} giây`}` : "…"}
@@ -150,24 +164,24 @@ export default function QuestionWorkspacePage() {
         </Card>
       )}
 
-      {solution?.status === "failed" && (
+      {SOLVING_ENABLED && solution?.status === "failed" && (
         <Card className="border-red-200">
           <p className="font-semibold text-red-800">Chưa giải được</p>
           <p className="mt-1 text-sm text-red-800">{solution.error_message ?? "Đã xảy ra lỗi."}</p>
         </Card>
       )}
 
-      {solution?.status === "done" && !solution.solution_revealed && (
+      {SOLVING_ENABLED && solution?.status === "done" && !solution.solution_revealed && (
         <HintPanel solution={solution} busy={busy} onNextHint={() => void act("hints/next")}
           onReveal={() => void act("solution/reveal",
             solution.hints.length < solution.hints_total
               ? "Em vẫn còn gợi ý chưa xem. Xem lời giải đầy đủ ngay?"
               : undefined)} />
       )}
-      {solution?.status === "done" && solution.solved && !solution.solution_revealed && (
+      {SOLVING_ENABLED && solution?.status === "done" && solution.solved && !solution.solution_revealed && (
         <TutorPanel questionId={question.id} onSolutionChange={(s) => setSolution(s)} />
       )}
-      {solution?.status === "done" && solution.solution_revealed && (
+      {SOLVING_ENABLED && solution?.status === "done" && solution.solution_revealed && (
         <>
           {solution.hints.length > 0 && (
             <details className="rounded-2xl border border-line bg-paper p-4">
