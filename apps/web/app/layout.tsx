@@ -4,6 +4,10 @@ import type { ReactNode } from "react";
 import { SessionGate } from "@/components/SessionGate";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SESSION_COOKIE } from "@/lib/server/gateway";
+// Imported from JS, not with @import in globals.css: there Tailwind's PostCSS plugin inlines it without rebasing its
+// relative url(fonts/KaTeX_*.woff2), so the Worker (vinext/Vite) build emitted no KaTeX fonts and every font request
+// 404ed. Imported here, both Next.js and Vite resolve the fonts next to the package's CSS and emit them.
+import "katex/dist/katex.min.css";
 import "./globals.css";
 
 export const metadata: Metadata = {

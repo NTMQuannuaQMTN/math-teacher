@@ -137,3 +137,18 @@ test("the Turnstile site key must be built in and must be a real key", () => {
   assertRefused({ entry: entry("3x00000000000000000000FF") }, "a test or malformed key");
   assertRefused({ entry: GOOD_ENTRY.replace(/turnstileSiteKey:`[^`]*`/, "x:1") }, "no build-time Turnstile site key");
 });
+
+test("CSS url() targets must exist in the output; absolute, data: and remote URLs are not checked", () => {
+  const css = "@font-face{src:url(fonts/KaTeX_Main-Regular.woff2) format(\"woff2\")}";
+  assertRefused({ extra: { "assets/_next/static/css/app.css": css } }, "CSS url() target(s) missing");
+  assert.deepEqual(
+    problemsFor({
+      extra: {
+        "assets/_next/static/css/app.css": `${css}.a{background:url(data:image/png;base64,AA)}.b{background:url("https://x/y.png")}` +
+          ".c{background:url('/_next/static/app.js?v=1')}",
+        "assets/_next/static/css/fonts/KaTeX_Main-Regular.woff2": "font",
+      },
+    }),
+    [],
+  );
+});

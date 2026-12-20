@@ -15,6 +15,9 @@
 // NEXT_PUBLIC_TURNSTILE_SITE_KEY: visitors could not start a session). Source maps are not checked: they carry the
 // original source text, not code that runs.
 //
+// Every relative url() in the client CSS must point at a file in the output (KaTeX's fonts once went missing: a
+// stylesheet @import-ed through Tailwind kept url(fonts/…) that no longer resolved, and the build emitted no fonts).
+//
 // Usage: node scripts/check-preview-output.mjs [output dir, default .cloudflare/output/v0]
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -62,6 +65,32 @@ function codeFiles(dir) {
     if (statSync(full).isDirectory()) return codeFiles(full);
     return /\.m?js$/.test(entry) ? [full] : [];
   });
+}
+
+/** Files with the given extension under dir. */
+function filesWithExtension(dir, extension) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).flatMap((entry) => {
+    const full = path.join(dir, entry);
+    if (statSync(full).isDirectory()) return filesWithExtension(full, extension);
+    return entry.endsWith(extension) ? [full] : [];
+  });
+}
+
+const CSS_URL = /url\(\s*(["']?)([^"')]+)\1\s*\)/g;
+
+/** Relative url() targets in the client CSS that are not files in the output, as "css file → url". */
+function missingCssUrls(assetsDir) {
+  const missing = [];
+  for (const file of filesWithExtension(assetsDir, ".css")) {
+    for (const [, , raw] of readFileSync(file, "utf8").matchAll(CSS_URL)) {
+      const target = raw.trim().split(/[?#]/)[0];
+      if (!target || /^(data:|https?:|\/\/|#)/i.test(raw.trim())) continue;
+      const resolved = target.startsWith("/") ? path.join(assetsDir, target) : path.resolve(path.dirname(file), target);
+      if (!existsSync(resolved)) missing.push(`${path.relative(assetsDir, file)} → ${raw.trim()}`);
+    }
+  }
+  return [...new Set(missing)];
 }
 
 function hasFileUnder(dir) {
@@ -155,6 +184,12 @@ export function checkPreviewOutput(outputDir = DEFAULT_OUTPUT_DIR) {
     }
     if (file.startsWith(assetsDir + path.sep) && source.includes(SOLVING_LATER_MARKER)) laterCopy = true;
   }
+  const missingUrls = missingCssUrls(assetsDir);
+  if (missingUrls.length) {
+    problems.push(
+      `${missingUrls.length} CSS url() target(s) missing from the output (e.g. fonts), first: ${missingUrls.slice(0, 3).join("; ")}`,
+    );
+  }
   if (!laterCopy) problems.push('no client asset has the "not in the preview yet" copy (lib/features.ts SOLVING_LATER_VI)');
 
   return problems;
@@ -170,6 +205,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   console.log(
     `OK: ${outputDir} is the ${PREVIEW_WORKER_NAME} Worker (entry module, gateway and session routes, assets, ` +
       "bindings ASSETS/API_ORIGIN/API_GATEWAY_SECRET only, workers.dev on, preview URLs off, real Turnstile site key, " +
-      "no solving UI).",
+      "no solving UI, every CSS url() present).",
   );
 }

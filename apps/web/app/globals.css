@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "katex/dist/katex.min.css";
+/* KaTeX's stylesheet is imported in app/layout.tsx, not here: see the note there. */
 
 @theme {
   --color-ink: #172033;
