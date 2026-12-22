@@ -2,6 +2,7 @@
 // it does not do yet, and why verification is needed. Rendered on the server, so it is readable without scripts and
 // without passing the challenge. Keep the copy in step with README "Status" — do not promise solving or tutoring.
 import type { ReactNode } from "react";
+import { RETENTION_TITLE_VI, RETENTION_VI } from "@/lib/retention";
 
 const STEPS = [
   {
@@ -19,9 +20,9 @@ const STEPS = [
 ];
 
 const NOT_YET = [
-  "Chưa phải gia sư: chưa có lời giải được kiểm chứng hay hướng dẫn giải từng bước đáng tin cậy. Phần này đang được phát triển.",
+  "Chưa phải gia sư: chưa có lời giải được kiểm chứng, hướng dẫn giải từng bước hay hình vẽ hình học tự động. Phần này đang được phát triển.",
   "Nhận dạng có thể sai, nhất là với ảnh mờ, chữ viết tay và hình vẽ. Luôn đối chiếu với đề gốc trước khi xác nhận.",
-  "Không có tài khoản: tài liệu gắn với phiên trên trình duyệt này. Xoá cookie hoặc đổi trình duyệt thì sẽ không thấy lại.",
+  "Không có tài khoản: tài liệu chỉ gắn với phiên khách trên trình duyệt này và bị xoá khi phiên kết thúc (xem bên dưới).",
   "Số lượt tải đề và nhận dạng mỗi ngày có giới hạn, vì đây là bản xem trước miễn phí.",
 ];
 
@@ -73,6 +74,15 @@ export function Landing({ start }: { start: ReactNode }) {
             <h2 id="landing-not-yet" className="text-lg font-semibold">Bản xem trước chưa làm được gì</h2>
             <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-muted">
               {NOT_YET.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </section>
+
+          <section aria-labelledby="landing-retention" className="rounded-2xl border border-line bg-paper p-6">
+            <h2 id="landing-retention" className="text-lg font-semibold">{RETENTION_TITLE_VI}</h2>
+            <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-muted">
+              {RETENTION_VI.map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>

@@ -8,7 +8,7 @@ from fastapi import Depends, Header, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..container import Container
-from ..errors import Unauthorized
+from ..errors import FeatureDisabled, Unauthorized
 from ..logging_setup import user_id_var
 from ..security.access import AdminIdentity
 from ..security.tokens import resolve_token
@@ -50,6 +50,15 @@ async def current_user(c: ContainerDep, session: SessionDep,
 
 
 UserDep = Annotated[uuid.UUID, Depends(current_user)]
+
+
+def require_solving(c: ContainerDep) -> None:
+    """Solving, hints, figures and tutoring: refused in the free preview (Settings.solving_available)."""
+    if not c.settings.solving_available:
+        raise FeatureDisabled()
+
+
+SOLVING = [Depends(require_solving)]
 
 
 async def current_admin(

@@ -10,7 +10,7 @@
 // entry module, a bundle without the gateway/session routes, or missing static assets.
 //
 // It also refuses a preview that would mislead or lock visitors out: one still shipping the solving screens (hints,
-// full solutions; built without NEXT_PUBLIC_MT_SOLVING=off, see lib/features.ts) or missing the "not in the preview
+// full solutions, the geometry figure panel; built without NEXT_PUBLIC_MT_SOLVING=off, see lib/features.ts) or missing the "not in the preview
 // yet" copy, and one whose Turnstile site key is empty or a Cloudflare test key (built without
 // NEXT_PUBLIC_TURNSTILE_SITE_KEY: visitors could not start a session). Source maps are not checked: they carry the
 // original source text, not code that runs.
@@ -40,8 +40,9 @@ const EXPECTED_BINDINGS = { ASSETS: "assets", API_ORIGIN: "secret", API_GATEWAY_
 // The server-side gateway and session routes must be in the Worker, not replaced by an assets-only deployment.
 const REQUIRED_ROUTES = ["/api/session", "/api/v1/:path+"];
 const DEFAULT_EXPORT = /export\s*\{[^}]*\bas\s+default\b[^}]*\}|export\s+default\b/;
-// API paths only the solving screens call (app/questions/[id]/page.tsx); and part of SOLVING_LATER_VI (lib/features.ts).
-const SOLVING_MARKERS = ["hints/next", "solution/reveal"];
+// API paths only the solving screens call (app/questions/[id]/page.tsx), the figure panel's status text
+// (components/GeometryPanel.tsx, "Vẽ hình": a paid model call); and part of SOLVING_LATER_VI (lib/features.ts).
+const SOLVING_MARKERS = ["hints/next", "solution/reveal", "Đang dựng hình"];
 const SOLVING_LATER_MARKER = "chưa có trong bản xem trước";
 // The layout passes the build-time site key to the session gate as this prop (app/layout.tsx). Real keys start with
 // "0x4"; Cloudflare's test keys (1x…, 2x…, 3x…) always pass or always fail and must not reach the preview.

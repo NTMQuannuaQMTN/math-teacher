@@ -80,14 +80,25 @@ export async function POST(request: Request): Promise<Response> {
   );
 }
 
+// End the session: the API revokes it and deletes the guest's uploads (session-only retention). The cookie is cleared
+// only once the API confirmed; otherwise the visitor would lose access while the data stayed until the session's
+// expiry, so the error is shown instead and "Kết thúc phiên" can be pressed again.
 export async function DELETE(request: Request): Promise<Response> {
   if (!sameOrigin(request)) return errorJson(403, "forbidden", "Yêu cầu không hợp lệ.");
   const token = readCookie(request, SESSION_COOKIE);
   if (token) {
     const target = upstream(request, "/api/v1/auth/logout");
-    if (!(target instanceof Response)) {
-      target.headers.set("Authorization", `Bearer ${token}`);
-      await fetch(target.url, { method: "POST", headers: target.headers }).catch(() => undefined);
+    if (target instanceof Response) return target;
+    target.headers.set("Authorization", `Bearer ${token}`);
+    let response: Response;
+    try {
+      response = await fetch(target.url, { method: "POST", headers: target.headers, cache: "no-store" });
+    } catch {
+      return errorJson(502, "api_unreachable", "Không kết nối được máy chủ nên chưa xoá được dữ liệu. Hãy thử lại.");
+    }
+    if (!response.ok) {
+      return errorJson(503, "service_unavailable",
+        "Máy chủ đang khởi động hoặc tạm thời không phản hồi nên chưa xoá được dữ liệu. Hãy thử lại sau ít phút.");
     }
   }
   return new Response(null, { status: 204, headers: { "Set-Cookie": clearedSessionCookie() } });

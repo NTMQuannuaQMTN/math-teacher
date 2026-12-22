@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import uuid
 from datetime import UTC, datetime, timedelta, tzinfo
+from datetime import date as date_type
 from decimal import Decimal
 
 import pytest
@@ -202,3 +203,48 @@ async def test_random_operation_sequences_keep_invariant(container: Container, o
         assert status.spent_sgd + status.reserved_sgd <= status.ceiling_sgd
         assert status.spent_sgd == expected_spent
         assert status.reserved_sgd == sum((r.amount_sgd for r in open_reservations), Decimal(0))
+
+
+# --- Monthly ceiling (MONTHLY_BUDGET_SGD; the free preview's ≤ SGD 50/month) ---------------------------------------
+
+async def _spend_on(c: Container, day: date_type, spent: str) -> None:
+    async with c.db.sessionmaker() as session:
+        session.add(DailyBudget(day=day, ceiling_sgd=Decimal("10"), reserved_sgd=Decimal(0), spent_sgd=Decimal(spent)))
+        await session.commit()
+
+
+async def test_monthly_ceiling_counts_earlier_days_of_the_month_only(container: Container) -> None:
+    from app.billing.budget import MonthlyBudgetExceeded
+
+    container.settings.monthly_budget_sgd = Decimal("3")
+    today = container.budget.today()
+    previous_month = today.replace(day=1) - timedelta(days=1)
+    await _spend_on(container, previous_month, "9")  # last month's spending does not count
+    if today.day > 1:
+        await _spend_on(container, today.replace(day=1), "2")
+        await reserve(container, "1")  # 2 + 1 = 3: exactly at the ceiling
+    else:
+        await reserve(container, "3")
+    with pytest.raises(MonthlyBudgetExceeded) as info:
+        await reserve(container, "0.000001")
+    assert isinstance(info.value, BudgetExceeded)  # every daily-ceiling handler stops on it too
+    assert info.value.code == "monthly_budget_exceeded"
+    assert (await container.budget.status()).state == BudgetState.BLOCKED
+    await reserve(container, "0")  # zero-cost calls still allowed, as with the daily ceiling
+
+
+async def test_without_monthly_ceiling_only_the_daily_one_applies(container: Container) -> None:
+    assert container.settings.monthly_budget_sgd is None
+    today = container.budget.today()
+    if today.day > 1:
+        await _spend_on(container, today.replace(day=1), "500")
+    await reserve(container, "9")
+
+
+async def test_concurrent_reservations_never_exceed_monthly_ceiling(container: Container) -> None:
+    container.settings.monthly_budget_sgd = Decimal("1")
+    results = await asyncio.gather(*(reserve(container, "0.15") for _ in range(20)), return_exceptions=True)
+    granted = [r for r in results if not isinstance(r, Exception)]
+    assert len(granted) == 6  # 6 × 0.15 = 0.90; a 7th would pass 1.00
+    status = await container.budget.status()
+    assert status.reserved_sgd == Decimal("0.90")

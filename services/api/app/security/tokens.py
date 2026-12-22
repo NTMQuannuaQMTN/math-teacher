@@ -8,7 +8,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models import AuthSession, User
@@ -51,10 +51,16 @@ async def resolve_token(session: AsyncSession, token: str) -> uuid.UUID | None:
     return row
 
 
-async def revoke_token(session: AsyncSession, token: str) -> None:
-    await session.execute(
+async def revoke_token(session: AsyncSession, token: str) -> uuid.UUID | None:
+    """Revoke the session (live or expired). Returns its user, or None when no unrevoked session had this token."""
+    if not token.startswith(TOKEN_PREFIX) or len(token) > 100:
+        return None
+    user_id = await session.scalar(
         update(AuthSession)
         .where(AuthSession.token_hash == hash_token(token), AuthSession.revoked_at.is_(None))
-        .values(revoked_at=datetime.now(UTC))
+        # Database clock: retention compares revoked_at with now() in SQL (app/documents/retention.py).
+        .values(revoked_at=func.now())
+        .returning(AuthSession.user_id)
     )
     await session.commit()
+    return user_id

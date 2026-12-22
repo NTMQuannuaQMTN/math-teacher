@@ -353,3 +353,23 @@ test("a geometry maximum still gets a figure with its lengths, right angle and c
   await expect.poll(async () => (await spread()) / before).toBeGreaterThan(1.1);
   expect((await spread()) / before).toBeLessThan(1.25);
 });
+
+test("ending the session deletes its uploads (session-only retention)", async ({ page }) => {
+  await page.goto("/upload");
+  await page.setInputFiles("input[type=file]", path.join(FIXTURES, "synthetic_page1.png"));
+  await page.getByRole("button", { name: "Nhận dạng đề" }).click();
+  await page.waitForURL(/\/documents\//);
+  const documentUrl = page.url();
+  await expect(page.locator("article").first()).toBeVisible({ timeout: 20_000 });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Dữ liệu của bạn được giữ bao lâu?" })).toBeVisible();
+  await expect(page.getByText("synthetic_page1.png")).toBeVisible();
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.getByRole("button", { name: "Kết thúc phiên và xoá dữ liệu" }).click();
+
+  // Without a Turnstile site key (E2E) a new, empty guest session starts at once; the old document is gone.
+  await expect(page.getByText("Chưa có tài liệu nào. Hãy tải đề đầu tiên lên.")).toBeVisible();
+  await page.goto(documentUrl);
+  await expect(page.getByText("Không tìm thấy tài liệu.")).toBeVisible();
+});

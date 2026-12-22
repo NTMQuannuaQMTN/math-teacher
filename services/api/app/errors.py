@@ -61,6 +61,13 @@ class Forbidden(AppError):
     message = "Bạn không có quyền thực hiện thao tác này."
 
 
+class FeatureDisabled(Forbidden):
+    code = "feature_disabled"
+    # Same wording as the web app's SOLVING_LATER_VI (apps/web/lib/features.ts).
+    message = ("Lời giải, gợi ý và hướng dẫn giải từng bước chưa có trong bản xem trước — phần này đang được phát "
+               "triển. Hiện bạn có thể xem và kiểm tra lại đề đã nhận dạng.")
+
+
 class Conflict(AppError):
     status_code = 409
     code = "conflict"

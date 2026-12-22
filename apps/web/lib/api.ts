@@ -72,6 +72,17 @@ export async function hasSession(): Promise<boolean> {
   return body.authenticated;
 }
 
+/** End the guest session; the API deletes its uploads and everything made from them. */
+export async function endSession(): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch("/api/session", { method: "DELETE", cache: "no-store" });
+  } catch {
+    throw new ApiError(0, "network_error", "Mất kết nối mạng nên chưa xoá được dữ liệu. Hãy thử lại.");
+  }
+  await parse<void>(response);
+}
+
 /** Upload with progress (fetch has no upload progress events). */
 export function uploadDocument(file: File, onProgress: (fraction: number) => void): Promise<UploadOut> {
   return new Promise((resolve, reject) => {

@@ -1,6 +1,8 @@
-"""Daily spending ceiling with atomic reservations.
+"""Daily (and optional monthly) spending ceilings with atomic reservations.
 
-Invariant: for every day, spent + reserved <= ceiling at the moment any reservation is granted.
+Invariant: for every day, spent + reserved <= ceiling at the moment any reservation is granted. With
+MONTHLY_BUDGET_SGD set, the same holds for the sum over the calendar month (BUDGET_TIMEZONE): reservations take a
+per-month advisory lock, so two of them cannot both pass the month check.
 Reservations are worst-case estimates (input estimate + max_tokens); settlement records the actual
 cost reported by the provider. Unknown actual cost is charged at the reserved amount.
 """
@@ -38,6 +40,14 @@ class BudgetRestricted(AppError):
     status_code = 402
     code = "budget_restricted"
     message = ("Hệ thống đang ở chế độ tiết kiệm ngân sách. Tác vụ suy luận nâng cao tạm dừng đến hết hôm nay.")
+
+
+class MonthlyBudgetExceeded(BudgetExceeded):
+    """A BudgetExceeded, so every handler that stops on the daily ceiling stops on the monthly one too."""
+
+    status_code = 402
+    code = "monthly_budget_exceeded"
+    message = "Ngân sách AI của bản xem trước trong tháng này đã hết. Hãy quay lại vào tháng sau."
 
 
 class UserBudgetExceeded(AppError):
@@ -80,6 +90,9 @@ _RESERVE = text(
     RETURNING spent_sgd, reserved_sgd, ceiling_sgd
     """
 )
+_MONTH_TOTAL = text(
+    "SELECT COALESCE(SUM(spent_sgd + reserved_sgd), 0) FROM daily_budgets WHERE day >= :start AND day <= :day"
+)
 _SETTLE = text(
     """
     UPDATE daily_budgets
@@ -121,6 +134,10 @@ class BudgetService:
     def today(self, now: datetime | None = None) -> date:
         return (now or datetime.now(UTC)).astimezone(self.tz).date()
 
+    async def month_total(self, session: AsyncSession, day: date) -> Decimal:
+        """Spent + reserved from the first of `day`'s month through `day`."""
+        return Decimal((await session.execute(_MONTH_TOTAL, {"start": day.replace(day=1), "day": day})).scalar_one())
+
     def state_for(self, total: Decimal) -> BudgetState:
         s = self.settings
         if total >= s.daily_budget_sgd:
@@ -135,11 +152,16 @@ class BudgetService:
         day = day or self.today()
         async with self.sessionmaker() as session:
             row = await session.get(DailyBudget, day)
+            month = await self.month_total(session, day) if self.settings.monthly_budget_sgd is not None else None
         ceiling = row.ceiling_sgd if row else self.settings.daily_budget_sgd
         spent = row.spent_sgd if row else Decimal(0)
         reserved = row.reserved_sgd if row else Decimal(0)
+        state = self.state_for(spent + reserved)
+        if month is not None and self.settings.monthly_budget_sgd is not None and \
+                month >= self.settings.monthly_budget_sgd:
+            state = BudgetState.BLOCKED  # the month's ceiling is reached: nothing more can be reserved this month
         return BudgetStatus(day=day, ceiling_sgd=ceiling, spent_sgd=spent, reserved_sgd=reserved,
-                            state=self.state_for(spent + reserved), warning_sgd=self.settings.warning_budget_sgd,
+                            state=state, warning_sgd=self.settings.warning_budget_sgd,
                             restricted_sgd=self.settings.restricted_budget_sgd)
 
     async def user_total(self, session: AsyncSession, user_id: uuid.UUID, day: date) -> Decimal:
@@ -173,6 +195,12 @@ class BudgetService:
             state_before = self.state_for(total_before)
             if tier in REASONING_TIERS and state_before in (BudgetState.RESTRICTED, BudgetState.BLOCKED):
                 raise BudgetRestricted()
+            if amount_sgd > 0 and settings.monthly_budget_sgd is not None:
+                # One lock per month serialises the month check with every other reservation of that month.
+                await session.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"),
+                                      {"k": f"budget-month:{day:%Y-%m}"})
+                if (await self.month_total(session, day)) + amount_sgd > settings.monthly_budget_sgd:
+                    raise MonthlyBudgetExceeded()
             if amount_sgd > 0:
                 row = (await session.execute(_RESERVE, {"amount": amount_sgd, "day": day})).first()
                 if row is None:

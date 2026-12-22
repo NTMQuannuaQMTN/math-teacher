@@ -11,6 +11,8 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 from ..container import Container
+from ..documents.retention import run_retention
+from ..errors import FeatureDisabled
 from ..logging_setup import job_id_var
 from ..models import Job
 from .figure_job import mark_figure_failed, run_figure_job
@@ -22,6 +24,8 @@ logger = logging.getLogger(__name__)
 Handler = Callable[[Container, Job], Awaitable[dict[str, Any]]]
 HANDLERS: dict[str, Handler] = {"ocr_document": run_ocr_job, "solve_question": run_solve_job,
                                 "figure_question": run_figure_job}
+# Jobs that exist only for solving, hints and figures: not run when Settings.solving_available is false.
+SOLVING_JOBS = frozenset({"solve_question", "figure_question"})
 FAILURE_HOOKS: dict[str, Callable[[Container, Job, str, str], Awaitable[None]]] = {
     "ocr_document": mark_document_failed,
     "solve_question": mark_solution_failed,
@@ -46,6 +50,10 @@ class Worker:
             async with self.c.db.sessionmaker() as session:
                 job = await session.get(Job, job_id)
             if job is None:
+                return True
+            if job.kind in SOLVING_JOBS and not self.c.settings.solving_available:
+                # Queued before the free preview turned solving off (or around the API): never spend on it.
+                await self._failed(job, "feature_disabled", FeatureDisabled.message, False)
                 return True
             handler = HANDLERS.get(job.kind)
             if handler is None:
@@ -95,6 +103,8 @@ class Worker:
                 await FAILURE_HOOKS[job.kind](self.c, job, "worker_timeout", "Xử lý quá thời gian cho phép.")
         await self.c.budget.expire_stale()
         await self.c.rate_limiter.purge()
+        # Session-only uploads: purge guests whose sessions ended (app/documents/retention.py).
+        await run_retention(self.c)
 
     async def _maintenance(self) -> None:
         while not self._stop.is_set():

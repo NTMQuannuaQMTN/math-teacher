@@ -147,7 +147,8 @@ export default function QuestionWorkspacePage() {
         {notice && <p role="status" className="mt-3 rounded-lg bg-wash px-3 py-2 text-sm">{notice}</p>}
       </Card>
 
-      {question.topics.includes("geometry") && (
+      {/* "Vẽ hình" asks the AI to formalise the problem (a paid model call): not part of the preview. */}
+      {SOLVING_ENABLED && question.topics.includes("geometry") && (
         <GeometryPanel key={solution?.figure_id ?? "none"} questionId={question.id} canRequest={confirmed} />
       )}
 

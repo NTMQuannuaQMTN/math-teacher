@@ -194,3 +194,25 @@ def test_refused_configuration_never_echoes_values() -> None:
     with pytest.raises(ValidationError) as info:
         _settings(soclaas_api_key="sk-REPLACE_ME", s3_secret_access_key="real-looking-s3-secret")
     assert "real-looking" not in str(info.value) and "SOCLAAS_API_KEY" in str(info.value)
+
+
+def test_preview_monthly_budget_defaults_to_45_and_is_capped_at_50() -> None:
+    from decimal import Decimal
+
+    assert _settings().monthly_budget_sgd == Decimal("45.00")
+    assert _settings(monthly_budget_sgd="50").monthly_budget_sgd == Decimal("50")
+    with pytest.raises(ValidationError, match="MONTHLY_BUDGET_SGD must be at most 50"):
+        _settings(monthly_budget_sgd="50.01")
+    assert Settings(_env_file=None).monthly_budget_sgd is None  # other profiles: no monthly ceiling by default
+
+
+def test_preview_session_lifetime_matches_the_landing_promise() -> None:
+    assert _settings(session_ttl_days=30).session_ttl_days == 30
+    with pytest.raises(ValidationError, match="SESSION_TTL_DAYS must be at most 30"):
+        _settings(session_ttl_days=31)
+
+
+def test_preview_turns_solving_off_unless_enabled() -> None:
+    assert not _settings().solving_available
+    assert _settings(preview_solving_enabled=True).solving_available
+    assert Settings(_env_file=None).solving_available

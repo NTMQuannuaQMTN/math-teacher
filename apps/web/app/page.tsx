@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { EndSessionCard } from "@/components/EndSessionCard";
 import { BudgetBanner, Card, ErrorNote } from "@/components/ui";
 import { ApiError, api, DOCUMENT_STATUS_LABELS, type DocumentSummary } from "@/lib/api";
 
@@ -83,6 +84,8 @@ export default function DashboardPage() {
           </ul>
         )}
       </Card>
+
+      <EndSessionCard />
     </div>
   );
 }

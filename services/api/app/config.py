@@ -16,6 +16,12 @@ Environment = Literal["development", "test", "production"]
 PLACEHOLDER = "REPLACE_ME"
 _WEAK_DB_TLS = re.compile(r"[?&](?:ssl|sslmode)=(?:disable|allow|prefer|require)(?:&|$)")
 _DB_PORT = re.compile(r"@[^/?#]*:(\d+)(?:/|$|\?)")
+# Free preview (invite-only, ≤ SGD 50/month in total, hosting on free plans): model spending per calendar month in
+# BUDGET_TIMEZONE. The default applies when MONTHLY_BUDGET_SGD is unset; a value above the ceiling is refused.
+PREVIEW_MONTHLY_BUDGET_DEFAULT_SGD = Decimal("45.00")
+PREVIEW_MONTHLY_BUDGET_CEILING_SGD = Decimal("50.00")
+# The preview tells visitors their uploads are kept "tối đa 30 ngày" (apps/web/components/Landing.tsx).
+PREVIEW_MAX_SESSION_TTL_DAYS = 30
 
 
 class Settings(BaseSettings):
@@ -75,6 +81,9 @@ class Settings(BaseSettings):
     restricted_budget_sgd: Decimal = Decimal("9.00")
     warning_budget_sgd: Decimal = Decimal("7.00")
     per_user_daily_budget_sgd: Decimal = Decimal("1.50")
+    # Ceiling for one calendar month (all users, all days). None = no monthly ceiling, except under
+    # DEPLOYMENT_PROFILE=free-preview, where it defaults to PREVIEW_MONTHLY_BUDGET_DEFAULT_SGD.
+    monthly_budget_sgd: Decimal | None = Field(default=None, gt=0)
     budget_timezone: str = "Asia/Singapore"
     # Longer than the longest model call (840 s streamed solve + retry overhead): a live call is never expired.
     reservation_ttl_seconds: int = Field(default=1200, ge=60)
@@ -87,6 +96,10 @@ class Settings(BaseSettings):
     rate_limit_solves_per_hour: int = 30
 
     # --- Solving (Phase 3) ----------------------------------------------------------------------
+    # The free preview offers upload, OCR and review only: under DEPLOYMENT_PROFILE=free-preview the solving,
+    # hint, figure ("Vẽ hình") and tutoring endpoints answer 403 `feature_disabled` and their queued jobs are not run,
+    # unless this is set to true. Other profiles always offer them. See `solving_available`.
+    preview_solving_enabled: bool = False
     question_budget_sgd: Decimal = Decimal("0.30")
     solve_max_revisions: int = Field(default=4, ge=0, le=6)
     # An independent examiner agent checks every solution step by step; its findings drive the revision rounds.
@@ -169,6 +182,8 @@ class Settings(BaseSettings):
     def _check(self) -> Settings:
         if not (self.warning_budget_sgd < self.restricted_budget_sgd < self.daily_budget_sgd):
             raise ValueError("Budget thresholds must satisfy warning < restricted < daily ceiling")
+        if self.deployment_profile == "free-preview" and self.monthly_budget_sgd is None:
+            self.monthly_budget_sgd = PREVIEW_MONTHLY_BUDGET_DEFAULT_SGD
         if self.reasoning_mode != "single":
             raise ValueError("REASONING_MODE=multi_path_verified is not available yet: candidate verification and "
                              "selection (Phase 2) are not implemented, so it cannot answer students. Run "
@@ -206,6 +221,11 @@ class Settings(BaseSettings):
         return self
 
     @property
+    def solving_available(self) -> bool:
+        """Solving, hints, figures and tutoring: off in the free preview unless PREVIEW_SOLVING_ENABLED=true."""
+        return self.deployment_profile != "free-preview" or self.preview_solving_enabled
+
+    @property
     def database_tls_verified(self) -> bool:
         return self.database_ssl_root_cert is not None or self.database_ssl_root_cert_pem is not None
 
@@ -231,6 +251,12 @@ class Settings(BaseSettings):
             problems.append("free-preview: S3_ADDRESSING_STYLE=path is required by Supabase Storage")
         if self.s3_access_key_id is None or self.s3_secret_access_key is None:
             problems.append("free-preview: S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY are required")
+        if self.monthly_budget_sgd is None or self.monthly_budget_sgd > PREVIEW_MONTHLY_BUDGET_CEILING_SGD:
+            problems.append(f"free-preview: MONTHLY_BUDGET_SGD must be at most {PREVIEW_MONTHLY_BUDGET_CEILING_SGD} "
+                            "(the preview's total monthly limit)")
+        if self.session_ttl_days > PREVIEW_MAX_SESSION_TTL_DAYS:
+            problems.append(f"free-preview: SESSION_TTL_DAYS must be at most {PREVIEW_MAX_SESSION_TTL_DAYS}: the "
+                            "landing page promises uploads are kept no longer than that")
         return problems
 
 

@@ -221,3 +221,16 @@ delete the Supabase project. Finally, revoke the preview SoCLaaS key.
 | 750 instance-hours per month per workspace (Render) | One always-awake instance uses about 720 h. One service fits, but a second free service in the same workspace would not. |
 | Workers Free: 100,000 requests/day; every non-static request runs the Worker | Polling during one 40-min solve is about 960 requests. When the limit is hit, Cloudflare returns errors (1027) until midnight UTC. |
 | Supabase Free: paused after 1 week of inactivity; 500 MB DB; 1 GB storage | A paused project makes the API's `/ready` report database false, and requests fail until it is restored in the Dashboard. |
+
+## 9. Scope, retention and spending in the preview (enforced in code)
+
+| Rule | Where it is enforced |
+| --- | --- |
+| **OCR and review only.** Solving, hints, full solutions, the geometry figure ("Vẽ hình", a paid formalize call) and tutoring are off. | API: `DEPLOYMENT_PROFILE=free-preview` makes those 12 routes answer 403 `feature_disabled` and the worker fail queued `solve_question` / `figure_question` jobs without a model call (`Settings.solving_available`; `PREVIEW_SOLVING_ENABLED=true` turns them back on). Web: the preview build leaves the screens out and its gateway refuses the same paths (`lib/features.ts isSolvingApiPath`). |
+| **Session-only uploads.** Ending the session ("Kết thúc phiên và xoá dữ liệu") deletes the guest's files under `users/<id>/`, every row made from them and their OCR cache entries. Guests whose sessions expired or were revoked are purged by the maintenance pass (every 60 s while awake; after a sleep, on the next wake-up). A guest with a queued or running job is purged once the job ends. | `app/documents/retention.py`, called by `POST /auth/logout` and `Worker.maintenance_once`. The web gateway clears the cookie only after the API confirmed the logout. Kept: the anonymous cost ledger (`llm_calls.user_id` → NULL), daily totals, rate-limit counters (1 day). |
+| **Sessions last at most 30 days** (the landing page says so). | `SESSION_TTL_DAYS` above 30 is refused under the free-preview profile. |
+| **≤ SGD 50 per month in total.** Hosting is on free plans (Render, Supabase or R2, Workers, Turnstile, Access), so the model spending is the total. | `MONTHLY_BUDGET_SGD` defaults to **45** under the free-preview profile (calendar month in `BUDGET_TIMEZONE`); a value above 50 is refused. It applies on top of `DAILY_BUDGET_SGD` (10) and `PER_USER_DAILY_BUDGET_SGD` (1.00 on Render). When the month's ceiling is reached, every model call is refused with `monthly_budget_exceeded` until the 1st. |
+
+The ceilings count the app's catalogue prices at `FX_USD_TO_SGD`. They cannot see spending on the same SoCLaaS key
+from elsewhere (the preview currently uses the development key), or a provider price change that is not yet in the
+catalogue.

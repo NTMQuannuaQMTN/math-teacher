@@ -120,6 +120,7 @@ test("missing static assets are refused", () => {
 test("a build that still ships the solving screens is refused, in client assets or the server bundle", () => {
   assertRefused({ client: `${GOOD_CLIENT};fetch(\`/questions/\${i}/hints/next\`)` }, "still contains the solving UI (hints/next)");
   assertRefused({ extra: { "bundle/ssr/page.js": 'api("solution/reveal")' } }, "still contains the solving UI (solution/reveal)");
+  assertRefused({ client: `${GOOD_CLIENT};p("Đang dựng hình…")` }, "still contains the solving UI (Đang dựng hình)");
 });
 
 test("source maps may quote the solving source", () => {

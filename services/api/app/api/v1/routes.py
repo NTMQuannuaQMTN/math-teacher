@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import uuid
 from datetime import timedelta
 from decimal import Decimal
@@ -11,7 +12,7 @@ from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFi
 from sqlalchemy import func, select
 
 from ...billing.budget import BudgetStatus
-from ...documents import service
+from ...documents import retention, service
 from ...errors import ErrorResponse, NotFound, PayloadTooLarge
 from ...geometry import service as geometry_service
 from ...models import Asset, DailyBudget, DocumentPage, GeometryFigure, Job, LlmCall, OcrCacheEntry, Question
@@ -21,7 +22,7 @@ from ...security.turnstile import verify_turnstile
 from ...solvers import service as solve_service
 from ...storage.store import StorageError
 from ...tutoring import service as tutoring_service
-from ..deps import AdminDep, ContainerDep, SessionDep, UserDep, bearer_token, client_ip
+from ..deps import SOLVING, AdminDep, ContainerDep, SessionDep, UserDep, bearer_token, client_ip
 from . import schemas as s
 from .serialize import document_out, document_summary, job_out, question_out, solution_view_out
 
@@ -29,6 +30,7 @@ ERRORS: dict[int | str, dict[str, object]] = {
     code: {"model": ErrorResponse} for code in (400, 401, 402, 403, 404, 409, 413, 415, 422, 429, 503)
 }
 router = APIRouter(prefix="/api/v1", responses=ERRORS)
+logger = logging.getLogger(__name__)
 
 _NO_STORE = {"Cache-Control": "no-store"}
 
@@ -51,9 +53,17 @@ async def me(user_id: UserDep) -> s.MeOut:
 
 
 @router.post("/auth/logout", status_code=204, tags=["auth"])
-async def logout(session: SessionDep, token: Annotated[str | None, Depends(bearer_token)]) -> Response:
-    if token:
-        await revoke_token(session, token)
+async def logout(c: ContainerDep, session: SessionDep,
+                 token: Annotated[str | None, Depends(bearer_token)]) -> Response:
+    # End the guest session and delete its data now (session-only uploads, app/documents/retention.py). A document
+    # still being processed is deleted by the maintenance pass right after its job ends.
+    user_id = await revoke_token(session, token) if token else None
+    if user_id is not None:
+        try:
+            await retention.purge_user(c, user_id, grace=timedelta(0))
+        except Exception:
+            # The session is revoked either way, so the maintenance pass retries the purge.
+            logger.exception("logout_purge_failed")
     return Response(status_code=204)
 
 
@@ -207,7 +217,7 @@ async def create_question(document_id: uuid.UUID, body: s.QuestionCreateIn, user
 
 
 @router.post("/questions/{question_id}/solve", response_model=s.SolveRequestOut, status_code=202,
-             tags=["solutions"])
+             tags=["solutions"], dependencies=SOLVING)
 async def solve_question(question_id: uuid.UUID, user_id: UserDep, c: ContainerDep, session: SessionDep,
                          response: Response, body: s.SolveIn | None = None) -> s.SolveRequestOut:
     async def before_new_job() -> None:
@@ -223,21 +233,23 @@ async def solve_question(question_id: uuid.UUID, user_id: UserDep, c: ContainerD
                              cached=request.cached)
 
 
-@router.get("/questions/{question_id}/solution", response_model=s.SolutionOut, tags=["solutions"])
+@router.get("/questions/{question_id}/solution", response_model=s.SolutionOut, tags=["solutions"], dependencies=SOLVING)
 async def get_solution(question_id: uuid.UUID, user_id: UserDep, c: ContainerDep, session: SessionDep,
                        response: Response) -> s.SolutionOut:
     response.headers.update(_NO_STORE)
     return solution_view_out(await solve_service.solution_view(c, session, user_id, question_id))
 
 
-@router.post("/questions/{question_id}/hints/next", response_model=s.SolutionOut, tags=["solutions"])
+@router.post("/questions/{question_id}/hints/next", response_model=s.SolutionOut, tags=["solutions"],
+             dependencies=SOLVING)
 async def next_hint(question_id: uuid.UUID, user_id: UserDep, c: ContainerDep, session: SessionDep
                     ) -> s.SolutionOut:
     """Open the next progressive hint (hints come before the full solution)."""
     return solution_view_out(await solve_service.reveal_next_hint(c, session, user_id, question_id))
 
 
-@router.post("/questions/{question_id}/solution/reveal", response_model=s.SolutionOut, tags=["solutions"])
+@router.post("/questions/{question_id}/solution/reveal", response_model=s.SolutionOut, tags=["solutions"],
+             dependencies=SOLVING)
 async def reveal_solution(question_id: uuid.UUID, user_id: UserDep, c: ContainerDep, session: SessionDep
                           ) -> s.SolutionOut:
     """Reveal the full solution, if the entitlement policy allows it (409 `solution_locked` otherwise)."""
@@ -258,14 +270,14 @@ async def _figure_out(session: SessionDep, figure: GeometryFigure, question_vers
                        created_at=figure.created_at)
 
 
-@router.get("/geometry/{figure_id}", response_model=s.FigureOut, tags=["geometry"])
+@router.get("/geometry/{figure_id}", response_model=s.FigureOut, tags=["geometry"], dependencies=SOLVING)
 async def get_figure(figure_id: uuid.UUID, user_id: UserDep, session: SessionDep, response: Response
                      ) -> s.FigureOut:
     response.headers.update(_NO_STORE)
     return await _figure_out(session, await geometry_service.get_owned_figure(session, user_id, figure_id))
 
 
-@router.get("/questions/{question_id}/figure", response_model=s.FigureOut, tags=["geometry"])
+@router.get("/questions/{question_id}/figure", response_model=s.FigureOut, tags=["geometry"], dependencies=SOLVING)
 async def get_question_figure(question_id: uuid.UUID, user_id: UserDep, session: SessionDep, response: Response
                               ) -> s.FigureOut:
     response.headers.update(_NO_STORE)
@@ -276,7 +288,8 @@ async def get_question_figure(question_id: uuid.UUID, user_id: UserDep, session:
     return await _figure_out(session, figure, question.version)
 
 
-@router.post("/questions/{question_id}/figure", response_model=s.FigureOut, status_code=202, tags=["geometry"])
+@router.post("/questions/{question_id}/figure", response_model=s.FigureOut, status_code=202, tags=["geometry"],
+             dependencies=SOLVING)
 async def request_question_figure(question_id: uuid.UUID, user_id: UserDep, c: ContainerDep,
                                   session: SessionDep, response: Response, body: s.FigureIn | None = None
                                   ) -> s.FigureOut:
@@ -315,26 +328,28 @@ def _session_out(view: tutoring_service.SessionView) -> s.TutoringSessionOut:
                         solution=solution_view_out(view.solution))
 
 
-@router.post("/sessions", response_model=s.TutoringSessionOut, status_code=201, tags=["tutoring"])
+@router.post("/sessions", response_model=s.TutoringSessionOut, status_code=201, tags=["tutoring"], dependencies=SOLVING)
 async def create_session(body: s.SessionCreateIn, user_id: UserDep, c: ContainerDep, session: SessionDep
                          ) -> s.TutoringSessionOut:
     return _session_out(await tutoring_service.start_session(c, session, user_id, body.question_id))
 
 
-@router.get("/sessions/{session_id}", response_model=s.TutoringSessionOut, tags=["tutoring"])
+@router.get("/sessions/{session_id}", response_model=s.TutoringSessionOut, tags=["tutoring"], dependencies=SOLVING)
 async def get_session(session_id: uuid.UUID, user_id: UserDep, c: ContainerDep, session: SessionDep,
                       response: Response) -> s.TutoringSessionOut:
     response.headers.update(_NO_STORE)
     return _session_out(await tutoring_service.get_session_view(c, session, user_id, session_id))
 
 
-@router.post("/sessions/{session_id}/hint", response_model=s.TutoringSessionOut, tags=["tutoring"])
+@router.post("/sessions/{session_id}/hint", response_model=s.TutoringSessionOut, tags=["tutoring"],
+             dependencies=SOLVING)
 async def session_hint(session_id: uuid.UUID, user_id: UserDep, c: ContainerDep, session: SessionDep
                        ) -> s.TutoringSessionOut:
     return _session_out(await tutoring_service.session_hint(c, session, user_id, session_id))
 
 
-@router.post("/sessions/{session_id}/messages", response_model=s.TutoringSessionOut, tags=["tutoring"])
+@router.post("/sessions/{session_id}/messages", response_model=s.TutoringSessionOut, tags=["tutoring"],
+             dependencies=SOLVING)
 async def session_message(session_id: uuid.UUID, body: s.SessionMessageIn, user_id: UserDep, c: ContainerDep,
                           session: SessionDep) -> s.TutoringSessionOut:
     """Submit work; the tutor checks each step, points to the first error and gives one targeted hint."""
@@ -343,7 +358,8 @@ async def session_message(session_id: uuid.UUID, body: s.SessionMessageIn, user_
     return _session_out(await tutoring_service.submit_work(c, session, user_id, session_id, body.content))
 
 
-@router.post("/sessions/{session_id}/work-photo", response_model=s.WorkPhotoOut, tags=["tutoring"])
+@router.post("/sessions/{session_id}/work-photo", response_model=s.WorkPhotoOut, tags=["tutoring"],
+             dependencies=SOLVING)
 async def session_work_photo(session_id: uuid.UUID, user_id: UserDep, c: ContainerDep, session: SessionDep,
                              file: Annotated[UploadFile, File(description="Ảnh (JPG, PNG, WebP) hoặc PDF bài làm")]
                              ) -> s.WorkPhotoOut:
