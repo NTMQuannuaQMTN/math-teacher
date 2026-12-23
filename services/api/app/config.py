@@ -22,6 +22,14 @@ PREVIEW_MONTHLY_BUDGET_DEFAULT_SGD = Decimal("45.00")
 PREVIEW_MONTHLY_BUDGET_CEILING_SGD = Decimal("50.00")
 # The preview tells visitors their uploads are kept "tối đa 30 ngày" (apps/web/components/Landing.tsx).
 PREVIEW_MAX_SESSION_TTL_DAYS = 30
+# Free-preview solving (when the release gate opens it; app/solvers/release_gate.py). A solve costs SGD 0.06-0.16 in
+# the 2026-12 live runs and at most QUESTION_BUDGET_SGD; scripts/solve_cost_model.py derives these defaults from the
+# monthly budget. Solving gets its own daily allowance so it cannot use up the OCR budget.
+PREVIEW_SOLVES_PER_DAY_DEFAULT = 3
+PREVIEW_SOLVES_PER_DAY_CEILING = 5
+PREVIEW_SOLVING_DAILY_BUDGET_DEFAULT_SGD = Decimal("1.00")
+PREVIEW_SOLVING_DAILY_BUDGET_CEILING_SGD = Decimal("1.50")
+PREVIEW_QUESTION_BUDGET_CEILING_SGD = Decimal("0.30")
 
 
 class Settings(BaseSettings):
@@ -94,12 +102,20 @@ class Settings(BaseSettings):
     rate_limit_guest_sessions_per_hour_per_ip: int = 10
     rate_limit_question_edits_per_minute: int = 60
     rate_limit_solves_per_hour: int = 30
+    # New solve jobs per user per UTC day (cached answers do not count). Unset: no daily count outside the free
+    # preview, PREVIEW_SOLVES_PER_DAY_DEFAULT in it.
+    rate_limit_solves_per_day: int | None = Field(default=None, ge=1)
 
     # --- Solving (Phase 3) ----------------------------------------------------------------------
-    # The free preview offers upload, OCR and review only: under DEPLOYMENT_PROFILE=free-preview the solving,
-    # hint, figure ("Vẽ hình") and tutoring endpoints answer 403 `feature_disabled` and their queued jobs are not run,
-    # unless this is set to true. Other profiles always offer them. See `solving_available`.
+    # The free preview offers upload, OCR and review; solving (solve, hints, full solution) only when this is true AND
+    # the release gate is open (app/solvers/release_gate.py: a passed held-out evaluation of this exact solving code).
+    # Figures ("Vẽ hình") and tutoring are later phases: always refused in the free preview. Other profiles always
+    # offer everything. See `solving_available` and `tutoring_available`.
     preview_solving_enabled: bool = False
+    # Model spending on solving per budget day, all users together (reserved + spent of "solve" calls, plus
+    # QUESTION_BUDGET_SGD for every queued or running solve). A new solve that would pass it is refused before it is
+    # queued. Unset: no separate allowance outside the free preview, PREVIEW_SOLVING_DAILY_BUDGET_DEFAULT_SGD in it.
+    solving_daily_budget_sgd: Decimal | None = Field(default=None, gt=0)
     question_budget_sgd: Decimal = Decimal("0.30")
     solve_max_revisions: int = Field(default=4, ge=0, le=6)
     # An independent examiner agent checks every solution step by step; its findings drive the revision rounds.
@@ -184,6 +200,10 @@ class Settings(BaseSettings):
             raise ValueError("Budget thresholds must satisfy warning < restricted < daily ceiling")
         if self.deployment_profile == "free-preview" and self.monthly_budget_sgd is None:
             self.monthly_budget_sgd = PREVIEW_MONTHLY_BUDGET_DEFAULT_SGD
+        if self.deployment_profile == "free-preview" and self.rate_limit_solves_per_day is None:
+            self.rate_limit_solves_per_day = PREVIEW_SOLVES_PER_DAY_DEFAULT
+        if self.deployment_profile == "free-preview" and self.solving_daily_budget_sgd is None:
+            self.solving_daily_budget_sgd = PREVIEW_SOLVING_DAILY_BUDGET_DEFAULT_SGD
         if self.reasoning_mode != "single":
             raise ValueError("REASONING_MODE=multi_path_verified is not available yet: candidate verification and "
                              "selection (Phase 2) are not implemented, so it cannot answer students. Run "
@@ -222,8 +242,15 @@ class Settings(BaseSettings):
 
     @property
     def solving_available(self) -> bool:
-        """Solving, hints, figures and tutoring: off in the free preview unless PREVIEW_SOLVING_ENABLED=true."""
+        """Solving, hints and full solutions: off in the free preview unless PREVIEW_SOLVING_ENABLED=true (and then
+        still subject to the release gate, checked where the model catalogue is known: api.deps.require_solving and
+        the worker)."""
         return self.deployment_profile != "free-preview" or self.preview_solving_enabled
+
+    @property
+    def tutoring_available(self) -> bool:
+        """Figures ("Vẽ hình") and tutoring sessions: later phases, never offered in the free preview."""
+        return self.deployment_profile != "free-preview"
 
     @property
     def database_tls_verified(self) -> bool:
@@ -254,6 +281,15 @@ class Settings(BaseSettings):
         if self.monthly_budget_sgd is None or self.monthly_budget_sgd > PREVIEW_MONTHLY_BUDGET_CEILING_SGD:
             problems.append(f"free-preview: MONTHLY_BUDGET_SGD must be at most {PREVIEW_MONTHLY_BUDGET_CEILING_SGD} "
                             "(the preview's total monthly limit)")
+        if self.rate_limit_solves_per_day is None or self.rate_limit_solves_per_day > PREVIEW_SOLVES_PER_DAY_CEILING:
+            problems.append(f"free-preview: RATE_LIMIT_SOLVES_PER_DAY must be at most {PREVIEW_SOLVES_PER_DAY_CEILING}")
+        if self.solving_daily_budget_sgd is None or \
+                self.solving_daily_budget_sgd > PREVIEW_SOLVING_DAILY_BUDGET_CEILING_SGD:
+            problems.append("free-preview: SOLVING_DAILY_BUDGET_SGD must be at most "
+                            f"{PREVIEW_SOLVING_DAILY_BUDGET_CEILING_SGD}")
+        if self.question_budget_sgd > PREVIEW_QUESTION_BUDGET_CEILING_SGD:
+            problems.append(f"free-preview: QUESTION_BUDGET_SGD must be at most {PREVIEW_QUESTION_BUDGET_CEILING_SGD} "
+                            "(the solving budget plan assumes it)")
         if self.session_ttl_days > PREVIEW_MAX_SESSION_TTL_DAYS:
             problems.append(f"free-preview: SESSION_TTL_DAYS must be at most {PREVIEW_MAX_SESSION_TTL_DAYS}: the "
                             "landing page promises uploads are kept no longer than that")

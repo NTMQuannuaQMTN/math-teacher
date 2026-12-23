@@ -1,0 +1,169 @@
+{
+ "version": "preview-v1",
+ "created_on": "2026-12-23",
+ "rule": "v1 test split; not in v1-exposures.json; topic not geometry; in benchmark order",
+ "purpose": "Held-out set of the preview solving release gate (scripts/preview_gate.py). Never used to guide a change; record any exposure in v1-exposures.json.",
+ "items": [
+  {
+   "id": "hanoi-2025-chuyen/III.2",
+   "topic": "number_theory",
+   "kind": "solve",
+   "has_reference": false,
+   "sha256": "7805f5b0f8bddf8a1a7d1ddf96a9bc01fbba08e65c294fe0fb49d2998a50ff05"
+  },
+  {
+   "id": "hanoi-2025-chuyen/V.1",
+   "topic": "combinatorics",
+   "kind": "compute",
+   "has_reference": false,
+   "sha256": "94e00674ee9f5784abca5211786b8b6557fdcf5daea2676e573bdb65da978878"
+  },
+  {
+   "id": "hanoi-2025-chuyen/V.2",
+   "topic": "combinatorics",
+   "kind": "compute",
+   "has_reference": true,
+   "sha256": "a0f990efe168e610a33aaf7b2d4b15491a6e70f81c28fd3da3a2c27300374c3a"
+  },
+  {
+   "id": "hcm-2025-chuyen/2a",
+   "topic": "other",
+   "kind": "compute",
+   "has_reference": false,
+   "sha256": "d87fefd717c6620a7d2f8599bc03a3345df208fdd54f19d365e53222baa0e53a"
+  },
+  {
+   "id": "hcm-2025-chuyen/2b",
+   "topic": "other",
+   "kind": "compute",
+   "has_reference": true,
+   "sha256": "8e8deacb90c3682c397a943792cbb8d002de6a03b086a50a6b25f149a6080a64"
+  },
+  {
+   "id": "khtn-2025-vong2/II.1",
+   "topic": "number_theory",
+   "kind": "solve",
+   "has_reference": true,
+   "sha256": "3a1a8c03c565d0e87c0ec575d09432c570c6ce632ae4d17dfc2a8adc2d473829"
+  },
+  {
+   "id": "khtn-2025-vong2/II.2",
+   "topic": "algebra",
+   "kind": "prove",
+   "has_reference": false,
+   "sha256": "99fbfe1c08cc5ea58b0aca7f5d1ab279e7a44d5d51c5745e96a189ce3545af1f"
+  },
+  {
+   "id": "ptnk-2023-chuyen/1",
+   "topic": "algebra",
+   "kind": "solve",
+   "has_reference": true,
+   "sha256": "8668c8c439368cc2631152c43133c5c3106bf40067694280fec4bf85beb904d0"
+  },
+  {
+   "id": "ptnk-2025-chuyen/2a",
+   "topic": "algebra",
+   "kind": "construct",
+   "has_reference": false,
+   "sha256": "c34a5451fb9fd40ca7c273c602e87c1ffbcf0b0b092a08697c15a5d4eb3b4f9b"
+  },
+  {
+   "id": "ptnk-2025-chuyen/2b",
+   "topic": "algebra",
+   "kind": "compute",
+   "has_reference": false,
+   "sha256": "7bfe0314cb0bca0e849bf10bb521990663ebffe3a74b1a730be8d2060e3b7d0e"
+  },
+  {
+   "id": "ptnk-2025-chuyen/3a",
+   "topic": "number_theory",
+   "kind": "prove",
+   "has_reference": false,
+   "sha256": "a9b302d3356cad75cf49bb272803fe4adb241cd871d9204c87aebbb648737f71"
+  },
+  {
+   "id": "ptnk-2025-chuyen/3b",
+   "topic": "number_theory",
+   "kind": "solve",
+   "has_reference": true,
+   "sha256": "826c53bd0b338a7f9f286ae2037bb3d5d2cc39b1b95d5dc8d743713481930d36"
+  },
+  {
+   "id": "ptnk-2025-chuyen/3c",
+   "topic": "number_theory",
+   "kind": "prove",
+   "has_reference": false,
+   "sha256": "87ea7c12777d918ab2daf3567f2432a89ecfbcfc8bb951a24353f35ae54df3e5"
+  },
+  {
+   "id": "ptnk-2026-chuyen/3",
+   "topic": "number_theory",
+   "kind": "compute",
+   "has_reference": false,
+   "sha256": "e82efcfad45336925e5902d565d40496ce964ecc61a61678005774d8a39c4d22"
+  },
+  {
+   "id": "ptnk-2026-chuyen/5",
+   "topic": "combinatorics",
+   "kind": "prove",
+   "has_reference": false,
+   "sha256": "6c84715ba242feb5c0854a87d60c28ba52896736712d3fe8a32ae745c45412bd"
+  },
+  {
+   "id": "hcm-2025-thuong/3b",
+   "topic": "other",
+   "kind": "compute",
+   "has_reference": true,
+   "sha256": "37695ae9186f4aa9c37b188b5380e8629705bec3ff72dd67e8fcbaa4702be441"
+  },
+  {
+   "id": "hcm-2024-thuong/1b",
+   "topic": "algebra",
+   "kind": "solve",
+   "has_reference": true,
+   "sha256": "09041549e173390dfe10a91b868514cb5575a7cba6e94e678ee9d4814a13dd71"
+  },
+  {
+   "id": "hcm-2023-thuong/2",
+   "topic": "algebra",
+   "kind": "compute",
+   "has_reference": true,
+   "sha256": "92581e70c2ee7d096dd6de1c55db4fcc0846fd4e4f8d33ed86415535fdc9b582"
+  },
+  {
+   "id": "angiang-2023-chuyen/3",
+   "topic": "algebra",
+   "kind": "compute",
+   "has_reference": true,
+   "sha256": "fe5bfd4763dc21f59a2779b377bd40deb179ad24e7f2a8cf1fe34febf50e2070"
+  },
+  {
+   "id": "dongnai-2024-chuyen/2.2",
+   "topic": "algebra",
+   "kind": "solve",
+   "has_reference": true,
+   "sha256": "581c50a630f79ada815581dac020c12cbfae7596700b57ccf3905afced6197e7"
+  },
+  {
+   "id": "phuyen-2023-chuyen/2a",
+   "topic": "algebra",
+   "kind": "solve",
+   "has_reference": true,
+   "sha256": "38b3972c75a0832b6bd1d5d399aaba0dcdf8f1b1f1627fd7ef72bf74466921ca"
+  },
+  {
+   "id": "phuyen-2023-chuyen/2b",
+   "topic": "algebra",
+   "kind": "solve",
+   "has_reference": true,
+   "sha256": "d59b5a931b35e522f05e23689264389bed4d47792ff67d39e0b576d9c62c2ba4"
+  },
+  {
+   "id": "thainguyen-2022-chuyen/2",
+   "topic": "algebra",
+   "kind": "solve",
+   "has_reference": true,
+   "sha256": "9deb6c5e7951c8e56feb1dfeb3a160558a86a4a91eb242e87977f91b75e228b6"
+  }
+ ]
+}

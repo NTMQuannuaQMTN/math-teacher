@@ -147,6 +147,35 @@ export const VERIFICATION_LABELS: Record<VerificationStatus, { label: string; he
   UNSOLVED: { label: "Chưa giải được", help: "Hệ thống chưa tìm được lời giải đáng tin cậy." },
 };
 
+export type TrustLevel = SolutionOut["trust"];
+export type TrustReason = SolutionOut["trust_reasons"][number];
+
+/**
+ * The one label students read first (services/api/app/verification/trust.py). "verified" never means "proved": the
+ * answer was checked exactly and a second, independent read found no error.
+ */
+export const TRUST_LABELS: Record<Exclude<TrustLevel, "none">, { label: string; help: string }> = {
+  verified: {
+    label: "Đã kiểm chứng",
+    help:
+      "Đáp số đã được công cụ toán học kiểm tra chính xác và một lượt kiểm tra độc lập đã đọc lại từng bước, không thấy " +
+      "lỗi. Đây chưa phải là chứng minh tuyệt đối: chỗ nào chưa hiểu, em hãy hỏi lại thầy cô.",
+  },
+  best_effort: {
+    label: "Tham khảo — chưa kiểm chứng đầy đủ",
+    help: "Lời giải này có thể còn sai sót. Hãy đọc với tinh thần phản biện và tự kiểm tra từng bước, vì:",
+  },
+};
+
+export const TRUST_REASONS_VI: Record<TrustReason, string> = {
+  answer_partially_checked: "đáp số hoặc mệnh đề chỉ được kiểm tra trên một số trường hợp, chưa được kiểm tra chính xác;",
+  answer_not_checked: "chưa có công cụ toán học nào kiểm tra được đáp số hay chứng minh này;",
+  steps_not_reviewed: "các bước lập luận chưa được lượt kiểm tra thứ hai đọc lại;",
+  ocr_uncertain:
+    "đề bài được nhận dạng từ ảnh, AI chưa chắc chắn ở vài chỗ và em đã xác nhận mà không sửa — hãy đối chiếu lại với đề gốc;",
+  question_changed: "đề bài đã được sửa sau khi giải, nên lời giải này là của đề cũ;",
+};
+
 export const CURRICULUM_LABELS: Record<CurriculumStatus, string> = {
   COMPLIANT: "Đúng chương trình lớp 9",
   COMPLIANT_WITH_WARNINGS: "Đúng chương trình, có lưu ý trình bày",

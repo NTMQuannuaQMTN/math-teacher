@@ -8,7 +8,7 @@ import {
   readCookie,
   sameOrigin,
 } from "@/lib/server/gateway";
-import { SOLVING_ENABLED, SOLVING_LATER_VI, isSolvingApiPath } from "@/lib/features";
+import { SOLVING_LATER_VI, refusedByThisBuild } from "@/lib/features";
 
 const FORWARD_REQUEST_HEADERS = ["content-type", "accept", "cf-access-jwt-assertion"];
 const FORWARD_RESPONSE_HEADERS = [
@@ -31,7 +31,7 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
   if (path.some((segment) => segment === ".." || segment.includes("/"))) {
     return errorJson(400, "bad_request", "Đường dẫn không hợp lệ.");
   }
-  if (!SOLVING_ENABLED && isSolvingApiPath(path)) {
+  if (refusedByThisBuild(path)) {
     // Preview build: these screens are not shipped, and the API refuses the calls too (feature_disabled).
     return errorJson(403, "feature_disabled", SOLVING_LATER_VI);
   }

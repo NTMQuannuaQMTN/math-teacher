@@ -7,6 +7,7 @@ import { MathText } from "@/components/MathText";
 import { GeometryPanel } from "@/components/GeometryPanel";
 import { HintPanel } from "@/components/HintPanel";
 import { SolutionView } from "@/components/SolutionView";
+import { TrustBanner } from "@/components/TrustBanner";
 import { TutorPanel } from "@/components/TutorPanel";
 import { Button, Card, ErrorNote, StatusBadge } from "@/components/ui";
 import {
@@ -18,7 +19,7 @@ import {
   type SolveRequestOut,
   TOPIC_LABELS,
 } from "@/lib/api";
-import { SOLVING_ENABLED, SOLVING_LATER_VI } from "@/lib/features";
+import { PREVIEW_GEOMETRY_VI, PREVIEW_SOLVING, SOLVING_ENABLED, SOLVING_LATER_VI, TUTORING_ENABLED } from "@/lib/features";
 
 const POLL_MS = 2500;
 
@@ -92,6 +93,8 @@ export default function QuestionWorkspacePage() {
   const title = question.original_number || `Câu ${question.order_index}`;
   const confirmed = question.review_status === "confirmed";
   const elapsed = startedAt ? Math.round((now - startedAt) / 1000) : null;
+  // The free preview solves algebra, number theory and combinatorics; geometry is a later phase (the API refuses it).
+  const geometryLater = PREVIEW_SOLVING && question.topics.includes("geometry");
 
   return (
     <div className="space-y-4">
@@ -121,7 +124,9 @@ export default function QuestionWorkspacePage() {
           // eslint-disable-next-line @next/next/no-img-element -- authenticated image through the gateway
           <img key={asset.id} src={asset.url} alt={`Hình vẽ của ${title}`} className="mt-4 max-h-72 rounded-lg border border-line" />
         ))}
-        {SOLVING_ENABLED ? (
+        {SOLVING_ENABLED && geometryLater ? (
+          <p className="mt-4 rounded-lg bg-brand-soft px-3 py-2 text-sm">{PREVIEW_GEOMETRY_VI}</p>
+        ) : SOLVING_ENABLED ? (
           <>
             <div className="mt-5 flex flex-wrap gap-2">
               {!solution || solution.status === "failed" ? (
@@ -148,7 +153,7 @@ export default function QuestionWorkspacePage() {
       </Card>
 
       {/* "Vẽ hình" asks the AI to formalise the problem (a paid model call): not part of the preview. */}
-      {SOLVING_ENABLED && question.topics.includes("geometry") && (
+      {TUTORING_ENABLED && question.topics.includes("geometry") && (
         <GeometryPanel key={solution?.figure_id ?? "none"} questionId={question.id} canRequest={confirmed} />
       )}
 
@@ -172,6 +177,9 @@ export default function QuestionWorkspacePage() {
         </Card>
       )}
 
+      {SOLVING_ENABLED && solution?.status === "done" && !solution.solution_revealed && solution.trust !== "none" && (
+        <TrustBanner solution={solution} />
+      )}
       {SOLVING_ENABLED && solution?.status === "done" && !solution.solution_revealed && (
         <HintPanel solution={solution} busy={busy} onNextHint={() => void act("hints/next")}
           onReveal={() => void act("solution/reveal",
@@ -179,7 +187,7 @@ export default function QuestionWorkspacePage() {
               ? "Em vẫn còn gợi ý chưa xem. Xem lời giải đầy đủ ngay?"
               : undefined)} />
       )}
-      {SOLVING_ENABLED && solution?.status === "done" && solution.solved && !solution.solution_revealed && (
+      {TUTORING_ENABLED && solution?.status === "done" && solution.solved && !solution.solution_revealed && (
         <TutorPanel questionId={question.id} onSolutionChange={(s) => setSolution(s)} />
       )}
       {SOLVING_ENABLED && solution?.status === "done" && solution.solution_revealed && (

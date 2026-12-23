@@ -22,7 +22,7 @@ from ...security.turnstile import verify_turnstile
 from ...solvers import service as solve_service
 from ...storage.store import StorageError
 from ...tutoring import service as tutoring_service
-from ..deps import SOLVING, AdminDep, ContainerDep, SessionDep, UserDep, bearer_token, client_ip
+from ..deps import SOLVING, TUTORING, AdminDep, ContainerDep, SessionDep, UserDep, bearer_token, client_ip
 from . import schemas as s
 from .serialize import document_out, document_summary, job_out, question_out, solution_view_out
 
@@ -221,8 +221,15 @@ async def create_question(document_id: uuid.UUID, body: s.QuestionCreateIn, user
 async def solve_question(question_id: uuid.UUID, user_id: UserDep, c: ContainerDep, session: SessionDep,
                          response: Response, body: s.SolveIn | None = None) -> s.SolveRequestOut:
     async def before_new_job() -> None:
+        # The shared allowance first, so a refusal there costs the student none of their own limits. Same session
+        # as the job insert: the admission lock is held until the job is committed.
+        await c.budget.admit_solve(session)
         await c.rate_limiter.hit(f"solve:{user_id}", c.settings.rate_limit_solves_per_hour, 3600,
                                  "Bạn đã yêu cầu giải quá nhiều lần trong một giờ. Hãy thử lại sau.")
+        if c.settings.rate_limit_solves_per_day is not None:
+            await c.rate_limiter.hit(f"solve-day:{user_id}", c.settings.rate_limit_solves_per_day, 86400,
+                                     f"Mỗi ngày em được giải tối đa {c.settings.rate_limit_solves_per_day} bài mới. "
+                                     "Hãy quay lại vào ngày mai.")
 
     request = await solve_service.request_solve(c, session, user_id, question_id, force=bool(body and body.force),
                                                 before_new_job=before_new_job)
@@ -270,14 +277,14 @@ async def _figure_out(session: SessionDep, figure: GeometryFigure, question_vers
                        created_at=figure.created_at)
 
 
-@router.get("/geometry/{figure_id}", response_model=s.FigureOut, tags=["geometry"], dependencies=SOLVING)
+@router.get("/geometry/{figure_id}", response_model=s.FigureOut, tags=["geometry"], dependencies=TUTORING)
 async def get_figure(figure_id: uuid.UUID, user_id: UserDep, session: SessionDep, response: Response
                      ) -> s.FigureOut:
     response.headers.update(_NO_STORE)
     return await _figure_out(session, await geometry_service.get_owned_figure(session, user_id, figure_id))
 
 
-@router.get("/questions/{question_id}/figure", response_model=s.FigureOut, tags=["geometry"], dependencies=SOLVING)
+@router.get("/questions/{question_id}/figure", response_model=s.FigureOut, tags=["geometry"], dependencies=TUTORING)
 async def get_question_figure(question_id: uuid.UUID, user_id: UserDep, session: SessionDep, response: Response
                               ) -> s.FigureOut:
     response.headers.update(_NO_STORE)
@@ -289,7 +296,7 @@ async def get_question_figure(question_id: uuid.UUID, user_id: UserDep, session:
 
 
 @router.post("/questions/{question_id}/figure", response_model=s.FigureOut, status_code=202, tags=["geometry"],
-             dependencies=SOLVING)
+             dependencies=TUTORING)
 async def request_question_figure(question_id: uuid.UUID, user_id: UserDep, c: ContainerDep,
                                   session: SessionDep, response: Response, body: s.FigureIn | None = None
                                   ) -> s.FigureOut:
@@ -328,13 +335,14 @@ def _session_out(view: tutoring_service.SessionView) -> s.TutoringSessionOut:
                         solution=solution_view_out(view.solution))
 
 
-@router.post("/sessions", response_model=s.TutoringSessionOut, status_code=201, tags=["tutoring"], dependencies=SOLVING)
+@router.post("/sessions", response_model=s.TutoringSessionOut, status_code=201, tags=["tutoring"],
+             dependencies=TUTORING)
 async def create_session(body: s.SessionCreateIn, user_id: UserDep, c: ContainerDep, session: SessionDep
                          ) -> s.TutoringSessionOut:
     return _session_out(await tutoring_service.start_session(c, session, user_id, body.question_id))
 
 
-@router.get("/sessions/{session_id}", response_model=s.TutoringSessionOut, tags=["tutoring"], dependencies=SOLVING)
+@router.get("/sessions/{session_id}", response_model=s.TutoringSessionOut, tags=["tutoring"], dependencies=TUTORING)
 async def get_session(session_id: uuid.UUID, user_id: UserDep, c: ContainerDep, session: SessionDep,
                       response: Response) -> s.TutoringSessionOut:
     response.headers.update(_NO_STORE)
@@ -342,14 +350,14 @@ async def get_session(session_id: uuid.UUID, user_id: UserDep, c: ContainerDep, 
 
 
 @router.post("/sessions/{session_id}/hint", response_model=s.TutoringSessionOut, tags=["tutoring"],
-             dependencies=SOLVING)
+             dependencies=TUTORING)
 async def session_hint(session_id: uuid.UUID, user_id: UserDep, c: ContainerDep, session: SessionDep
                        ) -> s.TutoringSessionOut:
     return _session_out(await tutoring_service.session_hint(c, session, user_id, session_id))
 
 
 @router.post("/sessions/{session_id}/messages", response_model=s.TutoringSessionOut, tags=["tutoring"],
-             dependencies=SOLVING)
+             dependencies=TUTORING)
 async def session_message(session_id: uuid.UUID, body: s.SessionMessageIn, user_id: UserDep, c: ContainerDep,
                           session: SessionDep) -> s.TutoringSessionOut:
     """Submit work; the tutor checks each step, points to the first error and gives one targeted hint."""
@@ -359,7 +367,7 @@ async def session_message(session_id: uuid.UUID, body: s.SessionMessageIn, user_
 
 
 @router.post("/sessions/{session_id}/work-photo", response_model=s.WorkPhotoOut, tags=["tutoring"],
-             dependencies=SOLVING)
+             dependencies=TUTORING)
 async def session_work_photo(session_id: uuid.UUID, user_id: UserDep, c: ContainerDep, session: SessionDep,
                              file: Annotated[UploadFile, File(description="Ảnh (JPG, PNG, WebP) hoặc PDF bài làm")]
                              ) -> s.WorkPhotoOut:

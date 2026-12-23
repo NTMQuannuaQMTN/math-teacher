@@ -179,6 +179,8 @@ test("confirmed question → solve → hints first → full verified solution", 
   // Hints come first; the full solution is withheld until the student asks for it.
   await expect(page.getByRole("heading", { name: "Gợi ý" })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Đã kiểm chứng", { exact: true })).toBeVisible();
+  // The plain label comes first: an exact answer check, a reviewed text and an undoubted problem make it "verified".
+  await expect(page.getByText("✓ Đã kiểm chứng", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Xem lời giải đầy đủ" })).toBeDisabled();
   await expect(page.getByText("(x-2)(x-3)")).toHaveCount(0);
   await page.getByRole("button", { name: "Xem gợi ý đầu tiên" }).click();

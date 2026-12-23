@@ -15,7 +15,7 @@
     "build:vinext": "vite build",
     "start:vinext": "vite preview",
     "deploy:vinext": "vinext-cloudflare deploy",
-    "build:preview": "MT_DEPLOY_PROFILE=free-preview NEXT_PUBLIC_MT_SOLVING=off vite build && npm run check:preview-output",
+    "build:preview": "MT_DEPLOY_PROFILE=free-preview NEXT_PUBLIC_MT_SOLVING=${MT_PREVIEW_SOLVING:-off} vite build && npm run check:preview-output",
     "check:preview-output": "node scripts/check-preview-output.mjs && node scripts/check-bundle-secrets.mjs .cloudflare/output/v0/workers/default/assets",
     "deploy:preview": "npm run check:preview-output && MT_DEPLOY_PROFILE=free-preview vinext-cloudflare deploy --skip-build"
   },

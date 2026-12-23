@@ -1,0 +1,123 @@
+{
+ "purpose": "Per-solve cost and latency of the solve pipeline measured in live runs (numbers only), input of services/api/scripts/solve_cost_model.py. Not an accuracy sample: the questions were chosen for launch checks and some were familiar.",
+ "cost_basis": "app ledger SGD (FX 1.35 USD->SGD, catalogue prices of the day); elapsed = confirmed text to worker completion, without upload, OCR, queue wait or cold start",
+ "sources": {
+  "2026-12-08": "math-teacher-evidence/20261208-four-exam-launch-eval (summary.json; candidate 4a982cc)",
+  "2026-12-11": "math-teacher-evidence/20261211-speed-candidate (metrics.json runs)",
+  "2026-12-12": "math-teacher-evidence/20261212-auxiliary-live (report.json; per-run cost not split, conservative total only)"
+ },
+ "runs": [
+  {
+   "date": "2026-12-08",
+   "id": "ptnk-2026-chuyen/1",
+   "topic": "algebra",
+   "cost_sgd": "0.097557",
+   "seconds": 199.5,
+   "acceptance": "accepted"
+  },
+  {
+   "date": "2026-12-08",
+   "id": "khtn-2026/1",
+   "topic": "algebra",
+   "cost_sgd": "0.138721",
+   "seconds": 950.9,
+   "acceptance": "answer_refuted"
+  },
+  {
+   "date": "2026-12-08",
+   "id": "hanoi-2026/1",
+   "topic": "algebra",
+   "cost_sgd": "0.143371",
+   "seconds": 285.4,
+   "acceptance": "blocking_findings"
+  },
+  {
+   "date": "2026-12-08",
+   "id": "dhsp-2026/1",
+   "topic": "algebra",
+   "cost_sgd": "0.058262",
+   "seconds": 122.8,
+   "acceptance": "accepted"
+  },
+  {
+   "date": "2026-12-08",
+   "id": "ptnk-2026-chuyen/4",
+   "topic": "geometry",
+   "cost_sgd": "0.235467",
+   "seconds": 443.6,
+   "acceptance": "blocking_findings"
+  },
+  {
+   "date": "2026-12-08",
+   "id": "khtn-2026/4",
+   "topic": "geometry",
+   "cost_sgd": "0.189930",
+   "seconds": 802.6,
+   "acceptance": "blocking_findings",
+   "note": "cap affected"
+  },
+  {
+   "date": "2026-12-11",
+   "id": "khtn-2026/1",
+   "topic": "algebra",
+   "cost_sgd": "0.066182",
+   "seconds": 80.1,
+   "acceptance": "not_solved"
+  },
+  {
+   "date": "2026-12-11",
+   "id": "dhsp-2026/1",
+   "topic": "algebra",
+   "cost_sgd": "0.119309",
+   "seconds": 183.3,
+   "acceptance": "not_solved"
+  },
+  {
+   "date": "2026-12-11",
+   "id": "hanoi-2026/1",
+   "topic": "algebra",
+   "cost_sgd": "0.066093",
+   "seconds": 139.8,
+   "acceptance": "answer_refuted"
+  },
+  {
+   "date": "2026-12-11",
+   "id": "ptnk-2026-chuyen/1",
+   "topic": "algebra",
+   "cost_sgd": "0.056446",
+   "seconds": 199.7,
+   "acceptance": "accepted"
+  },
+  {
+   "date": "2026-12-11",
+   "id": "ptnk-2026-chuyen/4",
+   "topic": "geometry",
+   "cost_sgd": "0.140351",
+   "seconds": 251.4,
+   "acceptance": "blocking_findings"
+  },
+  {
+   "date": "2026-12-11",
+   "id": "khtn-2026/4",
+   "topic": "geometry",
+   "cost_sgd": "0.113435",
+   "seconds": 482.0,
+   "acceptance": "blocking_findings"
+  }
+ ],
+ "aggregates": [
+  {
+   "date": "2026-12-12",
+   "runs": 3,
+   "topics": "algebra/familiar, previously checked",
+   "conservative_total_sgd": "0.223851",
+   "seconds": [
+    88.0,
+    254.4,
+    454.3
+   ],
+   "accepted": 3,
+   "note": "conservative guard pricing (FX 1.50, full reservations for unknown usage)"
+  }
+ ]
+}

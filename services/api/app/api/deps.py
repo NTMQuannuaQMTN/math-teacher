@@ -12,6 +12,7 @@ from ..errors import FeatureDisabled, Unauthorized
 from ..logging_setup import user_id_var
 from ..security.access import AdminIdentity
 from ..security.tokens import resolve_token
+from ..solvers import release_gate
 
 
 def get_container(request: Request) -> Container:
@@ -53,12 +54,21 @@ UserDep = Annotated[uuid.UUID, Depends(current_user)]
 
 
 def require_solving(c: ContainerDep) -> None:
-    """Solving, hints, figures and tutoring: refused in the free preview (Settings.solving_available)."""
-    if not c.settings.solving_available:
+    """Solving, hints and full solutions: in the free preview only when PREVIEW_SOLVING_ENABLED=true and the release
+    gate is open (solvers.release_gate). `details.gate` says why it is closed (operator diagnostics, no secrets)."""
+    closed = release_gate.solving_closed(c.settings, c.gateway)
+    if closed:
+        raise FeatureDisabled(details={"gate": closed})
+
+
+def require_tutoring(c: ContainerDep) -> None:
+    """Figures ("Vẽ hình") and tutoring sessions: never in the free preview (Settings.tutoring_available)."""
+    if not c.settings.tutoring_available:
         raise FeatureDisabled()
 
 
 SOLVING = [Depends(require_solving)]
+TUTORING = [Depends(require_tutoring)]
 
 
 async def current_admin(

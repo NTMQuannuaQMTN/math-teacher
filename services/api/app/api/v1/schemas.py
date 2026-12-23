@@ -302,6 +302,14 @@ class SolutionOut(BaseModel):
     examiner: Literal["reviewed", "earlier_version", "unavailable", "unknown"] | None = Field(
         default=None, description="For an accepted solution: whether the examiner read this exact text. Finding "
         "nothing is not a proof of correctness.")
+    trust: Literal["verified", "best_effort", "none"] = Field(
+        description="The one label students read (verification.trust). verified: accepted, every "
+        "answer checked exactly by a tool, the examiner reviewed this exact text, and the problem text is not in "
+        "doubt. best_effort: a lesson to read critically; `trust_reasons` says what is missing. none: no lesson.")
+    trust_reasons: list[Literal["answer_partially_checked", "answer_not_checked", "steps_not_reviewed",
+                                "ocr_uncertain", "question_changed"]]
+    ocr_doubts: list[str] = Field(description="Why the confirmed problem text may still differ "
+                                  "from the paper (OCR doubts confirmed without an edit).")
     topics: list[Topic]
     solved: bool | None
     unsolved_reason_vi: str | None

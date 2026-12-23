@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from ..config import Settings
 from ..errors import AppError, BudgetExceeded
-from ..models import DailyBudget, LlmCall
+from ..models import DailyBudget, Job, LlmCall
 from ..providers.catalog import REASONING_TIERS
 
 logger = logging.getLogger(__name__)
@@ -54,6 +54,24 @@ class UserBudgetExceeded(AppError):
     status_code = 402
     code = "user_budget_exceeded"
     message = "Bạn đã dùng hết hạn mức AI hôm nay. Hãy quay lại vào ngày mai."
+
+
+class SolvingBudgetExceeded(AppError):
+    """Today's solving allowance (SOLVING_DAILY_BUDGET_SGD) would be passed by one more solve: refused before it is
+    queued, so no solve is cut off half-way by the budget."""
+
+    status_code = 402
+    code = "solving_budget_exceeded"
+    message = "Hôm nay hệ thống đã dùng hết lượt giải bài dành cho bản xem trước. Hãy thử lại vào ngày mai."
+
+
+@dataclass(frozen=True)
+class SolvingAdmission:
+    day: date
+    spent_sgd: Decimal  # "solve" calls today: reserved or settled
+    in_flight: int  # queued or running solve jobs
+    projected_sgd: Decimal  # spent + QUESTION_BUDGET_SGD x (in flight + this one)
+    allowance_sgd: Decimal
 
 
 @dataclass(frozen=True)
@@ -172,6 +190,35 @@ class BudgetService:
             )
         )
         return Decimal(total or 0)
+
+    async def solving_total(self, session: AsyncSession, day: date) -> Decimal:
+        total = await session.scalar(
+            select(func.coalesce(func.sum(func.coalesce(LlmCall.actual_sgd, LlmCall.reserved_sgd)), 0)).where(
+                LlmCall.purpose == "solve", LlmCall.day == day,
+                LlmCall.status.in_(("reserved", "committed", "expired"))))
+        return Decimal(total or 0)
+
+    async def admit_solve(self, session: AsyncSession) -> SolvingAdmission | None:
+        """Refuse a new solve job that could pass today's solving allowance (None: no allowance configured).
+
+        Counts every queued or running solve at its full QUESTION_BUDGET_SGD on top of what "solve" calls already
+        reserved or spent (conservative: a running solve is counted twice for what it already spent). Takes a
+        transaction-scoped lock in `session`, the caller's session that then queues the job, so two requests cannot
+        both pass on the same remaining allowance."""
+        allowance = self.settings.solving_daily_budget_sgd
+        if allowance is None:
+            return None
+        day = self.today()
+        await session.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": f"solving-admission:{day}"})
+        spent = await self.solving_total(session, day)
+        in_flight = int(await session.scalar(select(func.count()).select_from(Job).where(
+            Job.kind == "solve_question", Job.status.in_(("queued", "running")))) or 0)
+        projected = spent + self.settings.question_budget_sgd * (in_flight + 1)
+        admission = SolvingAdmission(day=day, spent_sgd=spent, in_flight=in_flight, projected_sgd=projected,
+                                     allowance_sgd=allowance)
+        if projected > allowance:
+            raise SolvingBudgetExceeded(details={"day": str(day)})
+        return admission
 
     async def reserve(self, *, amount_sgd: Decimal, purpose: str, provider: str, model: str, tier: str,
                       user_id: uuid.UUID | None, job_id: uuid.UUID | None = None,

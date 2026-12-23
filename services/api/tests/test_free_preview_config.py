@@ -212,7 +212,25 @@ def test_preview_session_lifetime_matches_the_landing_promise() -> None:
         _settings(session_ttl_days=31)
 
 
+def test_preview_solving_limits_default_low_and_are_capped() -> None:
+    from decimal import Decimal
+
+    s = _settings()
+    assert s.rate_limit_solves_per_day == 3 and s.solving_daily_budget_sgd == Decimal("1.00")
+    assert s.question_budget_sgd == Decimal("0.30")
+    assert _settings(rate_limit_solves_per_day=5, solving_daily_budget_sgd="1.50").rate_limit_solves_per_day == 5
+    with pytest.raises(ValidationError, match="RATE_LIMIT_SOLVES_PER_DAY must be at most 5"):
+        _settings(rate_limit_solves_per_day=6)
+    with pytest.raises(ValidationError, match=r"SOLVING_DAILY_BUDGET_SGD must be at most 1\.50"):
+        _settings(solving_daily_budget_sgd="1.51")
+    with pytest.raises(ValidationError, match=r"QUESTION_BUDGET_SGD must be at most 0\.30"):
+        _settings(question_budget_sgd="0.31")
+    default = Settings(_env_file=None)  # other profiles: no daily solve count or solving allowance by default
+    assert default.rate_limit_solves_per_day is None and default.solving_daily_budget_sgd is None
+
+
 def test_preview_turns_solving_off_unless_enabled() -> None:
     assert not _settings().solving_available
     assert _settings(preview_solving_enabled=True).solving_available
     assert Settings(_env_file=None).solving_available
+    assert not _settings(preview_solving_enabled=True).tutoring_available

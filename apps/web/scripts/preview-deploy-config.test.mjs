@@ -3,6 +3,7 @@
 // here and fails with "Missing entry-point to Worker script or to assets directory").
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,9 +41,20 @@ test("without the profile the production Worker name is kept", async () => {
   assert.equal((await workerConfigFor("something-else")).name, "math-tutor-web");
 });
 
-test("build:preview builds with the preview profile, without the solving UI, and then checks the output", () => {
+test("build:preview builds with the preview profile, without the solving UI unless asked, and then checks the output", () => {
   const script = pkg.scripts["build:preview"];
-  assert.match(script, /^MT_DEPLOY_PROFILE=free-preview NEXT_PUBLIC_MT_SOLVING=off vite build && npm run check:preview-output$/);
+  assert.match(
+    script,
+    /^MT_DEPLOY_PROFILE=free-preview NEXT_PUBLIC_MT_SOLVING=\$\{MT_PREVIEW_SOLVING:-off\} vite build && npm run check:preview-output$/,
+  );
+  // npm runs scripts with sh: unset (or empty) MT_PREVIEW_SOLVING means "off"; the output check validates the value.
+  const expand = (value) =>
+    execFileSync("sh", ["-c", 'printf %s "${MT_PREVIEW_SOLVING:-off}"'], {
+      env: value === undefined ? { PATH: process.env.PATH } : { PATH: process.env.PATH, MT_PREVIEW_SOLVING: value },
+    }).toString();
+  assert.equal(expand(undefined), "off");
+  assert.equal(expand(""), "off");
+  assert.equal(expand("preview"), "preview");
   assert.match(pkg.scripts["check:preview-output"], /check-preview-output\.mjs/);
   assert.match(pkg.scripts["check:preview-output"], /check-bundle-secrets\.mjs \.cloudflare\/output\/v0\/workers\/default\/assets/);
 });

@@ -47,7 +47,7 @@ function makeOutput({ root, config, entry, workers = ["default"], assets = true,
 function problemsFor(options) {
   const dir = makeOutput(options);
   try {
-    return checkPreviewOutput(dir);
+    return checkPreviewOutput(dir, options?.solving ?? "off");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -121,6 +121,25 @@ test("a build that still ships the solving screens is refused, in client assets 
   assertRefused({ client: `${GOOD_CLIENT};fetch(\`/questions/\${i}/hints/next\`)` }, "still contains the solving UI (hints/next)");
   assertRefused({ extra: { "bundle/ssr/page.js": 'api("solution/reveal")' } }, "still contains the solving UI (solution/reveal)");
   assertRefused({ client: `${GOOD_CLIENT};p("Đang dựng hình…")` }, "still contains the solving UI (Đang dựng hình)");
+});
+
+test("the launched preview also refuses the tutor", () => {
+  assertRefused({ client: `${GOOD_CLIENT};fetch(\`/sessions/\${s}/work-photo\`)` }, "still contains the solving UI (work-photo)");
+});
+
+const SOLVING_CLIENT = 'fetch(`/questions/${i}/hints/next`);fetch(`/questions/${i}/solution/reveal`)';
+
+test("the preview with solving must ship the solving screens and nothing of figures or tutoring", () => {
+  assert.deepEqual(problemsFor({ solving: "preview", client: SOLVING_CLIENT }), []);
+  assertRefused({ solving: "preview", client: GOOD_CLIENT }, "no client asset has the solving screens");
+  assertRefused({ solving: "preview", client: `${SOLVING_CLIENT};p("Đang dựng hình…")` },
+    "still contains the figure/tutoring UI (Đang dựng hình)");
+  assertRefused({ solving: "preview", client: SOLVING_CLIENT, extra: { "bundle/ssr/page.js": 'api("work-photo")' } },
+    "still contains the figure/tutoring UI (work-photo)");
+});
+
+test("an unknown solving mode is refused", () => {
+  assertRefused({ solving: "full", client: SOLVING_CLIENT }, "MT_PREVIEW_SOLVING must be one of off, preview");
 });
 
 test("source maps may quote the solving source", () => {

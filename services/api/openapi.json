@@ -1777,6 +1777,14 @@
             "title": "Id",
             "type": "string"
           },
+          "ocr_doubts": {
+            "description": "Why the confirmed problem text may still differ from the paper (OCR doubts confirmed without an edit).",
+            "items": {
+              "type": "string"
+            },
+            "title": "Ocr Doubts",
+            "type": "array"
+          },
           "parts": {
             "items": {
               "$ref": "#/components/schemas/SolutionPartOut"
@@ -1858,6 +1866,30 @@
             "title": "Topics",
             "type": "array"
           },
+          "trust": {
+            "description": "The one label students read (verification.trust). verified: accepted, every answer checked exactly by a tool, the examiner reviewed this exact text, and the problem text is not in doubt. best_effort: a lesson to read critically; `trust_reasons` says what is missing. none: no lesson.",
+            "enum": [
+              "verified",
+              "best_effort",
+              "none"
+            ],
+            "title": "Trust",
+            "type": "string"
+          },
+          "trust_reasons": {
+            "items": {
+              "enum": [
+                "answer_partially_checked",
+                "answer_not_checked",
+                "steps_not_reviewed",
+                "ocr_uncertain",
+                "question_changed"
+              ],
+              "type": "string"
+            },
+            "title": "Trust Reasons",
+            "type": "array"
+          },
           "unresolved": {
             "anyOf": [
               {
@@ -1915,6 +1947,9 @@
           "status",
           "verification_status",
           "curriculum_status",
+          "trust",
+          "trust_reasons",
+          "ocr_doubts",
           "topics",
           "solved",
           "unsolved_reason_vi",

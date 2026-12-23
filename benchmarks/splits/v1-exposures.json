@@ -15,6 +15,19 @@
    ],
    "consequence": "Unsuitable for clean held-out performance claims. Excluded from --final-test evaluations. Not used in the 2026-11-29 thinking-temperature comparison. The reference proof is never given to the solver.",
    "evidence_kept": "Historical records, results files, fixtures and reports are preserved unchanged."
+  },
+  {
+   "item": "ptnk-2026-chuyen/1",
+   "question": "ptnk-2026-chuyen/1",
+   "split": "test",
+   "recorded_on": "2026-12-23",
+   "first_known_exposure": "2026-12-08",
+   "how": [
+    "2026-12-08: solved live in the four-school capped launch evaluation; its fabricated r+s=3 template was investigated in detail (math-teacher-evidence/20261208-four-exam-launch-eval).",
+    "2026-12-08 (da48cc7): its saved attempts became regression fixtures of the fabricated-targets fix (services/api/tests/fixtures/fabricated_targets/saved_cases.json, tests/test_fabricated_targets.py).",
+    "2026-12-11/16: solved again in the speed candidate and replayed in the offline release candidate."
+   ],
+   "consequence": "Unsuitable for clean held-out performance claims. Excluded from --final-test evaluations and from the preview release-gate set (benchmarks/splits/preview-v1.json)."
   }
  ]
 }

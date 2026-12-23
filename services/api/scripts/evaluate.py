@@ -33,13 +33,16 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+import preview_gate
 from run_benchmark import answer_matches
 
 from app.agents.orchestrator import SolveInput, SolveOutcome
 from app.config import get_settings
-from app.container import build_container
+from app.container import Container, build_container
+from app.solvers import release_gate
 from app.solvers.schemas import PIPELINE_VERSION
-from app.workers.solve_job import build_orchestrator
+from app.verification import acceptance, trust
+from app.workers.solve_job import build_orchestrator, stored_solution
 
 ROOT = Path(__file__).resolve().parents[3]
 BENCH = ROOT / "benchmarks" / "authentic" / "exams-2023-2026.jsonl"
@@ -92,12 +95,35 @@ def select(args: argparse.Namespace) -> list[str]:
     return [i["id"] for i in chosen]
 
 
+def presentation(outcome: SolveOutcome) -> dict[str, Any]:
+    """What a student would get from this outcome: the trust label (verification.trust; benchmark texts are typed,
+    so there is no OCR doubt) and, for a shown lesson, its parts exactly as the API would serve them."""
+    if outcome.best is None:
+        return {"trust": "none", "trust_reasons": [], "parts": None}
+    result, status, curriculum, _ = stored_solution(outcome)
+    view = acceptance.presented(result, status, curriculum)
+    label = trust.assess(view, ocr_doubt=False, stale=False)
+    parts = None
+    if view.trusted:
+        parts = [{"label": p["label"], "answer_kind": p["answer_kind"], "final_answer_latex": p["final_answer_latex"],
+                  "steps": p["steps"]} for p in (view.result.get("solution") or {}).get("parts", [])]
+    return {"trust": label.level, "trust_reasons": list(label.reasons), "parts": parts}
+
+
+def run_context(c: Container) -> dict[str, Any]:
+    """The solving code, settings and models a run measures (release_gate). A resumed run must match it."""
+    assert c.gateway is not None
+    return {"fingerprint": release_gate.fingerprint(), "pipeline_version": PIPELINE_VERSION,
+            "settings": release_gate.solve_settings(c.settings), "models": release_gate.solve_models(c.gateway.catalog)}
+
+
 def record(item: dict[str, Any], outcome: SolveOutcome, seconds: float) -> dict[str, Any]:
     best = outcome.best
     solution = best.solution if best else None
     expected = item.get("expected")
     edit = next((t for t in outcome.trace if t.get("state") == "edit"), {})
     return {
+        **presentation(outcome),
         "id": item["id"], "topic": item.get("topic"), "has_reference": bool(expected),
         "correct": answer_matches(expected, solution) if expected else None,
         "status": best.status if best else None, "solved": bool(solution and solution.solved),
@@ -179,6 +205,9 @@ async def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--run", required=True, help="run name, e.g. baseline-v1 (resumes when it exists)")
     parser.add_argument("--split", choices=["dev", "validation", "test"], default="dev")
+    parser.add_argument("--set", choices=[preview_gate.SET_NAME],
+                        help="a frozen held-out set (scripts/preview_gate.py) instead of --split; test items, so it "
+                             "needs --final-test")
     parser.add_argument("--final-test", action="store_true", help="allow the held-out test split")
     parser.add_argument("--only-expected", action="store_true")
     parser.add_argument("--per-topic", type=int)
@@ -193,22 +222,37 @@ async def main() -> None:
         summary.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         print(json.dumps(result, ensure_ascii=False, indent=1))
         return
-    if args.split == "test" and not args.final_test:
+    if (args.split == "test" or args.set) and not args.final_test:
         print("The test split is held out for final comparisons; pass --final-test to use it.")
         return
+    if args.set:
+        problems = preview_gate.set_problems(json.loads(preview_gate.SET_FILE.read_text(encoding="utf-8")),
+                                             read_jsonl(BENCH), exposed_items())
+        if problems:
+            print("the frozen set changed:\n  " + "\n  ".join(problems))
+            return
     RESULTS.mkdir(parents=True, exist_ok=True)
+    c = build_container(get_settings())
+    context = run_context(c)
     if plan.exists():
-        ids = json.loads(plan.read_text(encoding="utf-8"))["ids"]
+        frozen = json.loads(plan.read_text(encoding="utf-8"))
+        ids = frozen["ids"]
+        if "context" in frozen and frozen["context"] != context:
+            changed = sorted(k for k in context if frozen["context"].get(k) != context[k])
+            print(f"run {args.run} was started with other solving code, settings or models ({', '.join(changed)}): "
+                  "start a new run instead of mixing pipelines")
+            await c.aclose()
+            return
     else:
-        ids = select(args)
-        plan.write_text(json.dumps({"run": args.run, "split": args.split, "pipeline_version": PIPELINE_VERSION,
+        ids = preview_gate.set_ids() if args.set else select(args)
+        plan.write_text(json.dumps({"run": args.run, "split": "test" if args.set else args.split, "set": args.set,
+                                    "pipeline_version": PIPELINE_VERSION, "context": context,
                                     "created_at": datetime.now(UTC).isoformat(timespec="seconds"), "ids": ids},
                                    ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     items = {i["id"]: i for i in read_jsonl(BENCH)}
     done = {r["id"] for r in read_jsonl(out)}
     todo = [items[i] for i in ids if i not in done]
     print(f"run {args.run}: {len(ids)} problems, {len(done)} done, {len(todo)} to go", flush=True)
-    c = build_container(get_settings())
     gate, write = asyncio.Semaphore(args.concurrency), asyncio.Lock()
     stopped = False
     guard = ProviderGuard()

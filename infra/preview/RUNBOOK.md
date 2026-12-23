@@ -134,8 +134,8 @@ or an assets-only deployment to silence it: use the commands below.
 
 The Worker name comes from the Build Output, which is why `MT_DEPLOY_PROFILE=free-preview` must be set **at build
 time**. `build:preview` and `deploy:preview` set it themselves and refuse output whose name is not
-`math-teacher`. `build:preview` also sets `NEXT_PUBLIC_MT_SOLVING=off`, which leaves the solving, hint and step-checking
-screens out of the preview (they are not offered there yet). `check:preview-output` refuses output that still contains
+`math-teacher`. `build:preview` also sets `NEXT_PUBLIC_MT_SOLVING=off` (unless `MT_PREVIEW_SOLVING=preview`, §10), which
+leaves the solving, hint and step-checking screens out of the preview (they are not offered there yet). `check:preview-output` refuses output that still contains
 them, and output whose Turnstile site key is empty or a Cloudflare test key.
 
 ### 5a. From a local machine
@@ -226,7 +226,7 @@ delete the Supabase project. Finally, revoke the preview SoCLaaS key.
 
 | Rule | Where it is enforced |
 | --- | --- |
-| **OCR and review only.** Solving, hints, full solutions, the geometry figure ("Vẽ hình", a paid formalize call) and tutoring are off. | API: `DEPLOYMENT_PROFILE=free-preview` makes those 12 routes answer 403 `feature_disabled` and the worker fail queued `solve_question` / `figure_question` jobs without a model call (`Settings.solving_available`; `PREVIEW_SOLVING_ENABLED=true` turns them back on). Web: the preview build leaves the screens out and its gateway refuses the same paths (`lib/features.ts isSolvingApiPath`). |
+| **OCR and review only, until the release gate opens.** Solving, hints and full solutions are off; the geometry figure ("Vẽ hình", a paid formalize call) and tutoring are always off (later phases). | API: under `DEPLOYMENT_PROFILE=free-preview` the 4 solving routes answer 403 `feature_disabled` unless `PREVIEW_SOLVING_ENABLED=true` **and** the release gate is open (`app/solvers/release_gate.py`, `details.gate` says why not); the 8 figure/tutoring routes always answer 403 (`Settings.tutoring_available`). The worker fails queued `solve_question` jobs under the same gate and `figure_question` jobs always, without a model call. Web: the default preview build leaves every such screen out and its gateway refuses the same paths (`lib/features.ts refusedByThisBuild`). See §10. |
 | **Session-only uploads.** Ending the session ("Kết thúc phiên và xoá dữ liệu") deletes the guest's files under `users/<id>/`, every row made from them and their OCR cache entries. Guests whose sessions expired or were revoked are purged by the maintenance pass (every 60 s while awake; after a sleep, on the next wake-up). A guest with a queued or running job is purged once the job ends. | `app/documents/retention.py`, called by `POST /auth/logout` and `Worker.maintenance_once`. The web gateway clears the cookie only after the API confirmed the logout. Kept: the anonymous cost ledger (`llm_calls.user_id` → NULL), daily totals, rate-limit counters (1 day). |
 | **Sessions last at most 30 days** (the landing page says so). | `SESSION_TTL_DAYS` above 30 is refused under the free-preview profile. |
 | **≤ SGD 50 per month in total.** Hosting is on free plans (Render, Supabase or R2, Workers, Turnstile, Access), so the model spending is the total. | `MONTHLY_BUDGET_SGD` defaults to **45** under the free-preview profile (calendar month in `BUDGET_TIMEZONE`); a value above 50 is refused. It applies on top of `DAILY_BUDGET_SGD` (10) and `PER_USER_DAILY_BUDGET_SGD` (1.00 on Render). When the month's ceiling is reached, every model call is refused with `monthly_budget_exceeded` until the 1st. |
@@ -234,3 +234,45 @@ delete the Supabase project. Finally, revoke the preview SoCLaaS key.
 The ceilings count the app's catalogue prices at `FX_USD_TO_SGD`. They cannot see spending on the same SoCLaaS key
 from elsewhere (the preview currently uses the development key), or a provider price change that is not yet in the
 catalogue.
+
+## 10. Solving in the preview: the release gate ⛔ FUTURE — needs a passed evaluation and separate authorization
+
+Solving opens only when **all** of these hold. Each is enforced in code; none is a setting alone.
+
+1. **A held-out evaluation of the exact solving code passed the bar.** `scripts/preview_gate.py` defines the frozen
+   set (`benchmarks/splits/preview-v1.json`: 23 unexposed, non-geometry items of the v1 test split, 13 with a
+   machine-checkable answer, each hashed) and the metrics; `app/solvers/release_gate.Bar` holds the bar (a proposal
+   for the owner to confirm before the first gated run: ≥ 20 items, ≤ 10% lost to the provider, **0 wrong lessons
+   labelled verified**, ≤ 1 wrong answer shown at all, ≥ 50% of answer items shown with the right answer, ≥ 90% of
+   shown lessons correct from start to end by a teacher's review, p50 ≤ 300 s, p90 ≤ 900 s, mean ≤ SGD 0.15/solve).
+   The run is paid: worst case 23 × `QUESTION_BUDGET_SGD` = SGD 6.90 (`preview_gate.py --estimate`).
+   ```bash
+   cd services/api
+   uv run python scripts/evaluate.py --run gate-1 --set preview-v1 --final-test --concurrency 2 --stop-at-sgd 8
+   uv run python scripts/preview_gate.py --review-sheet gate-1        # a teacher grades every shown lesson
+   uv run python scripts/preview_gate.py --report gate-1 --review ../../benchmarks/results/eval-gate-1.review.csv
+   uv run python scripts/preview_gate.py --write-gate gate-1 --review … --reviewer "…"   # writes release_gate.json
+   ```
+   The record names the code fingerprint, `PIPELINE_VERSION`, the solve settings and the `fast`/`reasoning` models.
+   The API recomputes the bar from the stored metrics; any later change to the solving code, a solve setting or a
+   model closes the gate again. Commit `app/solvers/release_gate.json`, then rebuild the API image.
+2. **`PREVIEW_SOLVING_ENABLED=true`** on the Render service (env change: owner only).
+3. **A web build that ships solving:** `MT_PREVIEW_SOLVING=preview npm run build:preview` (and the same variable for
+   `deploy:preview`, whose output check needs it). It ships solve, hints and the full solution with the
+   "Đã kiểm chứng" / "Tham khảo — chưa kiểm chứng đầy đủ" label; never the figure panel or the tutor.
+
+What students then get, and the limits (free-preview defaults, refused above their ceilings):
+
+| Rule | Where |
+| --- | --- |
+| Algebra, number theory and combinatorics only; geometry answers 403 `topic_not_available` before any model call. | `solvers/service.request_solve` |
+| One label first: **verified** only for an accepted attempt whose every answer a tool checked exactly, whose exact text the examiner reviewed, and whose problem text is not in doubt; otherwise **best effort** with the reasons. A question confirmed unchanged over OCR doubts keeps an `ocr_doubt_confirmed` flag, so its solutions are never verified. | `verification/trust.py`, `documents/service._kept_ocr_doubt` |
+| `RATE_LIMIT_SOLVES_PER_DAY` = 3 new solves per student per UTC day (≤ 5). Cached answers do not count. | `routes.solve_question` |
+| `SOLVING_DAILY_BUDGET_SGD` = 1.00 for all students together (≤ 1.50): a new solve is refused (402 `solving_budget_exceeded`) before it is queued when spent + reserved "solve" calls + `QUESTION_BUDGET_SGD` × (queued/running solves + 1) would pass it. At most 3 solves are in flight. | `billing/budget.admit_solve` |
+| `QUESTION_BUDGET_SGD` ≤ 0.30. | `config._free_preview_problems` |
+
+Budget plan (`scripts/solve_cost_model.py`, 2026-12 live costs, 8 non-geometry solves, mean SGD 0.093): about 10 fresh
+solves a day and 300 a month at typical cost (57 if every solve cost the cap and OCR its worst case), about 1 fresh
+solve per user per month for 300 users. Four students using their whole daily limit use up the day. Long solves and
+Render Free: a solve keeps the instance awake only while its page polls (§8); the 2026-12 runs took up to 16 min.
+

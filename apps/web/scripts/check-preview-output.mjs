@@ -9,10 +9,12 @@
 // two gateway secrets, Containers/Durable Objects/routes or any other unexpected setting, a missing or non-Worker
 // entry module, a bundle without the gateway/session routes, or missing static assets.
 //
-// It also refuses a preview that would mislead or lock visitors out: one still shipping the solving screens (hints,
-// full solutions, the geometry figure panel; built without NEXT_PUBLIC_MT_SOLVING=off, see lib/features.ts) or missing the "not in the preview
-// yet" copy, and one whose Turnstile site key is empty or a Cloudflare test key (built without
-// NEXT_PUBLIC_TURNSTILE_SITE_KEY: visitors could not start a session). Source maps are not checked: they carry the
+// It also refuses a preview that would mislead or lock visitors out: by default (MT_PREVIEW_SOLVING unset or "off") one
+// still shipping the solving screens (hints, full solutions, the geometry figure panel, the tutor; built without
+// NEXT_PUBLIC_MT_SOLVING=off, see lib/features.ts) or missing the "not in the preview yet" copy; with
+// MT_PREVIEW_SOLVING=preview, one shipping the figure panel or the tutor, or not shipping the solving screens; and one
+// whose Turnstile site key is empty or a Cloudflare test key (built without NEXT_PUBLIC_TURNSTILE_SITE_KEY: visitors
+// could not start a session). Source maps are not checked: they carry the
 // original source text, not code that runs.
 //
 // Every relative url() in the client CSS must point at a file in the output (KaTeX's fonts once went missing: a
@@ -40,10 +42,15 @@ const EXPECTED_BINDINGS = { ASSETS: "assets", API_ORIGIN: "secret", API_GATEWAY_
 // The server-side gateway and session routes must be in the Worker, not replaced by an assets-only deployment.
 const REQUIRED_ROUTES = ["/api/session", "/api/v1/:path+"];
 const DEFAULT_EXPORT = /export\s*\{[^}]*\bas\s+default\b[^}]*\}|export\s+default\b/;
-// API paths only the solving screens call (app/questions/[id]/page.tsx), the figure panel's status text
-// (components/GeometryPanel.tsx, "Vẽ hình": a paid model call); and part of SOLVING_LATER_VI (lib/features.ts).
-const SOLVING_MARKERS = ["hints/next", "solution/reveal", "Đang dựng hình"];
+// API paths only the solving screens call (app/questions/[id]/page.tsx); the figure panel's status text
+// (components/GeometryPanel.tsx, "Vẽ hình": a paid model call) and the tutor's photo upload path
+// (components/TutorPanel.tsx); and part of SOLVING_LATER_VI (lib/features.ts).
+const SOLVING_MARKERS = ["hints/next", "solution/reveal"];
+const TUTORING_MARKERS = ["Đang dựng hình", "work-photo"];
 const SOLVING_LATER_MARKER = "chưa có trong bản xem trước";
+// What the build was asked to ship (package.json build:preview: NEXT_PUBLIC_MT_SOLVING=${MT_PREVIEW_SOLVING:-off}).
+// "off": upload, OCR and review only. "preview": also solving (solve, hints, full solution), never figures or tutoring.
+export const PREVIEW_SOLVING_MODES = ["off", "preview"];
 // The layout passes the build-time site key to the session gate as this prop (app/layout.tsx). Real keys start with
 // "0x4"; Cloudflare's test keys (1x…, 2x…, 3x…) always pass or always fail and must not reach the preview.
 const SITE_KEY_PROP = /turnstileSiteKey:\s*(["'`])([^"'`]*)\1/;
@@ -103,7 +110,7 @@ function hasFileUnder(dir) {
 }
 
 /** Returns a list of problems (empty when the output is the expected preview Worker). Never throws for bad output. */
-export function checkPreviewOutput(outputDir = DEFAULT_OUTPUT_DIR) {
+export function checkPreviewOutput(outputDir = DEFAULT_OUTPUT_DIR, solving = process.env.MT_PREVIEW_SOLVING || "off") {
   const problems = [];
   if (!existsSync(outputDir)) return [`${outputDir}: not found. Run \`npm run build:preview\` first.`];
 
@@ -174,16 +181,28 @@ export function checkPreviewOutput(outputDir = DEFAULT_OUTPUT_DIR) {
   if (!existsSync(assetsDir) || !hasFileUnder(assetsDir)) problems.push("assets/ is missing or empty");
   else if (!existsSync(path.join(assetsDir, "_next", "static"))) problems.push("assets/_next/static is missing");
 
+  if (!PREVIEW_SOLVING_MODES.includes(solving)) {
+    problems.push(`MT_PREVIEW_SOLVING must be one of ${PREVIEW_SOLVING_MODES.join(", ")}, not ${JSON.stringify(solving)}`);
+  }
+  const withSolving = solving === "preview";
+  const refused = withSolving ? TUTORING_MARKERS : [...SOLVING_MARKERS, ...TUTORING_MARKERS];
   let laterCopy = false;
+  let solvingShipped = false;
   for (const file of [...codeFiles(assetsDir), ...codeFiles(bundleDir)]) {
     const source = readFileSync(file, "utf8");
-    const found = SOLVING_MARKERS.filter((marker) => source.includes(marker));
+    const found = refused.filter((marker) => source.includes(marker));
     if (found.length) {
       problems.push(
-        `${path.relative(workerDir, file)} still contains the solving UI (${found.join(", ")}): build with NEXT_PUBLIC_MT_SOLVING=off`,
+        withSolving
+          ? `${path.relative(workerDir, file)} still contains the figure/tutoring UI (${found.join(", ")}): build with NEXT_PUBLIC_MT_SOLVING=preview`
+          : `${path.relative(workerDir, file)} still contains the solving UI (${found.join(", ")}): build with NEXT_PUBLIC_MT_SOLVING=off`,
       );
     }
     if (file.startsWith(assetsDir + path.sep) && source.includes(SOLVING_LATER_MARKER)) laterCopy = true;
+    if (file.startsWith(assetsDir + path.sep) && SOLVING_MARKERS.every((m) => source.includes(m))) solvingShipped = true;
+  }
+  if (withSolving && !solvingShipped) {
+    problems.push("MT_PREVIEW_SOLVING=preview, but no client asset has the solving screens (hints/next, solution/reveal)");
   }
   const missingUrls = missingCssUrls(assetsDir);
   if (missingUrls.length) {
@@ -191,7 +210,9 @@ export function checkPreviewOutput(outputDir = DEFAULT_OUTPUT_DIR) {
       `${missingUrls.length} CSS url() target(s) missing from the output (e.g. fonts), first: ${missingUrls.slice(0, 3).join("; ")}`,
     );
   }
-  if (!laterCopy) problems.push('no client asset has the "not in the preview yet" copy (lib/features.ts SOLVING_LATER_VI)');
+  if (!withSolving && !laterCopy) {
+    problems.push('no client asset has the "not in the preview yet" copy (lib/features.ts SOLVING_LATER_VI)');
+  }
 
   return problems;
 }
@@ -206,6 +227,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   console.log(
     `OK: ${outputDir} is the ${PREVIEW_WORKER_NAME} Worker (entry module, gateway and session routes, assets, ` +
       "bindings ASSETS/API_ORIGIN/API_GATEWAY_SECRET only, workers.dev on, preview URLs off, real Turnstile site key, " +
-      "no solving UI, every CSS url() present).",
+      `${process.env.MT_PREVIEW_SOLVING === "preview" ? "solving without figures or tutoring" : "no solving UI"}, every CSS url() present).`,
   );
 }

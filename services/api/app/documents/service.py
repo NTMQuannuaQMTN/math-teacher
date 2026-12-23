@@ -17,6 +17,7 @@ from ..models import Asset, Document, DocumentPage, Job, Question
 from ..ocr.latex import normalize_latex
 from ..ocr.schemas import Flag
 from ..ocr.segmentation import review_status_for
+from ..verification.trust import OCR_DOUBT_FLAG
 from ..workers.queue import enqueue
 from .ingest import CONTENT_TYPES, inspect_file
 
@@ -193,6 +194,18 @@ class ConfirmBlocked(AppError):
     message = "Chưa thể xác nhận: hãy sửa các lỗi được đánh dấu trước."
 
 
+def _kept_ocr_doubt(old: list[Flag]) -> list[Flag]:
+    """Reviewing without changing the text settles nothing the OCR model doubted: the review flags leave the review
+    list, but the doubt is kept (as information) so a solution of this exact text is never labelled verified
+    (verification.trust.ocr_doubts). Any edit of the text drops it: the student has then read the text closely."""
+    kept = [f for f in old if f.code == OCR_DOUBT_FLAG]
+    doubts = [f.message for f in old if f.code in REVIEW_FLAGS]
+    if kept or not doubts:
+        return kept
+    return [Flag(code=OCR_DOUBT_FLAG, severity="info",
+                 message=("Đề được xác nhận đúng như AI nhận dạng, dù AI chưa chắc chắn: " + " ".join(doubts))[:500])]
+
+
 async def update_question(session: AsyncSession, owner_id: uuid.UUID, question_id: uuid.UUID,
                           changes: QuestionChanges) -> Question:
     question = await get_owned_question(session, owner_id, question_id, for_update=True)
@@ -219,6 +232,8 @@ async def update_question(session: AsyncSession, owner_id: uuid.UUID, question_i
     flags = [f for f in old if f.code in PERSISTENT_FLAGS]
     if not reviewed:
         flags += [f for f in old if f.code in REVIEW_FLAGS]
+    elif not content_changed:
+        flags += _kept_ocr_doubt(old)
     flags += latex_flags
     if not question.topics:
         flags.append(Flag(code="topic_unknown", severity="info", message="Chưa xác định được chủ đề."))

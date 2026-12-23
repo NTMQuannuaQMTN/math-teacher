@@ -1,7 +1,9 @@
 // Shown to visitors without a session, before (and independently of) the Turnstile check: what the preview is, what
 // it does not do yet, and why verification is needed. Rendered on the server, so it is readable without scripts and
-// without passing the challenge. Keep the copy in step with README "Status" — do not promise solving or tutoring.
+// without passing the challenge. Keep the copy in step with README "Status" — promise solving only in a build that
+// ships it (lib/features.ts), and never tutoring or geometry in the preview.
 import type { ReactNode } from "react";
+import { PREVIEW_SOLVING } from "@/lib/features";
 import { RETENTION_TITLE_VI, RETENTION_VI } from "@/lib/retention";
 
 const STEPS = [
@@ -20,7 +22,9 @@ const STEPS = [
 ];
 
 const NOT_YET = [
-  "Chưa phải gia sư: chưa có lời giải được kiểm chứng, hướng dẫn giải từng bước hay hình vẽ hình học tự động. Phần này đang được phát triển.",
+  PREVIEW_SOLVING
+    ? "Lời giải mới có cho đại số, số học và tổ hợp; chưa có hình học, hướng dẫn tự làm bài hay hình vẽ tự động. Mỗi lời giải ghi rõ “Đã kiểm chứng” hoặc “Tham khảo — chưa kiểm chứng đầy đủ”; hệ thống chỉ đưa ra lời giải khi không phát hiện lỗi, nhưng vẫn có thể sai. Số bài giải mỗi ngày có giới hạn."
+    : "Chưa phải gia sư: chưa có lời giải được kiểm chứng, hướng dẫn giải từng bước hay hình vẽ hình học tự động. Phần này đang được phát triển.",
   "Nhận dạng có thể sai, nhất là với ảnh mờ, chữ viết tay và hình vẽ. Luôn đối chiếu với đề gốc trước khi xác nhận.",
   "Không có tài khoản: tài liệu chỉ gắn với phiên khách trên trình duyệt này và bị xoá khi phiên kết thúc (xem bên dưới).",
   "Số lượt tải đề và nhận dạng mỗi ngày có giới hạn, vì đây là bản xem trước miễn phí.",

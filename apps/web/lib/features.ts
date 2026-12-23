@@ -1,23 +1,53 @@
-// Solving, hints, "Tự làm bài" (step checking), full solutions and the geometry figure ("Vẽ hình") are not part of the
-// free preview yet: the preview
-// build (`npm run build:preview`) sets NEXT_PUBLIC_MT_SOLVING=off, which is inlined at build time, so those screens and
-// their API calls are left out of the bundle. Every other build (dev, E2E, the full product) keeps them.
-// scripts/check-preview-output.mjs fails a preview build that still ships the solving UI.
+// What this build offers, fixed at build time by NEXT_PUBLIC_MT_SOLVING (inlined, so screens a build leaves out are
+// not in its bundle at all):
+// - "off" — the free preview as launched: upload, OCR and review only. `npm run build:preview` sets it by default.
+// - "preview" — the free preview with solving (`MT_PREVIEW_SOLVING=preview npm run build:preview`): solve, hints and
+//   the full solution for algebra, number theory and combinatorics. Figures ("Vẽ hình") and the tutor ("Tự làm bài")
+//   stay out: later phases. The API serves solving only when PREVIEW_SOLVING_ENABLED=true AND its release gate is
+//   open (services/api/app/solvers/release_gate.py); this flag only decides what the web app ships.
+// - anything else (dev, E2E, the full product) — everything.
+// scripts/check-preview-output.mjs refuses a preview build that ships more than its mode allows.
 export const SOLVING_ENABLED = process.env.NEXT_PUBLIC_MT_SOLVING !== "off";
+export const TUTORING_ENABLED =
+  process.env.NEXT_PUBLIC_MT_SOLVING !== "off" && process.env.NEXT_PUBLIC_MT_SOLVING !== "preview";
+/** The free preview with solving: geometry questions are not solved (the API answers `topic_not_available`). */
+export const PREVIEW_SOLVING = SOLVING_ENABLED && !TUTORING_ENABLED;
 
 /** Shown wherever the full product would offer solving; keep in step with components/Landing.tsx. */
 export const SOLVING_LATER_VI =
   "Lời giải, gợi ý và hướng dẫn giải từng bước chưa có trong bản xem trước — phần này đang được phát triển. " +
   "Hiện bạn có thể xem và kiểm tra lại đề đã nhận dạng.";
 
+/** Same wording as the API's PREVIEW_GEOMETRY_VI (services/api/app/solvers/service.py). */
+export const PREVIEW_GEOMETRY_VI =
+  "Bản xem trước chưa giải bài hình học — phần này sẽ có ở giai đoạn sau. Em vẫn có thể giải các bài đại số, số học " +
+  "và tổ hợp.";
+
 /**
- * API paths (after /api/v1/) of solving, hints, figures and tutoring. The preview gateway refuses them
- * (app/api/v1/[...path]/route.ts) on top of the API's own refusal (services/api: Settings.solving_available), so a
- * visitor cannot start model spending by calling the API around the hidden screens. Keep in step with the API routes
- * marked `dependencies=SOLVING` (services/api/app/api/v1/routes.py).
+ * API paths (after /api/v1/) of solving: solve, the solution and its hints. Keep in step with the API routes marked
+ * `dependencies=SOLVING` (services/api/app/api/v1/routes.py).
  */
 export function isSolvingApiPath(path: readonly string[]): boolean {
   const [head, , action] = path;
+  return head === "questions" && ["solve", "solution", "hints"].includes(action ?? "");
+}
+
+/**
+ * API paths of figures and tutoring sessions. Keep in step with the API routes marked `dependencies=TUTORING`.
+ */
+export function isTutoringApiPath(path: readonly string[]): boolean {
+  const [head, , action] = path;
   if (head === "sessions" || head === "geometry") return true;
-  return head === "questions" && ["solve", "solution", "hints", "figure"].includes(action ?? "");
+  return head === "questions" && action === "figure";
+}
+
+/**
+ * Whether this build's gateway refuses a path (app/api/v1/[...path]/route.ts), on top of the API's own refusal, so a
+ * visitor cannot start model spending by calling the API around the screens a build leaves out.
+ */
+export function refusedByThisBuild(
+  path: readonly string[],
+  build: { solving: boolean; tutoring: boolean } = { solving: SOLVING_ENABLED, tutoring: TUTORING_ENABLED },
+): boolean {
+  return (!build.solving && isSolvingApiPath(path)) || (!build.tutoring && isTutoringApiPath(path));
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { MathText } from "@/components/MathText";
+import { TrustBanner } from "@/components/TrustBanner";
 import { Card } from "@/components/ui";
 import {
   CURRICULUM_LABELS,
@@ -53,7 +54,6 @@ export function VerdictBadges({ solution }: { solution: SolutionOut }) {
 
 export function SolutionView({ solution }: { solution: SolutionOut }) {
   const v = solution.verification_status;
-  const warnUnverified = v === "UNVERIFIED" || v === "INCORRECT" || v === "UNSOLVED";
   return (
     <div className="space-y-4">
       <Card>
@@ -61,19 +61,14 @@ export function SolutionView({ solution }: { solution: SolutionOut }) {
           <h2 className="text-lg font-semibold">Lời giải</h2>
           <VerdictBadges solution={solution} />
         </div>
+        {/* Verified or best effort first, with every reason (unchecked answer, unread steps, doubtful OCR text). */}
+        <div className="mt-3">
+          <TrustBanner solution={solution} />
+        </div>
         {v && <p className="mt-2 text-sm text-muted">{VERIFICATION_LABELS[v].help}</p>}
-        {warnUnverified && (
+        {solution.solved === false && (
           <p role="alert" className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            {v === "INCORRECT"
-              ? "Lời giải dưới đây có thể sai. Đừng chép lại khi chưa tự kiểm tra từng bước."
-              : v === "UNSOLVED"
-                ? "Hệ thống chưa giải được bài này một cách đáng tin cậy."
-                : "Lời giải chưa được công cụ kiểm chứng. Hãy đọc với tinh thần phản biện."}
-          </p>
-        )}
-        {solution.acceptance === "accepted" && solution.examiner === "unavailable" && (
-          <p className="mt-3 rounded-lg bg-wash px-3 py-2 text-sm">
-            Các bước lập luận của lời giải này chưa được giám khảo đọc lại; hãy tự kiểm tra từng bước.
+            Hệ thống chưa giải được bài này một cách đáng tin cậy.
           </p>
         )}
         {solution.stale && (

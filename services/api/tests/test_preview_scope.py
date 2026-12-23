@@ -1,6 +1,7 @@
-"""Free preview scope: upload, OCR and review only. Solving, hints, figures ("Vẽ hình") and tutoring are refused by
-the API itself (not only hidden in the web build), and their jobs are never run, so no model spending can be started
-around the web app. Other profiles keep them."""
+"""Free preview scope: upload, OCR and review; solving only when switched on and the release gate is open
+(test_preview_solving.py). Solving, hints, figures ("Vẽ hình") and tutoring are refused by the API itself (not only
+hidden in the web build), and their jobs are never run, so no model spending can be started around the web app. Other
+profiles keep them."""
 
 from __future__ import annotations
 
@@ -50,11 +51,12 @@ async def test_solving_routes_are_refused_in_the_preview(preview: Container, cli
 def test_every_gated_route_is_listed() -> None:
     from fastapi.routing import APIRoute
 
-    from app.api.deps import require_solving
+    from app.api.deps import require_solving, require_tutoring
     from app.api.v1.routes import router
 
     gated = {(method, route.path) for route in router.routes if isinstance(route, APIRoute)
-             and require_solving in [d.call for d in route.dependant.dependencies] for method in route.methods}
+             and {require_solving, require_tutoring} & {d.call for d in route.dependant.dependencies}
+             for method in route.methods}
     listed = {(m, p.replace(Q, "{question_id}")) for m, p in SOLVING_ROUTES}
     normalise = {"{figure_id}": "{question_id}", "{session_id}": "{question_id}"}
 
@@ -98,8 +100,9 @@ async def test_queued_solving_jobs_are_not_run_in_the_preview(preview: Container
 
 
 async def test_solving_stays_available_outside_the_preview_or_when_enabled(container: Container) -> None:
-    assert container.settings.solving_available  # default profile
+    assert container.settings.solving_available and container.settings.tutoring_available  # default profile
     container.settings.deployment_profile = "free-preview"
     assert not container.settings.solving_available
     container.settings.preview_solving_enabled = True
-    assert container.settings.solving_available
+    assert container.settings.solving_available  # switched on; the release gate still decides (test_preview_solving)
+    assert not container.settings.tutoring_available  # figures and tutoring: later phases

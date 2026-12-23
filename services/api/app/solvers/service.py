@@ -15,14 +15,20 @@ from ..billing.entitlements import Decision, solution_reveal_decision
 from ..container import Container
 from ..curriculum.policy import load_policy
 from ..documents.service import get_owned_question
-from ..errors import Conflict, NotFound
+from ..errors import Conflict, FeatureDisabled, NotFound
 from ..models import GeometryFigure, Job, Question, Solution, SolutionAccess
 from ..tutoring.auxiliary import covered_presentation
-from ..verification import acceptance
+from ..verification import acceptance, trust
 from ..workers.queue import enqueue
 from .schemas import PIPELINE_VERSION
 
 SOLVE_JOB = "solve_question"
+# Geometry solving (proofs on figures) is a later phase: the free preview solves algebra, number theory and
+# combinatorics only. The topic is the student-confirmed one; a geometry problem relabelled by hand is solved as
+# labelled, inside the same per-user and daily limits.
+PREVIEW_EXCLUDED_TOPICS = frozenset({"geometry"})
+PREVIEW_GEOMETRY_VI = ("Bản xem trước chưa giải bài hình học — phần này sẽ có ở giai đoạn sau. Em vẫn có thể giải "
+                       "các bài đại số, số học và tổ hợp.")
 # Only trustworthy results are shared across users through the cache: a checked label, and accepted by the
 # acceptance policy (older rows with unresolved examiner findings are skipped, not rewritten).
 CACHEABLE = {"VERIFIED", "PARTIALLY_VERIFIED"}
@@ -61,6 +67,8 @@ async def request_solve(c: Container, session: AsyncSession, owner_id: uuid.UUID
     question = await get_owned_question(session, owner_id, question_id)
     if question.review_status != "confirmed":
         raise Conflict("Hãy xác nhận đề bài đúng trước khi giải.", code="question_not_confirmed")
+    if c.settings.deployment_profile == "free-preview" and PREVIEW_EXCLUDED_TOPICS & set(question.topics):
+        raise FeatureDisabled(PREVIEW_GEOMETRY_VI, code="topic_not_available")
     if c.gateway is None:
         raise Conflict("Dịch vụ AI chưa được cấu hình.", code="solver_not_configured")
     model_id = c.gateway.catalog.for_tier("reasoning").id
@@ -112,11 +120,17 @@ async def request_solve(c: Container, session: AsyncSession, owner_id: uuid.UUID
     return SolveRequest(solution, job, cached=False)
 
 
-async def get_solution(session: AsyncSession, owner_id: uuid.UUID, question_id: uuid.UUID) -> tuple[Solution, int]:
+async def _solution_of(session: AsyncSession, owner_id: uuid.UUID, question_id: uuid.UUID
+                       ) -> tuple[Solution, Question]:
     question = await get_owned_question(session, owner_id, question_id)
     solution = await latest_solution(session, question.id)
     if solution is None:
         raise NotFound("Câu hỏi này chưa có lời giải.")
+    return solution, question
+
+
+async def get_solution(session: AsyncSession, owner_id: uuid.UUID, question_id: uuid.UUID) -> tuple[Solution, int]:
+    solution, question = await _solution_of(session, owner_id, question_id)
     return solution, question.version
 
 
@@ -157,22 +171,25 @@ class SolutionView:
     access: SolutionAccess | None
     decision: Decision
     figure_id: uuid.UUID | None = None
+    # verification.trust.ocr_doubts of the question as it is now: a solution of doubtful text is never "verified".
+    ocr_doubts: tuple[str, ...] = ()
 
 
 async def solution_view(c: Container, session: AsyncSession, user_id: uuid.UUID, question_id: uuid.UUID
                         ) -> SolutionView:
-    solution, version = await get_solution(session, user_id, question_id)
+    solution, question = await _solution_of(session, user_id, question_id)
     access = await get_access(session, user_id, solution)
     decision = await solution_reveal_decision(session, c.settings, user_id, solution, access,
                                               len(solution_hints(solution)))
     figure_id = await session.scalar(select(GeometryFigure.id).where(GeometryFigure.solution_id == solution.id)
                                      .order_by(GeometryFigure.created_at.desc()).limit(1))
-    return SolutionView(solution, version, access, decision, figure_id)
+    return SolutionView(solution, question.version, access, decision, figure_id, tuple(trust.ocr_doubts(question)))
 
 
 async def reveal_next_hint(c: Container, session: AsyncSession, user_id: uuid.UUID, question_id: uuid.UUID
                            ) -> SolutionView:
-    solution, version = await get_solution(session, user_id, question_id)
+    solution, question = await _solution_of(session, user_id, question_id)
+    version, doubts = question.version, tuple(trust.ocr_doubts(question))
     if solution.status != "done":
         raise Conflict("Lời giải chưa sẵn sàng.", code="solution_not_ready")
     total = len(solution_hints(solution))
@@ -184,12 +201,13 @@ async def reveal_next_hint(c: Container, session: AsyncSession, user_id: uuid.UU
     await session.commit()
     await session.refresh(access)
     decision = await solution_reveal_decision(session, c.settings, user_id, solution, access, total)
-    return SolutionView(solution, version, access, decision)
+    return SolutionView(solution, version, access, decision, ocr_doubts=doubts)
 
 
 async def reveal_solution(c: Container, session: AsyncSession, user_id: uuid.UUID, question_id: uuid.UUID
                           ) -> SolutionView:
-    solution, version = await get_solution(session, user_id, question_id)
+    solution, question = await _solution_of(session, user_id, question_id)
+    version, doubts = question.version, tuple(trust.ocr_doubts(question))
     access = await get_access(session, user_id, solution, create=True)
     assert access is not None
     decision = await solution_reveal_decision(session, c.settings, user_id, solution, access,
@@ -201,4 +219,4 @@ async def reveal_solution(c: Container, session: AsyncSession, user_id: uuid.UUI
         access.reveal_grant = decision.grant
         await session.commit()
         await session.refresh(access)
-    return SolutionView(solution, version, access, decision)
+    return SolutionView(solution, version, access, decision, ocr_doubts=doubts)

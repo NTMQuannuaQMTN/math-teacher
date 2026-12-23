@@ -1165,6 +1165,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Ocr Doubts
+             * @description Why the confirmed problem text may still differ from the paper (OCR doubts confirmed without an edit).
+             */
+            ocr_doubts: string[];
             /** Parts */
             parts: components["schemas"]["SolutionPartOut"][];
             /** Pipeline Version */
@@ -1196,6 +1201,14 @@ export interface components {
             techniques: string[];
             /** Topics */
             topics: ("algebra" | "geometry" | "number_theory" | "combinatorics")[];
+            /**
+             * Trust
+             * @description The one label students read (verification.trust). verified: accepted, every answer checked exactly by a tool, the examiner reviewed this exact text, and the problem text is not in doubt. best_effort: a lesson to read critically; `trust_reasons` says what is missing. none: no lesson.
+             * @enum {string}
+             */
+            trust: "verified" | "best_effort" | "none";
+            /** Trust Reasons */
+            trust_reasons: ("answer_partially_checked" | "answer_not_checked" | "steps_not_reviewed" | "ocr_uncertain" | "question_changed")[];
             /**
              * Unresolved
              * @description For a withheld attempt: only the reasoning (the answer itself was checked exactly, or it is a proof), or the answer as well.
