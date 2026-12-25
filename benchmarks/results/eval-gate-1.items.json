@@ -1,0 +1,53 @@
+{
+ "run": "gate-1",
+ "split": "test",
+ "set": "preview-v1",
+ "pipeline_version": "solve-2026.11.5",
+ "context": {
+  "fingerprint": "3afaf43a0f265a7a4be76c93d1ce685d4bc641c740b0e0ac1efa4f40da375bb8",
+  "pipeline_version": "solve-2026.11.5",
+  "settings": {
+   "question_budget_sgd": "0.30",
+   "solve_max_revisions": "4",
+   "solve_critic_enabled": "True",
+   "solve_editor_enabled": "True",
+   "solve_escalate_thinking": "True",
+   "solve_time_budget_seconds": "2400.0",
+   "solve_call_timeout_seconds": "840.0",
+   "solve_geometry_thinking_first": "True",
+   "reasoning_mode": "single",
+   "hints_before_solution": "True",
+   "min_hints_before_solution": "1"
+  },
+  "models": {
+   "fast": "qwen3.6:35b",
+   "reasoning": "qwen3.8:27b"
+  }
+ },
+ "created_at": "2026-12-24T09:33:24+00:00",
+ "ids": [
+  "hanoi-2025-chuyen/III.2",
+  "hanoi-2025-chuyen/V.1",
+  "hanoi-2025-chuyen/V.2",
+  "hcm-2025-chuyen/2a",
+  "hcm-2025-chuyen/2b",
+  "khtn-2025-vong2/II.1",
+  "khtn-2025-vong2/II.2",
+  "ptnk-2023-chuyen/1",
+  "ptnk-2025-chuyen/2a",
+  "ptnk-2025-chuyen/2b",
+  "ptnk-2025-chuyen/3a",
+  "ptnk-2025-chuyen/3b",
+  "ptnk-2025-chuyen/3c",
+  "ptnk-2026-chuyen/3",
+  "ptnk-2026-chuyen/5",
+  "hcm-2025-thuong/3b",
+  "hcm-2024-thuong/1b",
+  "hcm-2023-thuong/2",
+  "angiang-2023-chuyen/3",
+  "dongnai-2024-chuyen/2.2",
+  "phuyen-2023-chuyen/2a",
+  "phuyen-2023-chuyen/2b",
+  "thainguyen-2022-chuyen/2"
+ ]
+}

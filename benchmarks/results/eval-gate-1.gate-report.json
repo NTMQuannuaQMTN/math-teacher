@@ -1,0 +1,71 @@
+{
+ "run": "gate-1",
+ "metrics": {
+  "items": 23,
+  "finished": 23,
+  "lost_to_provider": 0,
+  "provider_failure_rate": 0.0,
+  "with_reference": 13,
+  "shown": 22,
+  "exact_answer_rate": 1.0,
+  "right_answers_shown": 13,
+  "right_answers_withheld": 0,
+  "wrong_lessons": 0,
+  "wrong_verified": 0,
+  "wrong_answers_withheld": 0,
+  "step_correct_rate": null,
+  "lessons_graded": 0,
+  "trust": {
+   "best_effort": 20,
+   "none": 1,
+   "verified": 2
+  },
+  "acceptance": {
+   "accepted": 22,
+   "not_solved": 1
+  },
+  "p50_seconds": 157.0,
+  "p90_seconds": 317.0,
+  "max_seconds": 492.0,
+  "mean_cost_sgd": 0.067,
+  "max_cost_sgd": 0.150126,
+  "total_cost_sgd": "1.540726",
+  "by_topic": {
+   "algebra": {
+    "items": 11,
+    "shown": 10,
+    "right_shown": 8
+   },
+   "combinatorics": {
+    "items": 3,
+    "shown": 3,
+    "right_shown": 1
+   },
+   "number_theory": {
+    "items": 6,
+    "shown": 6,
+    "right_shown": 2
+   },
+   "other": {
+    "items": 3,
+    "shown": 3,
+    "right_shown": 2
+   }
+  }
+ },
+ "bar_failures": [
+  "step_correct_rate: not measured"
+ ],
+ "failures": [
+  {
+   "id": "khtn-2025-vong2/II.2",
+   "topic": "algebra",
+   "why": [
+    "no lesson (not_solved)"
+   ],
+   "status": "UNSOLVED",
+   "seconds": 492,
+   "cost_sgd": "0.150126"
+  }
+ ]
+}
