@@ -1,4 +1,4 @@
-import { type SolutionOut, TRUST_LABELS, TRUST_REASONS_VI } from "@/lib/api";
+import { type SolutionOut, TRUST_LABELS, TRUST_REASONS_VI, type TrustReason } from "@/lib/api";
 
 /** Verified or best effort, before anything else about a solution (services/api/app/verification/trust.py). */
 export function TrustBanner({ solution }: { solution: SolutionOut }) {
@@ -17,7 +17,7 @@ export function TrustBanner({ solution }: { solution: SolutionOut }) {
       <p className="font-semibold">{label}</p>
       <p className="mt-1 text-sm">{help}</p>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-        {solution.trust_reasons.map((reason) => (
+        {(solution.trust_reasons as TrustReason[]).map((reason) => (
           <li key={reason}>{TRUST_REASONS_VI[reason]}</li>
         ))}
       </ul>

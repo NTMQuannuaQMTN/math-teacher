@@ -148,7 +148,11 @@ export const VERIFICATION_LABELS: Record<VerificationStatus, { label: string; he
 };
 
 export type TrustLevel = SolutionOut["trust"];
-export type TrustReason = SolutionOut["trust_reasons"][number];
+/**
+ * "trust_not_assessed" is web-only: the gateway adds it (lib/server/invite.ts withTrustLabel) when the API predates the
+ * trust label and sends none, so every such solution reads as best effort.
+ */
+export type TrustReason = SolutionOut["trust_reasons"][number] | "trust_not_assessed";
 
 /**
  * The one label students read first (services/api/app/verification/trust.py). "verified" never means "proved": the
@@ -174,6 +178,8 @@ export const TRUST_REASONS_VI: Record<TrustReason, string> = {
   ocr_uncertain:
     "đề bài được nhận dạng từ ảnh, AI chưa chắc chắn ở vài chỗ và em đã xác nhận mà không sửa — hãy đối chiếu lại với đề gốc;",
   question_changed: "đề bài đã được sửa sau khi giải, nên lời giải này là của đề cũ;",
+  trust_not_assessed:
+    "máy chủ đang chạy bản chưa có bước đánh giá độ tin cậy, nên mọi lời giải ở đây chỉ để tham khảo và chưa được giáo viên duyệt;",
 };
 
 export const CURRICULUM_LABELS: Record<CurriculumStatus, string> = {

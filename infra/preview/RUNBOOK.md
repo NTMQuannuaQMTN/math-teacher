@@ -276,3 +276,32 @@ solves a day and 300 a month at typical cost (57 if every solve cost the cap and
 solve per user per month for 300 users. Four students using their whole daily limit use up the day. Long solves and
 Render Free: a solve keeps the instance awake only while its page polls (§8); the 2026-12 runs took up to 16 min.
 
+
+## 11. Invite-only solving (owner testing) — the public gate stays closed
+
+For the owner to try solving before the release gate (§10) passes, without opening it to anyone else. Nothing in the
+API changes: `release_gate.json` stays closed and `PREVIEW_SOLVING_ENABLED` is untouched. The Worker alone decides who
+reaches the solving routes (`apps/web/lib/server/invite.ts`, gateway `app/api/v1/[...path]/route.ts`).
+
+- **Public:** the build ships the solving screens but shows them only to an invited browser. Everyone else sees the
+  "not in the preview yet" copy; the gateway answers solve/solution/hints with 403 `feature_disabled` before any call
+  reaches the API (no model spend). `/api/invite` is 404 in every other build.
+- **Invite:** the code is the Worker secret `MT_INVITE_SECRET` (32 random bytes, base64url). `/invite` exchanges it for
+  an HttpOnly, Secure, SameSite=Lax cookie (`v1.<expiry>.<HMAC-SHA256>`, 14 days). Rotate the secret to revoke.
+- **Limits on top of the API's own** (per question `QUESTION_BUDGET_SGD`, per user per day, daily ceiling): at most 3
+  new solves a day for all invited browsers together (Singapore day, Workers KV `INVITE_KV`; a cached answer or a
+  refusal gives the count back), and a new solve only while the user's AI spend today (`GET /api/v1/usage`) leaves
+  SGD 0.30 under SGD 1.00. Without the secret or the KV binding nothing opens (503 / 403, fail closed).
+- **Label:** an API older than `verification/trust.py` sends no trust label; the gateway then labels every finished
+  solution "Tham khảo — chưa kiểm chứng đầy đủ" with the reason `trust_not_assessed`, never "Đã kiểm chứng".
+- **Not enforced by an API that predates b2a32fd/7e43c97:** the SGD 45 monthly ceiling, session-only deletion on
+  logout and the retention sweep. Invited solving adds at most 3 solves a day (≤ about SGD 0.90 at the per-question cap).
+
+```bash
+# once: KV namespace and secret (owner-authorized; the secret value never goes into a file in the repo)
+npx cf kv namespaces create --title math-teacher-invite          # note the id
+npx cf workers secrets update …                                  # MT_INVITE_SECRET on Worker math-teacher
+# build and deploy from a clean clone (no .env.local)
+NEXT_PUBLIC_TURNSTILE_SITE_KEY=<site key> MT_PREVIEW_SOLVING=invite MT_INVITE_KV_ID=<id> npm run build:preview
+MT_PREVIEW_SOLVING=invite MT_INVITE_KV_ID=<id> npm run deploy:preview
+```

@@ -19,7 +19,16 @@ import {
   type SolveRequestOut,
   TOPIC_LABELS,
 } from "@/lib/api";
-import { PREVIEW_GEOMETRY_VI, PREVIEW_SOLVING, SOLVING_ENABLED, SOLVING_LATER_VI, TUTORING_ENABLED } from "@/lib/features";
+import {
+  INVITE_ONLY_SOLVING,
+  INVITE_TESTING_VI,
+  PREVIEW_GEOMETRY_VI,
+  PREVIEW_SOLVING,
+  SOLVING_ENABLED,
+  SOLVING_LATER_VI,
+  TUTORING_ENABLED,
+} from "@/lib/features";
+import { useInvite } from "@/lib/invite";
 
 const POLL_MS = 2500;
 
@@ -32,6 +41,9 @@ export default function QuestionWorkspacePage() {
   const [busy, setBusy] = useState(false);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
+  // Invite build: the solving screens are shown only to an invited browser (the gateway refuses everyone else).
+  const invite = useInvite();
+  const canSolve = SOLVING_ENABLED && (!INVITE_ONLY_SOLVING || invite?.invited === true);
 
   const loadSolution = useCallback(async () => {
     try {
@@ -47,8 +59,8 @@ export default function QuestionWorkspacePage() {
     api<QuestionOut>(`/questions/${id}`)
       .then(setQuestion)
       .catch((err: unknown) => setError(err instanceof ApiError ? err.message : "Không tải được câu hỏi."));
-    if (SOLVING_ENABLED) void loadSolution();
-  }, [id, loadSolution]);
+    if (canSolve) void loadSolution();
+  }, [id, loadSolution, canSolve]);
 
   const working = solution?.status === "queued" || solution?.status === "running";
   useEffect(() => {
@@ -124,9 +136,9 @@ export default function QuestionWorkspacePage() {
           // eslint-disable-next-line @next/next/no-img-element -- authenticated image through the gateway
           <img key={asset.id} src={asset.url} alt={`Hình vẽ của ${title}`} className="mt-4 max-h-72 rounded-lg border border-line" />
         ))}
-        {SOLVING_ENABLED && geometryLater ? (
+        {canSolve && geometryLater ? (
           <p className="mt-4 rounded-lg bg-brand-soft px-3 py-2 text-sm">{PREVIEW_GEOMETRY_VI}</p>
-        ) : SOLVING_ENABLED ? (
+        ) : canSolve ? (
           <>
             <div className="mt-5 flex flex-wrap gap-2">
               {!solution || solution.status === "failed" ? (
@@ -149,6 +161,12 @@ export default function QuestionWorkspacePage() {
             <p className="mt-4 rounded-lg bg-brand-soft px-3 py-2 text-sm">{SOLVING_LATER_VI}</p>
           </>
         )}
+        {INVITE_ONLY_SOLVING && canSolve && (
+          <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            {INVITE_TESTING_VI}
+            {invite?.solves_left !== undefined && ` Hôm nay còn ${invite.solves_left}/${invite.solves_per_day} lượt giải mới.`}
+          </p>
+        )}
         {notice && <p role="status" className="mt-3 rounded-lg bg-wash px-3 py-2 text-sm">{notice}</p>}
       </Card>
 
@@ -157,7 +175,7 @@ export default function QuestionWorkspacePage() {
         <GeometryPanel key={solution?.figure_id ?? "none"} questionId={question.id} canRequest={confirmed} />
       )}
 
-      {SOLVING_ENABLED && working && (
+      {canSolve && working && (
         <Card>
           <p className="font-medium" aria-live="polite">
             Đang giải{elapsed !== null ? `… ${elapsed < 120 ? `${elapsed} giây` : `${Math.floor(elapsed / 60)} phút ${elapsed % 60} giây`}` : "…"}
@@ -170,17 +188,17 @@ export default function QuestionWorkspacePage() {
         </Card>
       )}
 
-      {SOLVING_ENABLED && solution?.status === "failed" && (
+      {canSolve && solution?.status === "failed" && (
         <Card className="border-red-200">
           <p className="font-semibold text-red-800">Chưa giải được</p>
           <p className="mt-1 text-sm text-red-800">{solution.error_message ?? "Đã xảy ra lỗi."}</p>
         </Card>
       )}
 
-      {SOLVING_ENABLED && solution?.status === "done" && !solution.solution_revealed && solution.trust !== "none" && (
+      {canSolve && solution?.status === "done" && !solution.solution_revealed && solution.trust !== "none" && (
         <TrustBanner solution={solution} />
       )}
-      {SOLVING_ENABLED && solution?.status === "done" && !solution.solution_revealed && (
+      {canSolve && solution?.status === "done" && !solution.solution_revealed && (
         <HintPanel solution={solution} busy={busy} onNextHint={() => void act("hints/next")}
           onReveal={() => void act("solution/reveal",
             solution.hints.length < solution.hints_total
@@ -190,7 +208,7 @@ export default function QuestionWorkspacePage() {
       {TUTORING_ENABLED && solution?.status === "done" && solution.solved && !solution.solution_revealed && (
         <TutorPanel questionId={question.id} onSolutionChange={(s) => setSolution(s)} />
       )}
-      {SOLVING_ENABLED && solution?.status === "done" && solution.solution_revealed && (
+      {canSolve && solution?.status === "done" && solution.solution_revealed && (
         <>
           {solution.hints.length > 0 && (
             <details className="rounded-2xl border border-line bg-paper p-4">

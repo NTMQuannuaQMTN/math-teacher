@@ -139,7 +139,7 @@ test("the preview with solving must ship the solving screens and nothing of figu
 });
 
 test("an unknown solving mode is refused", () => {
-  assertRefused({ solving: "full", client: SOLVING_CLIENT }, "MT_PREVIEW_SOLVING must be one of off, preview");
+  assertRefused({ solving: "full", client: SOLVING_CLIENT }, "MT_PREVIEW_SOLVING must be one of off, preview, invite");
 });
 
 test("source maps may quote the solving source", () => {
@@ -171,4 +171,31 @@ test("CSS url() targets must exist in the output; absolute, data: and remote URL
     }),
     [],
   );
+});
+
+const INVITE_KV_ID = "0123456789abcdef0123456789abcdef";
+const INVITE_CONFIG = {
+  ...GOOD_CONFIG,
+  env: { ...GOOD_CONFIG.env, MT_INVITE_SECRET: { type: "secret" }, INVITE_KV: { type: "kv", id: INVITE_KV_ID } },
+};
+const INVITE_ENTRY = GOOD_ENTRY.replace('"/api/v1/:path+":2', '"/api/v1/:path+":2,"/api/invite":3');
+const INVITE_CLIENT = `${SOLVING_CLIENT};${GOOD_CLIENT}`;
+
+test("the invite-only build ships solving, the public not-yet copy, the invite route and its two bindings", () => {
+  assert.deepEqual(problemsFor({ solving: "invite", config: INVITE_CONFIG, entry: INVITE_ENTRY, client: INVITE_CLIENT }), []);
+  assertRefused({ solving: "invite", config: INVITE_CONFIG, entry: INVITE_ENTRY, client: GOOD_CLIENT }, "no client asset has the solving screens");
+  assertRefused({ solving: "invite", config: INVITE_CONFIG, entry: INVITE_ENTRY, client: SOLVING_CLIENT }, "not in the preview yet");
+  assertRefused({ solving: "invite", config: INVITE_CONFIG, entry: GOOD_ENTRY, client: INVITE_CLIENT }, "does not route /api/invite");
+  assertRefused({ solving: "invite", config: GOOD_CONFIG, entry: INVITE_ENTRY, client: INVITE_CLIENT }, "bindings are");
+  const noId = { ...INVITE_CONFIG, env: { ...INVITE_CONFIG.env, INVITE_KV: { type: "kv" } } };
+  assertRefused({ solving: "invite", config: noId, entry: INVITE_ENTRY, client: INVITE_CLIENT }, "INVITE_KV has no KV namespace id");
+  assertRefused(
+    { solving: "invite", config: INVITE_CONFIG, entry: INVITE_ENTRY, client: `${INVITE_CLIENT};p("Đang dựng hình…")` },
+    "figure/tutoring UI",
+  );
+});
+
+test("the invite bindings are refused outside the invite build", () => {
+  assertRefused({ config: INVITE_CONFIG }, "bindings are");
+  assertRefused({ solving: "preview", config: INVITE_CONFIG, client: SOLVING_CLIENT }, "bindings are");
 });

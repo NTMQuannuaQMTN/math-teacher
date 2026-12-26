@@ -5,13 +5,22 @@
 //   the full solution for algebra, number theory and combinatorics. Figures ("Vẽ hình") and the tutor ("Tự làm bài")
 //   stay out: later phases. The API serves solving only when PREVIEW_SOLVING_ENABLED=true AND its release gate is
 //   open (services/api/app/solvers/release_gate.py); this flag only decides what the web app ships.
+// - "invite" — the free preview where solving is for invited testers only (`MT_PREVIEW_SOLVING=invite`): the "preview"
+//   screens are shipped but shown only to a browser holding a valid invite cookie (app/api/invite), and the gateway
+//   refuses solving calls from everyone else (403 feature_disabled), so the public preview stays upload/OCR/review only.
+//   Invited solving is capped by the gateway on top of the API's own budget (lib/server/invite.ts).
 // - anything else (dev, E2E, the full product) — everything.
 // scripts/check-preview-output.mjs refuses a preview build that ships more than its mode allows.
-export const SOLVING_ENABLED = process.env.NEXT_PUBLIC_MT_SOLVING !== "off";
-export const TUTORING_ENABLED =
-  process.env.NEXT_PUBLIC_MT_SOLVING !== "off" && process.env.NEXT_PUBLIC_MT_SOLVING !== "preview";
+const MODE = process.env.NEXT_PUBLIC_MT_SOLVING;
+/** The solving screens are in this build (for everyone, or for invited testers only: see INVITE_ONLY_SOLVING). */
+export const SOLVING_ENABLED = MODE !== "off";
+export const TUTORING_ENABLED = MODE !== "off" && MODE !== "preview" && MODE !== "invite";
 /** The free preview with solving: geometry questions are not solved (the API answers `topic_not_available`). */
 export const PREVIEW_SOLVING = SOLVING_ENABLED && !TUTORING_ENABLED;
+/** Solving is shipped but offered only to a browser with a valid invite (owner testing); the public cannot solve. */
+export const INVITE_ONLY_SOLVING = MODE === "invite";
+/** Solving offered to every visitor: what public copy (components/Landing.tsx) may promise. */
+export const PUBLIC_SOLVING = SOLVING_ENABLED && !INVITE_ONLY_SOLVING;
 
 /** Shown wherever the full product would offer solving; keep in step with components/Landing.tsx. */
 export const SOLVING_LATER_VI =
@@ -47,7 +56,19 @@ export function isTutoringApiPath(path: readonly string[]): boolean {
  */
 export function refusedByThisBuild(
   path: readonly string[],
-  build: { solving: boolean; tutoring: boolean } = { solving: SOLVING_ENABLED, tutoring: TUTORING_ENABLED },
+  build: { solving: boolean; tutoring: boolean; inviteOnly?: boolean } = {
+    solving: SOLVING_ENABLED,
+    tutoring: TUTORING_ENABLED,
+    inviteOnly: INVITE_ONLY_SOLVING,
+  },
+  invited = false,
 ): boolean {
-  return (!build.solving && isSolvingApiPath(path)) || (!build.tutoring && isTutoringApiPath(path));
+  const solvingOpen = build.solving && (!build.inviteOnly || invited);
+  return (!solvingOpen && isSolvingApiPath(path)) || (!build.tutoring && isTutoringApiPath(path));
 }
+
+/** Shown to an invited tester (owner testing): honest about what this mode is and what it is not. */
+export const INVITE_TESTING_VI =
+  "Chế độ thử nghiệm giải bài chỉ dành cho người được mời (chủ dự án kiểm tra). Mọi lời giải đều để tham khảo, chưa " +
+  "được giáo viên duyệt và có thể sai. Giới hạn: 3 lượt giải mới mỗi ngày, tối đa khoảng SGD 1 mỗi ngày, mỗi câu tối đa " +
+  "khoảng SGD 0,30.";

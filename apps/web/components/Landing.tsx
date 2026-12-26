@@ -3,7 +3,7 @@
 // without passing the challenge. Keep the copy in step with README "Status" — promise solving only in a build that
 // ships it (lib/features.ts), and never tutoring or geometry in the preview.
 import type { ReactNode } from "react";
-import { PREVIEW_SOLVING } from "@/lib/features";
+import { PUBLIC_SOLVING } from "@/lib/features";
 import { RETENTION_TITLE_VI, RETENTION_VI } from "@/lib/retention";
 
 const STEPS = [
@@ -22,7 +22,7 @@ const STEPS = [
 ];
 
 const NOT_YET = [
-  PREVIEW_SOLVING
+  PUBLIC_SOLVING
     ? "Lời giải mới có cho đại số, số học và tổ hợp; chưa có hình học, hướng dẫn tự làm bài hay hình vẽ tự động. Mỗi lời giải ghi rõ “Đã kiểm chứng” hoặc “Tham khảo — chưa kiểm chứng đầy đủ”; hệ thống chỉ đưa ra lời giải khi không phát hiện lỗi, nhưng vẫn có thể sai. Số bài giải mỗi ngày có giới hạn."
     : "Chưa phải gia sư: chưa có lời giải được kiểm chứng, hướng dẫn giải từng bước hay hình vẽ hình học tự động. Phần này đang được phát triển.",
   "Nhận dạng có thể sai, nhất là với ảnh mờ, chữ viết tay và hình vẽ. Luôn đối chiếu với đề gốc trước khi xác nhận.",

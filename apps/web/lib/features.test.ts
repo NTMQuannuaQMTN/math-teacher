@@ -68,3 +68,21 @@ test("upload, OCR review, usage and admin paths stay open in every build", () =>
     }
   }
 });
+
+test("the invite build opens solving only to an invited browser, and never figures or tutoring", () => {
+  const invite = { solving: true, tutoring: false, inviteOnly: true };
+  for (const path of SOLVING) {
+    assert.equal(refusedByThisBuild(path, invite), true, `public: ${path.join("/")}`);
+    assert.equal(refusedByThisBuild(path, invite, false), true, `public: ${path.join("/")}`);
+    assert.equal(refusedByThisBuild(path, invite, true), false, `invited: ${path.join("/")}`);
+  }
+  for (const path of TUTORING) {
+    assert.equal(refusedByThisBuild(path, invite, true), true, `tutoring stays closed: ${path.join("/")}`);
+  }
+  for (const path of OPEN) {
+    assert.equal(refusedByThisBuild(path, invite), false, `open: ${path.join("/")}`);
+  }
+  // An invite never opens solving in a build that does not ship it.
+  const off = { solving: false, tutoring: false, inviteOnly: false };
+  for (const path of SOLVING) assert.equal(refusedByThisBuild(path, off, true), true);
+});

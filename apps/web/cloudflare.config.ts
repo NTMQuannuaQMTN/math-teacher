@@ -8,6 +8,14 @@ import { bindings, defineConfig, defineWorker } from "cf/config";
 // served on workers.dev, with API_ORIGIN pointing at the Render Free web service (infra/preview/README.md). It never
 // declares Containers or Durable Objects (those need Workers Paid; see infra/cloudflare/api-worker).
 const preview = process.env.MT_DEPLOY_PROFILE === "free-preview";
+// Invite-only solving (NEXT_PUBLIC_MT_SOLVING=invite, lib/server/invite.ts) adds the invite secret and the KV namespace
+// that counts invited solves. Its id comes from MT_INVITE_KV_ID at build time; without it the build fails rather than
+// ship an invite build whose limits cannot work.
+const invite = process.env.NEXT_PUBLIC_MT_SOLVING === "invite";
+const inviteKvId = process.env.MT_INVITE_KV_ID?.trim();
+if (invite && !/^[0-9a-f]{32}$/.test(inviteKvId ?? "")) {
+  throw new Error("NEXT_PUBLIC_MT_SOLVING=invite needs MT_INVITE_KV_ID (the KV namespace id, 32 hex characters)");
+}
 
 export default defineConfig({
   worker: defineWorker({
@@ -27,6 +35,14 @@ export default defineConfig({
       API_ORIGIN: bindings.secret(),
       // Shared secret checked by FastAPI (GATEWAY_SECRET) so the API cannot be called around this gateway.
       API_GATEWAY_SECRET: bindings.secret(),
+      ...(invite
+        ? {
+            // The invite code itself (at least 32 random bytes); rotate it to revoke every invite.
+            MT_INVITE_SECRET: bindings.secret(),
+            // Daily count of invited solves (MAX_SOLVES_PER_DAY).
+            INVITE_KV: bindings.kv({ id: inviteKvId }),
+          }
+        : {}),
     },
   }),
 });

@@ -8,7 +8,10 @@ import {
   readCookie,
   sameOrigin,
 } from "@/lib/server/gateway";
-import { SOLVING_LATER_VI, refusedByThisBuild } from "@/lib/features";
+import { INVITE_ONLY_SOLVING, SOLVING_LATER_VI, isSolvingApiPath, refusedByThisBuild } from "@/lib/features";
+import { LIMITS_UNAVAILABLE_REFUSAL, admitSolve, spentFromUsage, withTrustLabel } from "@/lib/server/invite";
+import { inviteStore } from "@/lib/server/invite-store";
+import { isInvited } from "@/lib/server/invite-request";
 
 const FORWARD_REQUEST_HEADERS = ["content-type", "accept", "cf-access-jwt-assertion"];
 const FORWARD_RESPONSE_HEADERS = [
@@ -31,8 +34,11 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
   if (path.some((segment) => segment === ".." || segment.includes("/"))) {
     return errorJson(400, "bad_request", "Đường dẫn không hợp lệ.");
   }
-  if (refusedByThisBuild(path)) {
-    // Preview build: these screens are not shipped, and the API refuses the calls too (feature_disabled).
+  // Invite build: solving is open only to a browser with a valid invite cookie (lib/server/invite.ts).
+  const inviteSolving = INVITE_ONLY_SOLVING && isSolvingApiPath(path);
+  const invited = inviteSolving && (await isInvited(request));
+  if (refusedByThisBuild(path, undefined, invited)) {
+    // Preview build: these screens are not shipped (or not for this visitor), so no call may reach the API.
     return errorJson(403, "feature_disabled", SOLVING_LATER_VI);
   }
   const length = Number(request.headers.get("content-length") ?? "0");
@@ -64,6 +70,23 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
     headers.set("X-Admin-Token", process.env.ADMIN_DEV_TOKEN);
   }
 
+  // An invited new solve is admitted against the daily count and spend before it can reach the API.
+  let release: (() => Promise<void>) | null = null;
+  if (inviteSolving && request.method === "POST" && path[2] === "solve") {
+    const store = await inviteStore();
+    if (!store) return refusal(LIMITS_UNAVAILABLE_REFUSAL);
+    let usage: Response;
+    try {
+      usage = await fetch(`${apiOrigin()}/api/v1/usage`, { headers, cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) });
+    } catch {
+      return errorJson(502, "api_unreachable", "Không kết nối được máy chủ. Hãy thử lại sau.");
+    }
+    if (!usage.ok) return passThrough(usage);
+    const admission = await admitSolve(store, spentFromUsage(await usage.json().catch(() => null)));
+    if (!admission.ok) return refusal(admission.refusal);
+    release = admission.release;
+  }
+
   const hasBody = !["GET", "HEAD"].includes(request.method);
   let upstream: Response;
   try {
@@ -76,15 +99,35 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
       cache: "no-store",
     });
   } catch {
+    // A timeout may still have started the job upstream: keep the solve counted (fail closed).
     return errorJson(502, "api_unreachable", "Không kết nối được máy chủ. Hãy thử lại sau.");
   }
+  // 202 = a new solve job was queued; anything else (cached 200, refusal, error) started nothing, so give it back.
+  if (release && upstream.status !== 202) await release();
 
+  if (inviteSolving && upstream.ok && upstream.headers.get("content-type")?.includes("application/json")) {
+    // The live API may predate the trust label: then every finished solution reads "Tham khảo" (best effort).
+    const body = withTrustLabel(await upstream.json());
+    return Response.json(body, { status: upstream.status, headers: forwardedHeaders(upstream) });
+  }
+  return passThrough(upstream);
+}
+
+function forwardedHeaders(upstream: Response): Headers {
   const responseHeaders = new Headers();
   for (const name of FORWARD_RESPONSE_HEADERS) {
     const value = upstream.headers.get(name);
     if (value) responseHeaders.set(name, value);
   }
-  return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
+  return responseHeaders;
+}
+
+function passThrough(upstream: Response): Response {
+  return new Response(upstream.body, { status: upstream.status, headers: forwardedHeaders(upstream) });
+}
+
+function refusal(r: { status: number; code: string; message: string }): Response {
+  return errorJson(r.status, r.code, r.message);
 }
 
 export { proxy as GET, proxy as POST, proxy as PATCH, proxy as PUT, proxy as DELETE };
