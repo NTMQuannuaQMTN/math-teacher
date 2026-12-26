@@ -33,7 +33,9 @@ const STRENGTH_LABELS: Record<SolutionOut["evidence"][number]["strength"], strin
 };
 
 export function VerdictBadges({ solution }: { solution: SolutionOut }) {
-  const v = solution.verification_status;
+  // "Đã kiểm chứng" only next to the trust label "verified": a best-effort lesson (or one from an API without trust
+  // labels) must not carry a green "verified" badge under its "Tham khảo" banner.
+  const v = solution.verification_status === "VERIFIED" && solution.trust !== "verified" ? null : solution.verification_status;
   const c = solution.curriculum_status;
   return (
     <div className="flex flex-wrap gap-2" aria-label="Trạng thái lời giải">
