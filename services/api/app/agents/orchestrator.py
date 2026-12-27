@@ -46,7 +46,7 @@ from ..tutoring.hints import generate_hints
 from ..verification import acceptance as acceptance_policy
 from ..verification import equality_claims, grounding, modular_claims
 from ..verification.acceptance import Acceptance
-from ..verification.style import angle_letter_notes, degree_notes, set_equation_notes
+from ..verification.style import angle_letter_notes, degree_notes, obvious_fact_notes, set_equation_notes
 from ..verification.tables import case_list_notes, table_defects
 from ..verification.verdict import (
     QUARANTINE_VI,
@@ -239,6 +239,7 @@ def revision_feedback(attempt: Attempt) -> list[str]:
     problems.extend(degree_notes(attempt.solution))
     problems.extend(angle_letter_notes(attempt.solution))
     problems.extend(set_equation_notes(attempt.solution))
+    problems.extend(obvious_fact_notes(attempt.solution))
     if attempt.critique:
         problems.extend(f"Giám khảo: {issue_text(i)}" for i in attempt.critique.issues)
     return problems

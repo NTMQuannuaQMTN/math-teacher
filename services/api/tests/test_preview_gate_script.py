@@ -51,10 +51,15 @@ def test_an_edited_or_newly_exposed_item_breaks_the_set() -> None:
     assert gate.set_problems(frozen, items[:1], set()) == ["e: missing from the benchmark"]
 
 
-def test_the_committed_set_is_intact() -> None:
+def test_the_committed_set_is_unchanged_but_spent_by_the_gate1_clarity_fix() -> None:
     frozen = json.loads(gate.SET_FILE.read_text(encoding="utf-8"))
     exposed = {e["item"] for e in json.loads(gate.EXPOSURES.read_text(encoding="utf-8"))["exposures"]}
-    assert gate.set_problems(frozen, gate.read_jsonl(gate.BENCH), exposed) == []
+    # 2026-12-27: the seven lessons the teacher's gate-1 grades named shaped the clarity rules (solve-2026.12.1), so
+    # they are recorded as exposed and the set cannot measure that change. Text and references are unchanged.
+    assert gate.set_problems(frozen, gate.read_jsonl(gate.BENCH), exposed) == [
+        f"{i}: exposed since the set was frozen (v1-exposures.json)" for i in (
+            "hanoi-2025-chuyen/III.2", "hanoi-2025-chuyen/V.1", "hcm-2025-chuyen/2b", "ptnk-2026-chuyen/3",
+            "ptnk-2026-chuyen/5", "angiang-2023-chuyen/3", "phuyen-2023-chuyen/2b")]  # in the set's order
     assert len(frozen["items"]) == 23 and sum(e["has_reference"] for e in frozen["items"]) == 13
     assert not {"ptnk-2026-chuyen/1", "ptnk-2026-chuyen/4"} & {e["id"] for e in frozen["items"]}
     assert "geometry" not in {e["topic"] for e in frozen["items"]}
@@ -104,6 +109,10 @@ def test_review_sheet_lists_only_shown_lessons_and_grades_parse_strictly(tmp_pat
     md, sheet = gate.review_sheet(ROWS, {r["id"]: item(r["id"]) for r in ROWS})
     assert [s["id"] for s in sheet] == ["r1", "r2", "r4"]
     assert "Bước 1" in md and "Đề r1" in md and "r3" not in md
+    assert [s["answer_check"] for s in sheet] == ["right", "wrong", "no reference"]
+    # A reference without a machine answer (gate-1: hanoi-2025-chuyen/III.2, shown wrong) is not "no reference".
+    _, sheet = gate.review_sheet(ROWS, {r["id"]: {**item(r["id"]), "reference_answer": "$(1; 1)$"} for r in ROWS})
+    assert [s["answer_check"] for s in sheet] == ["right", "wrong", "compare with reference"]
     path = tmp_path / "review.csv"
     path.write_text("id,topic,trust,answer_check,grade,note\nr1,a,verified,right,dung,\nr2,a,b,wrong,SAI,x\n"
                     "r4,a,b,none,,\n", encoding="utf-8")

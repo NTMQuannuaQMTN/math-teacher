@@ -17,4 +17,11 @@ GUIDANCE = """Number theory:
   solve for non-negative values, then write out EVERY solution in the conclusion, e.g. "Vậy có 8 cặp số nguyên
   $(x; y)$ thỏa mãn: $(36; 34)$, $(-36; 34)$, …" — never ± or "và các hoán vị" in the final answer.
 - Proof by contradiction: "Giả sử …", derive the contradiction, write "(vô lí)", then the conclusion.
+- Rational unknowns: write each one as a fraction in lowest terms ($n = \\frac{a}{b}$, $a, b \\in \\mathbb{N}^*$,
+  $(a; b) = 1$) and turn every condition into a divisibility between integers. Never assume that a sum or a product
+  of the unknowns is an integer unless the problem says so.
+- Divisibility of a polynomial in $n$: factor it first with a hằng đẳng thức ($A^4 - B^4 = (A - B)(A + B)(A^2 + B^2)$),
+  centre it with a substitution ($p = n + c$), then use a product of consecutive integers ($p^3 - p =
+  (p - 1)p(p + 1)$) rather than expanding or a table of remainders.
+- A small number's divisibility is stated directly ("$100$ không chia hết cho $3$"), never justified by a digit sum.
 """

@@ -28,6 +28,90 @@
     "2026-12-11/16: solved again in the speed candidate and replayed in the offline release candidate."
    ],
    "consequence": "Unsuitable for clean held-out performance claims. Excluded from --final-test evaluations and from the preview release-gate set (benchmarks/splits/preview-v1.json)."
+  },
+  {
+   "item": "hanoi-2025-chuyen/V.1",
+   "question": "hanoi-2025-chuyen/V.1",
+   "split": "test",
+   "recorded_on": "2026-12-27",
+   "first_known_exposure": "2026-12-27",
+   "how": [
+    "2026-12-24: solved in the preview gate-1 run (benchmarks/results/eval-gate-1.*); 2026-12-27: the teacher's grades named this lesson as unclear.",
+    "2026-12-27: the lesson was rewritten by hand as the target presentation (services/api/tests/fixtures/clarity_2026_12_27/lessons.json, tests/test_clarity_2026_12_27.py), and the clarity rules added to the solve prompt and topic guidance (solve-2026.12.1) were written from it."
+   ],
+   "consequence": "Unsuitable for clean held-out performance claims. preview-v1 can no longer measure the clarity change: a new gate needs a fresh set. The repair is never given to the solver."
+  },
+  {
+   "item": "hanoi-2025-chuyen/III.2",
+   "question": "hanoi-2025-chuyen/III.2",
+   "split": "test",
+   "recorded_on": "2026-12-27",
+   "first_known_exposure": "2026-12-27",
+   "how": [
+    "2026-12-24: solved in the preview gate-1 run (benchmarks/results/eval-gate-1.*); 2026-12-27: the teacher's grades named this lesson as unclear.",
+    "2026-12-27: the lesson was rewritten by hand as the target presentation (services/api/tests/fixtures/clarity_2026_12_27/lessons.json, tests/test_clarity_2026_12_27.py), and the clarity rules added to the solve prompt and topic guidance (solve-2026.12.1) were written from it."
+   ],
+   "consequence": "Unsuitable for clean held-out performance claims. preview-v1 can no longer measure the clarity change: a new gate needs a fresh set. The repair is never given to the solver."
+  },
+  {
+   "item": "hcm-2025-chuyen/2b",
+   "question": "hcm-2025-chuyen/2b",
+   "split": "test",
+   "recorded_on": "2026-12-27",
+   "first_known_exposure": "2026-12-27",
+   "how": [
+    "2026-12-24: solved in the preview gate-1 run (benchmarks/results/eval-gate-1.*); 2026-12-27: the teacher's grades named this lesson as unclear.",
+    "2026-12-27: the lesson was rewritten by hand as the target presentation (services/api/tests/fixtures/clarity_2026_12_27/lessons.json, tests/test_clarity_2026_12_27.py), and the clarity rules added to the solve prompt and topic guidance (solve-2026.12.1) were written from it."
+   ],
+   "consequence": "Unsuitable for clean held-out performance claims. preview-v1 can no longer measure the clarity change: a new gate needs a fresh set. The repair is never given to the solver."
+  },
+  {
+   "item": "ptnk-2026-chuyen/5",
+   "question": "ptnk-2026-chuyen/5",
+   "split": "test",
+   "recorded_on": "2026-12-27",
+   "first_known_exposure": "2026-12-27",
+   "how": [
+    "2026-12-24: solved in the preview gate-1 run (benchmarks/results/eval-gate-1.*); 2026-12-27: the teacher's grades named this lesson as unclear.",
+    "2026-12-27: the lesson was rewritten by hand as the target presentation (services/api/tests/fixtures/clarity_2026_12_27/lessons.json, tests/test_clarity_2026_12_27.py), and the clarity rules added to the solve prompt and topic guidance (solve-2026.12.1) were written from it."
+   ],
+   "consequence": "Unsuitable for clean held-out performance claims. preview-v1 can no longer measure the clarity change: a new gate needs a fresh set. The repair is never given to the solver."
+  },
+  {
+   "item": "angiang-2023-chuyen/3",
+   "question": "angiang-2023-chuyen/3",
+   "split": "test",
+   "recorded_on": "2026-12-27",
+   "first_known_exposure": "2026-12-27",
+   "how": [
+    "2026-12-24: solved in the preview gate-1 run (benchmarks/results/eval-gate-1.*); 2026-12-27: the teacher's grades named this lesson as unclear.",
+    "2026-12-27: the lesson was rewritten by hand as the target presentation (services/api/tests/fixtures/clarity_2026_12_27/lessons.json, tests/test_clarity_2026_12_27.py), and the clarity rules added to the solve prompt and topic guidance (solve-2026.12.1) were written from it."
+   ],
+   "consequence": "Unsuitable for clean held-out performance claims. preview-v1 can no longer measure the clarity change: a new gate needs a fresh set. The repair is never given to the solver."
+  },
+  {
+   "item": "ptnk-2026-chuyen/3",
+   "question": "ptnk-2026-chuyen/3",
+   "split": "test",
+   "recorded_on": "2026-12-27",
+   "first_known_exposure": "2026-12-27",
+   "how": [
+    "2026-12-24: solved in the preview gate-1 run (benchmarks/results/eval-gate-1.*); 2026-12-27: the teacher's grades named this lesson as unclear.",
+    "2026-12-27: the lesson was rewritten by hand as the target presentation (services/api/tests/fixtures/clarity_2026_12_27/lessons.json, tests/test_clarity_2026_12_27.py), and the clarity rules added to the solve prompt and topic guidance (solve-2026.12.1) were written from it."
+   ],
+   "consequence": "Unsuitable for clean held-out performance claims. preview-v1 can no longer measure the clarity change: a new gate needs a fresh set. The repair is never given to the solver."
+  },
+  {
+   "item": "phuyen-2023-chuyen/2b",
+   "question": "phuyen-2023-chuyen/2b",
+   "split": "test",
+   "recorded_on": "2026-12-27",
+   "first_known_exposure": "2026-12-27",
+   "how": [
+    "2026-12-24: solved in the preview gate-1 run (benchmarks/results/eval-gate-1.*); 2026-12-27: the teacher's grades named this lesson as unclear.",
+    "2026-12-27: the lesson was rewritten by hand as the target presentation (services/api/tests/fixtures/clarity_2026_12_27/lessons.json, tests/test_clarity_2026_12_27.py), and the clarity rules added to the solve prompt and topic guidance (solve-2026.12.1) were written from it."
+   ],
+   "consequence": "Unsuitable for clean held-out performance claims. preview-v1 can no longer measure the clarity change: a new gate needs a fresh set. The repair is never given to the solver."
   }
  ]
 }

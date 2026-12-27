@@ -93,3 +93,27 @@ def set_equation_notes(solution: ModelSolution) -> list[str]:
                          "\\{1; 2\\}$); hãy diễn đạt bằng lời, ví dụ \"ba số $x, y, z$ là $1, 2, 3$ theo một thứ "
                          "tự nào đó\".")
     return notes
+
+
+# A digit sum given to justify the divisibility of a small number: "Vì $100$ không chia hết cho $3$ (vì $1 + 0 + 0 = 1$
+# không chia hết cho $3$)" (teacher's gate-1 grades, 2026-12-27: "made complicated, state it directly"). The number is
+# the one whose digits are summed, and has at most 3 digits: a digit sum is the standard route for a large number.
+_DIGIT_SUM = re.compile(r"(\d{1,3})\$?\s*(?:không\s+)?chia hết cho\s*\$?\s*([39])\$?\s*\(?\s*(?:vì|do|bởi vì)\s*"
+                        r"\$\s*(\d(?:\s*\+\s*\d)+)\s*=")
+
+
+def obvious_fact_notes(solution: ModelSolution) -> list[str]:
+    """An obvious fact about a small number is stated directly, never justified by its digit sum."""
+    notes: list[str] = []
+    for part in solution.parts:
+        steps = []
+        for index, step in enumerate(part.steps, start=1):
+            for match in _DIGIT_SUM.finditer(step):
+                if re.sub(r"\D", "", match.group(3)) == match.group(1):  # the digits of that very number
+                    steps.append(index)
+                    break
+        if steps:
+            where = f"{f'ý {part.label} ' if part.label else ''}bước {', '.join(map(str, steps[:4]))}"
+            notes.append(f"Trình bày ({where}): tính chia hết của một số nhỏ được nêu thẳng, không giải thích "
+                         "bằng tổng các chữ số; ví dụ chỉ viết \"$100$ không chia hết cho $3$\".")
+    return notes

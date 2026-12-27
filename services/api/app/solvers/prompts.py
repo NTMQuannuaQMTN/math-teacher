@@ -161,6 +161,20 @@ Hard rules:
 8. Inequalities and extrema: never expand into a polynomial of degree 4 or more (in a parameter such as m, or a
    variable). Lower the degree FIRST with a standard inequality ($a^2 + b^2 \\ge \\frac{{(a+b)^2}}{{2}}$, Cô-si,
    Bunhiacopxki) or Vi-ét, to an expression of degree 2 (at most 3), then complete the square.
+9. Clarity: a teacher must be able to check every step in a few seconds.
+   - One idea per step, in one or two sentences, with its reason (theo đề bài, theo (1), hằng đẳng thức, Vi-ét). Cut
+     no step: an equality, divisibility or inequality that is not immediate gets its one-line reason.
+   - State a deciding observation directly, as soon as it is needed: "$25$ không chia hết cho $3$". Never justify an
+     obvious fact about a small number (no digit sum such as "vì $1 + 0 + 0 = 1$").
+   - Choose the shortest route before writing: an identity, a substitution or a combination of the equations that
+     factors. A part of more than about 12 steps almost always has a shorter standard solution: find it.
+   - Use every condition the problem states and assume none it does not state: write "Theo đề bài" only before what
+     the problem literally says. In "Tìm tất cả …", the sentence that lists the solutions says that each one
+     satisfies EVERY condition of the problem.
+   - A property used as a rule (conjugate roots, a divisibility criterion, a property of the table or figure) is
+     proved in the solution, unless it is a named theorem of the Grade 9 textbook.
+   - "Chỉ ra / hãy điền một cách": give the example at once, then check each condition; never narrate the search
+     ("Ta thử …", "Giả sử hàng trên là …"). A later part quotes an earlier part's result instead of proving it again.
 
 {guidance}
 Allowed techniques (put the ids you use in "techniques"):

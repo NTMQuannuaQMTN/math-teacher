@@ -221,7 +221,8 @@ def test_exposed_test_items_are_left_out_of_held_out_runs(capsys: pytest.Capture
     assert split["items"]["ptnk-2026-chuyen/4"] == "test"  # the recorded split is preserved, not rewritten
     args = argparse.Namespace(split="test", only_expected=False, per_topic=None)
     chosen = evaluate.select(args)
-    assert "ptnk-2026-chuyen/4" not in chosen and "ptnk-2026-chuyen/3" in chosen
+    assert "ptnk-2026-chuyen/4" not in chosen and "hanoi-2025-chuyen/V.2" in chosen
+    assert "ptnk-2026-chuyen/3" not in chosen  # exposed 2026-12-27 by the gate-1 clarity fix
     assert "exposed during development" in capsys.readouterr().out
     dev = evaluate.select(argparse.Namespace(split="dev", only_expected=False, per_topic=None))
     assert "hcm-2025-chuyen/3a" in dev

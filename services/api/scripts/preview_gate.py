@@ -206,8 +206,11 @@ def review_sheet(rows: list[dict[str, Any]], items: dict[str, dict[str, Any]]) -
             md.append(f"**Ý {part.get('label') or '—'}**")
             md += [f"{n}. {step}" for n, step in enumerate(part.get("steps") or [], 1)]
             md += ["", f"Kết luận: {part.get('final_answer_latex')}", ""]
+        # A reference with no machine answer is still a reference: the teacher must compare it (seen in gate-1:
+        # hanoi-2025-chuyen/III.2 was shown wrong under "no reference").
+        unchecked = "compare with reference" if item.get("reference_answer") else "no reference"
         sheet.append({"id": r["id"], "topic": str(r.get("topic")), "trust": str(r.get("trust")),
-                      "answer_check": {True: "right", False: "wrong", None: "no reference"}[r.get("correct")],
+                      "answer_check": {True: "right", False: "wrong", None: unchecked}[r.get("correct")],
                       "grade": "", "note": ""})
     return "\n".join(md) + "\n", sheet
 

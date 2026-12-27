@@ -40,4 +40,12 @@ GUIDANCE = """Algebra:
   vế theo vế các BĐT (1), (2) và (3)". Finish an extremum with the equality case and "Vậy giá trị nhỏ nhất của P
   là …" (or lớn nhất).
 - List every solution explicitly; never write "hoán vị vòng quanh".
+- An equation with integer (or rational) coefficients and a root $p + q\\sqrt{d}$ ($d$ not a perfect square): never
+  quote "nghiệm liên hợp" as a rule; prove it. By Vi-ét the sum of the roots is an integer, so the other root is
+  $c - q\\sqrt{d}$ with $c$ rational; the product of the roots is an integer too, so the coefficient of $\\sqrt{d}$ in
+  it is $0$ (otherwise $\\sqrt{d}$ would be rational), and that fixes $c$.
+- Systems where substituting one equation into the other gives a polynomial of degree 4 or more: first look for a
+  combination of the two equations that factors (divide both by a power of a variable, put $z = \\frac{1}{y}$, then
+  add multiples of the equations to reach $(x - z)(\\dots) = 0$ with a second factor that is positive). If a
+  polynomial of degree 4 or more is unavoidable, show how each factor is found; never only state the factorisation.
 """
