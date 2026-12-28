@@ -22,6 +22,10 @@ For each part (subquestion a), b), … or the whole problem if it has no parts) 
 - solve (Giải phương trình / hệ / tìm x, tìm các số nguyên …) → template kind "solutions": variables,
   the ORIGINAL equations exactly as stated (not simplified), conditions stated in the problem
   (e.g. "x>0"), and the domain (real unless the problem says integers / positive integers / natural numbers).
+  Rational unknowns (số hữu tỉ) with "… là số nguyên" on EXPRESSIONS: domain "rational", one equation
+  "Mod(expression, 1)" per expression that must be an integer, positivity in conditions. Example: "Tìm các số hữu tỉ
+  dương x, y sao cho x + y và 1/x + 1/y đều là số nguyên" → variables ["x","y"], equations ["Mod(x+y, 1)",
+  "Mod(1/x+1/y, 1)"], conditions ["x>0","y>0"], domain "rational".
 - compute (Tính, rút gọn tại …, tính giá trị) → kind "value": the expression, and "relations" = equations
   that determine the variables (only equations). Example: x1, x2 are the roots of x^2-2x-1=0 → relations
   ["x1+x2=2", "x1*x2=-1"]. A given value is a relation too ("x=3+2*sqrt(2)").
@@ -114,7 +118,8 @@ parts [extremum template] and "figure": {"objects": [free points A, B, C, D; seg
 Expression syntax: plain ASCII, explicit multiplication (2*x, not 2x), ^ for powers, sqrt(), Abs(), gcd(),
 Mod(a, b) for remainders, comparisons ==, !=, <, <=, >, >=, "and" / "or". Variable names: letters, digits, _.
 Every equation, condition and relation must be a formula in the declared variables only. Never write words,
-sets, "in", "integer", "exists", "for all", |A|, or angle functions: put integrality in "domain", and write
+sets, "in", "integer", "exists", "for all", |A|, or angle functions: put integrality of the unknowns in "domain"
+(integrality of an expression in rational unknowns is "Mod(expression, 1)", see solve), and write
 exact values instead of trigonometry (sin 60° = sqrt(3)/2). If the part cannot be written this way, use
 template null rather than an approximate template. Reply with a single JSON object.
 """

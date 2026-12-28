@@ -16,6 +16,7 @@ import itertools
 import math
 import random
 from collections.abc import Callable
+from fractions import Fraction
 from typing import Any
 
 import numpy as np
@@ -160,18 +161,30 @@ def check_solutions(p: Payload) -> Evidence:
     return _complete_integer(names, syms, equations, conditions, domain, claimed, int(p.get("search_bound", 0)))
 
 
+_STEP_FUNCTIONS = (sp.Mod, sp.floor, sp.ceiling)
+
+
 def _complete_real(names: list[str], syms: dict[str, sp.Symbol], equations: list[Any], conditions: list[Any],
                    domain: str, claimed: list[dict[Any, Any]]) -> Evidence:
     variables = [syms[n] for n in names]
-    try:
-        found = sp.solve(equations, variables, dict=True)
-    except (NotImplementedError, ValueError, TypeError):
-        found = None
+    # Integrality of an expression in rational unknowns ("m + n + mn là số nguyên" → Mod(m + n + m*n, 1)) has
+    # infinitely many real solutions per equation; SymPy cannot solve it and must not be asked to. Searched instead.
+    step = domain == "rational" and any(eq.has(*_STEP_FUNCTIONS) for eq in equations)
+    found = None
+    if not step:
+        try:
+            found = sp.solve(equations, variables, dict=True)
+        except (NotImplementedError, ValueError, TypeError):
+            found = None
     if found is None:
-        if len(variables) == 1 and len(equations) == 1:
+        if domain == "rational":
+            return _complete_rational(variables, equations, conditions, claimed)
+        if len(variables) == 1 and len(equations) == 1 and not step:
             return _scan_univariate(equations[0], variables[0], conditions, claimed)
         return _evidence("inconclusive", "none", "Các nghiệm nêu ra thỏa mãn, nhưng chưa kiểm tra được là đủ.")
     if any(len(sol) < len(variables) for sol in found):
+        if domain == "rational":
+            return _complete_rational(variables, equations, conditions, claimed)
         return _evidence("inconclusive", "none", "Phương trình có vô số nghiệm; chưa kiểm tra được tính đầy đủ.")
     valid: list[dict[Any, Any]] = []
     for sol in found:
@@ -191,6 +204,83 @@ def _complete_real(names: list[str], syms: dict[str, sp.Symbol], equations: list
     if extra:
         return _evidence("refuted", "exact", "Có nghiệm thừa.", expected=shown)
     return _evidence("confirmed", "exact", f"Giải bằng SymPy: đúng {len(valid)} nghiệm như đã nêu.", solutions=shown)
+
+
+MAX_RATIONAL_POINTS = 60_000
+
+
+def _rationals(bound: int) -> list[Fraction]:
+    """0 and every ±p/q in lowest terms with 1 ≤ p, q ≤ bound, smallest height first."""
+    values = {Fraction(0)}
+    for q in range(1, bound + 1):
+        for p in range(1, bound + 1):
+            if math.gcd(p, q) == 1:
+                values.update((Fraction(p, q), Fraction(-p, q)))
+    return sorted(values, key=lambda v: (max(abs(v.numerator), v.denominator), v))
+
+
+def _rational_bound(arity: int) -> int:
+    """The largest height whose grid fits MAX_RATIONAL_POINTS for this many unknowns (at most 60); 0 if none does."""
+    if len(_rationals(2)) ** arity > MAX_RATIONAL_POINTS:
+        return 0
+    bound = 2
+    while bound < 60 and len(_rationals(bound + 1)) ** arity <= MAX_RATIONAL_POINTS:
+        bound += 1
+    return bound
+
+
+def _shown_rational(point: dict[Any, Any], variables: list[Any]) -> str:
+    return "(" + "; ".join(str(point[v]) for v in variables) + ")"
+
+
+def _complete_rational(variables: list[Any], equations: list[Any], conditions: list[Any],
+                       claimed: list[dict[Any, Any]]) -> Evidence:
+    """Completeness over the rationals when SymPy cannot solve (integrality conditions, infinitely many real
+    solutions): every tuple of fractions p/q with |p|, q ≤ bound. Arithmetic is exact (Fraction); each candidate is
+    then re-checked exactly with SymPy before it can refute anything. Bounded strength: finding no other solution in
+    the box is evidence, never a proof; finding one proves the claimed set incomplete.
+
+    Seen 2026-12-28 (hanoi-2025-chuyen/III.2, "m + n + mn, 1/m + 1/n + 1/mn và m/n đều là số nguyên"): the solver
+    returned (1; 1) alone; the real set has five pairs, three with fractional n. Without this search the answer was
+    unchecked ("chưa kiểm tra được là đủ") and only an examiner finding kept it from students."""
+    bound = _rational_bound(len(variables))
+    if not bound:
+        return _evidence("inconclusive", "none", "Các nghiệm nêu ra thỏa mãn, nhưng chưa kiểm tra được là đủ.")
+    grid = _rationals(bound)
+    numerators = [_compile(eq, variables) for eq in equations]
+    cond_fns = [_compile(c, variables) for c in conditions]
+    candidates: list[tuple[Fraction, ...]] = []
+    evaluated = failed = 0
+    for values in itertools.product(grid, repeat=len(variables)):
+        try:
+            if not all(bool(c(*values)) for c in cond_fns):
+                continue
+            results = [f(*values) for f in numerators]
+        except ZeroDivisionError:
+            continue  # an expression is undefined there: not a solution
+        except (ValueError, OverflowError, TypeError):
+            failed += 1
+            continue
+        evaluated += 1
+        if all((r == 0) if isinstance(r, (int, Fraction)) else abs(complex(r)) < TOL for r in results):
+            candidates.append(values)
+    if evaluated == 0 or failed > evaluated:
+        return _evidence("inconclusive", "none", "Các nghiệm nêu ra thỏa mãn, nhưng chưa kiểm tra được là đủ.")
+    found: list[dict[Any, Any]] = []
+    for values in candidates:  # exact confirmation: in the domain, defined, every equation exactly 0, conditions
+        point = {v: sp.Rational(x.numerator, x.denominator) for v, x in zip(variables, values, strict=True)}
+        if all(_defined_at(eq, point) and _is_zero(eq.subs(point)) is True for eq in equations) \
+                and all(_holds(c, point) is True for c in conditions):
+            found.append(point)
+    missing = [pt for pt in found if not any(_same_point(pt, c, variables) for c in claimed)]
+    box = f"mọi bộ số hữu tỉ p/q với |p|, q ≤ {bound}"
+    if missing:
+        shown = ", ".join(_shown_rational(pt, variables) for pt in missing[:5])
+        return _evidence("refuted", "bounded", f"Thiếu nghiệm: tìm trong {box} thấy nghiệm chưa được nêu {shown}.",
+                         missing=[{str(v): str(pt[v]) for v in variables} for pt in missing[:20]], bound=bound)
+    return _evidence("confirmed", "bounded",
+                     f"Các nghiệm nêu ra thỏa mãn; tìm trong {box} không thấy nghiệm nào khác (chưa phải chứng minh).",
+                     bound=bound, found=[{str(v): str(pt[v]) for v in variables} for pt in found[:50]])
 
 
 SCAN_LIMIT = 1000.0
