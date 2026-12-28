@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { randomBytes } from "node:crypto";
 import {
   DAILY_LIMIT_REFUSAL,
   INVITE_TTL_SECONDS,
@@ -18,8 +19,12 @@ import {
   withTrustLabel,
 } from "./invite.ts";
 
-const SECRET = "k3Jx9_vQ2mR8tYwZp4LsN6aB0cD1eF5gH7iJ-uVxYzA"; // 43 chars, made up for the test
-const OTHER = "Zz9_yY8xX7wW6vV5uU4tT3sS2rR1qQ0pP-oOnNmMlLk";
+// Made up on every run (32 random bytes, base64url, the shape of a real MT_INVITE_SECRET), so no secret-shaped value
+// lives in the repository; scripts/secret-scan.test.mjs refuses one. The "mt" prefix keeps inviteSecret() from
+// rejecting it as a placeholder (change…/test…).
+const madeUpSecret = () => `mt${randomBytes(32).toString("base64url")}`;
+const SECRET = madeUpSecret();
+const OTHER = madeUpSecret();
 const NOW = Date.UTC(2026, 11, 26, 6, 0, 0); // 14:00 in Singapore
 
 class MemoryStore implements CounterStore {
