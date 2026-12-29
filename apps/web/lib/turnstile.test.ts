@@ -41,3 +41,9 @@ test("server-side session errors map to their cause", () => {
   assert.match(describeSessionError("service_unavailable", "x").hint, /khởi động/);
   assert.match(describeSessionError("rate_limited", "x").hint, /một giờ/);
 });
+
+test("while the server waits out a cold API the visitor sees a Vietnamese 'starting the server, wait' state", async () => {
+  const { WAKING_AFTER_MS, WAKING_VI } = await import("./turnstile.ts");
+  assert.match(WAKING_VI, /Đang khởi động máy chủ, vui lòng chờ/);
+  assert.ok(WAKING_AFTER_MS > 0 && WAKING_AFTER_MS <= 5_000);
+});

@@ -8,7 +8,14 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Landing } from "@/components/Landing";
 import { ApiError, ensureSession, hasSession } from "@/lib/api";
-import { type VerifyProblem, describeSessionError, describeTurnstileError, scriptLoadProblem } from "@/lib/turnstile";
+import {
+  type VerifyProblem,
+  WAKING_AFTER_MS,
+  WAKING_VI,
+  describeSessionError,
+  describeTurnstileError,
+  scriptLoadProblem,
+} from "@/lib/turnstile";
 
 type TurnstileApi = {
   render: (el: HTMLElement, options: Record<string, unknown>) => string;
@@ -71,6 +78,8 @@ export function SessionGate({
   const [phase, setPhase] = useState<Phase>(hasSessionCookie ? "checking" : turnstileSiteKey ? "challenge" : "creating");
   const [problem, setProblem] = useState<Problem | null>(null);
   const [scriptReady, setScriptReady] = useState(false);
+  // The server waits out a cold API (up to ~90 s); after a few seconds say so instead of a bare "Đang tạo phiên…".
+  const [waking, setWaking] = useState(false);
   const widgetEl = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
 
@@ -121,6 +130,13 @@ export function SessionGate({
     if (hasSessionCookie) check();
     else if (!turnstileSiteKey) void create(null);
   }, []); // once on mount: the server already told us whether a session cookie exists
+
+  useEffect(() => {
+    setWaking(false);
+    if (phase !== "creating" && phase !== "checking") return;
+    const timer = window.setTimeout(() => setWaking(true), WAKING_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
 
   const wantWidget = Boolean(turnstileSiteKey) && phase !== "ready" && phase !== "checking";
 
@@ -200,7 +216,7 @@ export function SessionGate({
     // Returning visitor: avoid flashing the landing while the existing session is confirmed.
     return (
       <p role="status" className="mt-16 text-center text-muted">
-        Đang chuẩn bị…
+        {waking ? WAKING_VI : "Đang chuẩn bị…"}
       </p>
     );
   }
@@ -218,7 +234,7 @@ export function SessionGate({
       )}
       {(phase === "creating" || phase === "checking") && (
         <p role="status" className="mt-3 text-sm text-muted">
-          {phase === "creating" ? "Đang tạo phiên làm việc…" : "Đang kiểm tra phiên làm việc…"}
+          {waking ? WAKING_VI : phase === "creating" ? "Đang tạo phiên làm việc…" : "Đang kiểm tra phiên làm việc…"}
         </p>
       )}
       {problem && (

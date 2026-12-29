@@ -10,6 +10,16 @@ import {
   sameOrigin,
   sessionCookie,
 } from "@/lib/server/gateway";
+import { fetchWithWake } from "@/lib/server/upstream-retry";
+
+const WAKING_VI = "Máy chủ đang khởi động hoặc tạm thời không phản hồi. Hãy thử lại sau ít phút.";
+
+/** The cold host never answered within the wake budget (an edge 502/503) or could not be reached at all. */
+function notAnswered(result: { lastStatus: number | null }, unreachable: string): Response {
+  return result.lastStatus !== null
+    ? errorJson(503, "service_unavailable", WAKING_VI)
+    : errorJson(502, "api_unreachable", unreachable);
+}
 
 /** Validated upstream target and headers, or a 503 when the gateway is not configured (fail closed). */
 function upstream(request: Request, path: string): { url: string; headers: Headers } | Response {
@@ -29,13 +39,13 @@ export async function GET(request: Request): Promise<Response> {
   const target = upstream(request, "/api/v1/auth/me");
   if (target instanceof Response) return target;
   target.headers.set("Authorization", `Bearer ${token}`);
-  try {
-    const response = await fetch(target.url, { headers: target.headers, cache: "no-store" });
-    if (response.ok) return Response.json({ authenticated: true });
-    return Response.json({ authenticated: false }, { headers: { "Set-Cookie": clearedSessionCookie() } });
-  } catch {
-    return errorJson(502, "api_unreachable", "Không kết nối được máy chủ. Hãy thử lại sau.");
-  }
+  const result = await fetchWithWake(target.url, { headers: target.headers, cache: "no-store" });
+  if (!result.ok) return notAnswered(result, "Không kết nối được máy chủ. Hãy thử lại sau.");
+  const response = result.response;
+  if (response.ok) return Response.json({ authenticated: true });
+  // Only the API's own verdict (401) ends the session; an app 5xx must not log the visitor out.
+  if (response.status >= 500) return errorJson(503, "service_unavailable", WAKING_VI);
+  return Response.json({ authenticated: false }, { headers: { "Set-Cookie": clearedSessionCookie() } });
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -50,23 +60,21 @@ export async function POST(request: Request): Promise<Response> {
   const target = upstream(request, "/api/v1/auth/guest");
   if (target instanceof Response) return target;
   target.headers.set("Content-Type", "application/json");
-  let response: Response;
-  try {
-    response = await fetch(target.url, {
-      method: "POST",
-      headers: target.headers,
-      body: JSON.stringify({ turnstile_token: turnstileToken }),
-      cache: "no-store",
-    });
-  } catch {
-    return errorJson(502, "api_unreachable", "Không kết nối được máy chủ. Hãy thử lại sau.");
-  }
+  // Retried only while the host's edge answers for an app that is not up yet: the API has then not seen the
+  // single-use Turnstile token, so the same token is still valid (Turnstile tokens live 300 s, the wait is ≤ 90 s).
+  const result = await fetchWithWake(target.url, {
+    method: "POST",
+    headers: target.headers,
+    body: JSON.stringify({ turnstile_token: turnstileToken }),
+    cache: "no-store",
+  });
+  if (!result.ok) return notAnswered(result, "Không kết nối được máy chủ. Hãy thử lại sau.");
+  const response = result.response;
   if (!response.ok) {
     const isJson = response.headers.get("content-type")?.includes("application/json");
     if (!isJson) {
-      // e.g. an HTML 502/503 page from the host while the API is waking up
-      return errorJson(response.status >= 500 ? 503 : response.status, "service_unavailable",
-        "Máy chủ đang khởi động hoặc tạm thời không phản hồi. Hãy thử lại sau ít phút.");
+      // A non-JSON error the retry did not cover (e.g. a 504 or a plain 500 from the host)
+      return errorJson(response.status >= 500 ? 503 : response.status, "service_unavailable", WAKING_VI);
     }
     const headers = new Headers({ "content-type": "application/json" });
     const retryAfter = response.headers.get("retry-after");
@@ -90,13 +98,11 @@ export async function DELETE(request: Request): Promise<Response> {
     const target = upstream(request, "/api/v1/auth/logout");
     if (target instanceof Response) return target;
     target.headers.set("Authorization", `Bearer ${token}`);
-    let response: Response;
-    try {
-      response = await fetch(target.url, { method: "POST", headers: target.headers, cache: "no-store" });
-    } catch {
+    const result = await fetchWithWake(target.url, { method: "POST", headers: target.headers, cache: "no-store" });
+    if (!result.ok && result.lastStatus === null) {
       return errorJson(502, "api_unreachable", "Không kết nối được máy chủ nên chưa xoá được dữ liệu. Hãy thử lại.");
     }
-    if (!response.ok) {
+    if (!result.ok || !result.response.ok) {
       return errorJson(503, "service_unavailable",
         "Máy chủ đang khởi động hoặc tạm thời không phản hồi nên chưa xoá được dữ liệu. Hãy thử lại sau ít phút.");
     }

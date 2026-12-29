@@ -12,6 +12,7 @@ import { INVITE_ONLY_SOLVING, SOLVING_LATER_VI, isSolvingApiPath, refusedByThisB
 import { LIMITS_UNAVAILABLE_REFUSAL, admitSolve, spentFromUsage, withTrustLabel } from "@/lib/server/invite";
 import { inviteStore } from "@/lib/server/invite-store";
 import { isInvited } from "@/lib/server/invite-request";
+import { ATTEMPT_TIMEOUT_MS, type WakeResult, fetchWithWake } from "@/lib/server/upstream-retry";
 
 const FORWARD_REQUEST_HEADERS = ["content-type", "accept", "cf-access-jwt-assertion"];
 const FORWARD_RESPONSE_HEADERS = [
@@ -24,7 +25,7 @@ const FORWARD_RESPONSE_HEADERS = [
   "content-security-policy",
 ];
 const MAX_BODY_BYTES = 21 * 1024 * 1024;
-const TIMEOUT_MS = 60_000;
+const TIMEOUT_MS = ATTEMPT_TIMEOUT_MS;
 
 async function proxy(request: Request, context: { params: Promise<{ path: string[] }> }): Promise<Response> {
   if (!sameOrigin(request)) {
@@ -75,12 +76,10 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
   if (inviteSolving && request.method === "POST" && path[2] === "solve") {
     const store = await inviteStore();
     if (!store) return refusal(LIMITS_UNAVAILABLE_REFUSAL);
-    let usage: Response;
-    try {
-      usage = await fetch(`${apiOrigin()}/api/v1/usage`, { headers, cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) });
-    } catch {
-      return errorJson(502, "api_unreachable", "Không kết nối được máy chủ. Hãy thử lại sau.");
-    }
+    const usageResult = await fetchWithWake(`${apiOrigin()}/api/v1/usage`, { headers, cache: "no-store" },
+      { attemptTimeoutMs: TIMEOUT_MS });
+    if (!usageResult.ok) return notAnswered(usageResult);
+    const usage = usageResult.response;
     if (!usage.ok) return passThrough(usage);
     const admission = await admitSolve(store, spentFromUsage(await usage.json().catch(() => null)));
     if (!admission.ok) return refusal(admission.refusal);
@@ -88,20 +87,23 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
   }
 
   const hasBody = !["GET", "HEAD"].includes(request.method);
-  let upstream: Response;
-  try {
-    upstream = await fetch(target, {
-      method: request.method,
-      headers,
-      body: hasBody ? await request.arrayBuffer() : undefined,
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      redirect: "manual",
-      cache: "no-store",
-    });
-  } catch {
-    // A timeout may still have started the job upstream: keep the solve counted (fail closed).
-    return errorJson(502, "api_unreachable", "Không kết nối được máy chủ. Hãy thử lại sau.");
+  // Read once so a cold-start retry can resend it. GETs wait out a waking host; a POST is resent only when the
+  // host's edge answered 502/503 for an app that was not up (it never saw the request), so no job runs twice.
+  const body = hasBody ? await request.arrayBuffer() : undefined;
+  const result = await fetchWithWake(target, {
+    method: request.method,
+    headers,
+    body,
+    redirect: "manual",
+    cache: "no-store",
+  }, { attemptTimeoutMs: TIMEOUT_MS });
+  if (!result.ok) {
+    // No 202 reached us. A timeout may still have started the job upstream: keep the solve counted (fail closed);
+    // an edge 502/503 to the end means the app never received it, so the admitted solve is given back.
+    if (release && !result.timedOut && result.lastStatus !== null) await release();
+    return notAnswered(result);
   }
+  const upstream = result.response;
   // 202 = a new solve job was queued; anything else (cached 200, refusal, error) started nothing, so give it back.
   if (release && upstream.status !== 202) await release();
 
@@ -111,6 +113,15 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
     return Response.json(body, { status: upstream.status, headers: forwardedHeaders(upstream) });
   }
   return passThrough(upstream);
+}
+
+/** The host never produced an app response: still waking after the whole wait (edge 502/503), or unreachable. */
+function notAnswered(result: Extract<WakeResult, { ok: false }>): Response {
+  if (result.lastStatus !== null && !result.timedOut) {
+    return errorJson(503, "service_unavailable",
+      "Máy chủ đang khởi động hoặc tạm thời không phản hồi. Hãy thử lại sau ít phút.");
+  }
+  return errorJson(502, "api_unreachable", "Không kết nối được máy chủ. Hãy thử lại sau.");
 }
 
 function forwardedHeaders(upstream: Response): Headers {

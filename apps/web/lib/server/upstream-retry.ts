@@ -1,0 +1,92 @@
+// Waits out a cold API host (Render Free spins the instance down; for the first ~30–60 s its edge answers 502/503
+// before the app is up) instead of showing the visitor "service_unavailable" on the first try.
+//
+// What is retried, and why it cannot duplicate work:
+// - An "edge" response is a 502/503/504 that the app did not produce: Render marks every response that came from the
+//   app with `x-render-origin-server`, and the app's own errors are JSON with a request_id. Neither is retried.
+// - Safe requests (GET/HEAD): edge 502/503/504, attempt timeouts and network errors are retried.
+// - Anything else (POST/PUT/PATCH/DELETE: session creation, uploads, solves): only an edge 502/503, i.e. the host
+//   had no app to hand the request to. A 504, a timeout or a dropped connection may mean the app already started the
+//   work (a paid solve, an OCR job, a spent Turnstile token), so those fail at once, as before.
+// - 4xx and every app-generated status pass straight through.
+// The wait is bounded: no new attempt starts once `budgetMs` has elapsed, so a request takes at most
+// budgetMs + attemptTimeoutMs. Pure (fetch, sleep and clock are injectable) so it is unit-tested without a network.
+
+export const WAKE_BUDGET_MS = 90_000;
+export const ATTEMPT_TIMEOUT_MS = 60_000;
+/** Pause before attempt n+1: 1, 2, 4, 8, 8, … s (capped), so a ~60 s cold start costs about 10 upstream calls. */
+export const BACKOFF_MS = [1_000, 2_000, 4_000, 8_000];
+
+const EDGE_STATUSES_SAFE = new Set([502, 503, 504]);
+const EDGE_STATUSES_UNSAFE = new Set([502, 503]);
+
+export type WakeOptions = {
+  budgetMs?: number;
+  attemptTimeoutMs?: number;
+  backoffMs?: readonly number[];
+  fetchImpl?: (url: string, init: RequestInit) => Promise<Response>;
+  sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
+  /** Called before each pause (attempt number that just failed, pause length); for logging only. */
+  onRetry?: (attempt: number, delayMs: number, reason: string) => void;
+};
+
+export type WakeResult =
+  | { ok: true; response: Response; attempts: number }
+  /** No usable response: `timedOut` when the last attempt hit its timeout (the job may have started upstream). */
+  | { ok: false; attempts: number; timedOut: boolean; lastStatus: number | null };
+
+export function isSafeMethod(method: string | undefined): boolean {
+  const m = (method ?? "GET").toUpperCase();
+  return m === "GET" || m === "HEAD";
+}
+
+/** True when the response is the host's own error page (the app never answered), not an app response. */
+export function isEdgeResponse(response: Response, safe: boolean): boolean {
+  const statuses = safe ? EDGE_STATUSES_SAFE : EDGE_STATUSES_UNSAFE;
+  if (!statuses.has(response.status)) return false;
+  if (response.headers.has("x-render-origin-server")) return false;
+  if (response.headers.get("content-type")?.includes("application/json")) return false;
+  return true;
+}
+
+const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * fetch() with cold-start retries. `init.body` must be reusable (a string or ArrayBuffer, not a stream), and
+ * `init.signal` must not be set: each attempt gets its own timeout.
+ */
+export async function fetchWithWake(url: string, init: RequestInit, options: WakeOptions = {}): Promise<WakeResult> {
+  const budgetMs = options.budgetMs ?? WAKE_BUDGET_MS;
+  const attemptTimeoutMs = options.attemptTimeoutMs ?? ATTEMPT_TIMEOUT_MS;
+  const backoff = options.backoffMs ?? BACKOFF_MS;
+  const fetchImpl = options.fetchImpl ?? ((u: string, i: RequestInit) => fetch(u, i));
+  const sleep = options.sleep ?? defaultSleep;
+  const now = options.now ?? Date.now;
+  const safe = isSafeMethod(init.method);
+  const started = now();
+
+  let attempts = 0;
+  for (;;) {
+    attempts += 1;
+    let retryReason: string;
+    let lastStatus: number | null = null;
+    let timedOut = false;
+    try {
+      const response = await fetchImpl(url, { ...init, signal: AbortSignal.timeout(attemptTimeoutMs) });
+      if (!isEdgeResponse(response, safe)) return { ok: true, response, attempts };
+      lastStatus = response.status;
+      retryReason = `edge ${response.status}`;
+      await response.body?.cancel().catch(() => undefined);
+    } catch (error) {
+      timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+      // A request that may have reached the app is never sent twice unless it is safe to repeat.
+      if (!safe) return { ok: false, attempts, timedOut, lastStatus: null };
+      retryReason = timedOut ? "timeout" : "network error";
+    }
+    const delay = backoff[Math.min(attempts - 1, backoff.length - 1)] ?? 0;
+    if (now() - started + delay > budgetMs) return { ok: false, attempts, timedOut, lastStatus };
+    options.onRetry?.(attempts, delay, retryReason);
+    await sleep(delay);
+  }
+}
