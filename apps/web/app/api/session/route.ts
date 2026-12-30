@@ -10,7 +10,7 @@ import {
   sameOrigin,
   sessionCookie,
 } from "@/lib/server/gateway";
-import { fetchWithWake } from "@/lib/server/upstream-retry";
+import { fetchWithWake, logWake } from "@/lib/server/upstream-retry";
 
 const WAKING_VI = "Máy chủ đang khởi động hoặc tạm thời không phản hồi. Hãy thử lại sau ít phút.";
 
@@ -39,7 +39,7 @@ export async function GET(request: Request): Promise<Response> {
   const target = upstream(request, "/api/v1/auth/me");
   if (target instanceof Response) return target;
   target.headers.set("Authorization", `Bearer ${token}`);
-  const result = await fetchWithWake(target.url, { headers: target.headers, cache: "no-store" });
+  const result = await fetchWithWake(target.url, { headers: target.headers, cache: "no-store" }, { onRetry: logWake });
   if (!result.ok) return notAnswered(result, "Không kết nối được máy chủ. Hãy thử lại sau.");
   const response = result.response;
   if (response.ok) return Response.json({ authenticated: true });
@@ -67,7 +67,7 @@ export async function POST(request: Request): Promise<Response> {
     headers: target.headers,
     body: JSON.stringify({ turnstile_token: turnstileToken }),
     cache: "no-store",
-  });
+  }, { onRetry: logWake });
   if (!result.ok) return notAnswered(result, "Không kết nối được máy chủ. Hãy thử lại sau.");
   const response = result.response;
   if (!response.ok) {
@@ -98,7 +98,8 @@ export async function DELETE(request: Request): Promise<Response> {
     const target = upstream(request, "/api/v1/auth/logout");
     if (target instanceof Response) return target;
     target.headers.set("Authorization", `Bearer ${token}`);
-    const result = await fetchWithWake(target.url, { method: "POST", headers: target.headers, cache: "no-store" });
+    const result = await fetchWithWake(target.url, { method: "POST", headers: target.headers, cache: "no-store" },
+      { onRetry: logWake });
     if (!result.ok && result.lastStatus === null) {
       return errorJson(502, "api_unreachable", "Không kết nối được máy chủ nên chưa xoá được dữ liệu. Hãy thử lại.");
     }

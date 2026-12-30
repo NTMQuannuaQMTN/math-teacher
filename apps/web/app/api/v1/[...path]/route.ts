@@ -12,7 +12,7 @@ import { INVITE_ONLY_SOLVING, SOLVING_LATER_VI, isSolvingApiPath, refusedByThisB
 import { LIMITS_UNAVAILABLE_REFUSAL, admitSolve, spentFromUsage, withTrustLabel } from "@/lib/server/invite";
 import { inviteStore } from "@/lib/server/invite-store";
 import { isInvited } from "@/lib/server/invite-request";
-import { ATTEMPT_TIMEOUT_MS, type WakeResult, fetchWithWake } from "@/lib/server/upstream-retry";
+import { ATTEMPT_TIMEOUT_MS, type WakeResult, fetchWithWake, logWake } from "@/lib/server/upstream-retry";
 
 const FORWARD_REQUEST_HEADERS = ["content-type", "accept", "cf-access-jwt-assertion"];
 const FORWARD_RESPONSE_HEADERS = [
@@ -77,7 +77,7 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
     const store = await inviteStore();
     if (!store) return refusal(LIMITS_UNAVAILABLE_REFUSAL);
     const usageResult = await fetchWithWake(`${apiOrigin()}/api/v1/usage`, { headers, cache: "no-store" },
-      { attemptTimeoutMs: TIMEOUT_MS });
+      { attemptTimeoutMs: TIMEOUT_MS, onRetry: logWake });
     if (!usageResult.ok) return notAnswered(usageResult);
     const usage = usageResult.response;
     if (!usage.ok) return passThrough(usage);
@@ -96,7 +96,7 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
     body,
     redirect: "manual",
     cache: "no-store",
-  }, { attemptTimeoutMs: TIMEOUT_MS });
+  }, { attemptTimeoutMs: TIMEOUT_MS, onRetry: logWake });
   if (!result.ok) {
     // No 202 reached us. A timeout may still have started the job upstream: keep the solve counted (fail closed);
     // an edge 502/503 to the end means the app never received it, so the admitted solve is given back.
