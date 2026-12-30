@@ -1,5 +1,6 @@
 // Typed browser client for the same-origin gateway. Types are generated from the API's OpenAPI schema.
 import type { components } from "./api-types";
+import { untilAwake } from "./wake";
 
 export type Schemas = components["schemas"];
 export type DocumentOut = Schemas["DocumentOut"];
@@ -47,29 +48,37 @@ async function parse<T>(response: Response): Promise<T> {
   return body as T;
 }
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(`/api/v1${path}`, { ...init, credentials: "same-origin", cache: "no-store" });
-  } catch {
-    throw new ApiError(0, "network_error", "Mất kết nối mạng. Hãy kiểm tra Internet và thử lại.");
-  }
-  return parse<T>(response);
+/** A cold API: requests the gateway says never reached it are sent again for a while (lib/wake.ts). */
+export function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return untilAwake(async () => {
+    let response: Response;
+    try {
+      response = await fetch(`/api/v1${path}`, { ...init, credentials: "same-origin", cache: "no-store" });
+    } catch {
+      throw new ApiError(0, "network_error", "Mất kết nối mạng. Hãy kiểm tra Internet và thử lại.");
+    }
+    return parse<T>(response);
+  });
 }
 
 export function jsonBody(method: string, body: unknown): RequestInit {
   return { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
 }
 
-export async function ensureSession(turnstileToken: string | null): Promise<void> {
-  const response = await fetch("/api/session", jsonBody("POST", { turnstileToken }));
-  await parse<unknown>(response);
+/** Resends the same Turnstile token only while the gateway says the API never received it (still waking). */
+export function ensureSession(turnstileToken: string | null): Promise<void> {
+  return untilAwake(async () => {
+    const response = await fetch("/api/session", jsonBody("POST", { turnstileToken }));
+    await parse<unknown>(response);
+  });
 }
 
-export async function hasSession(): Promise<boolean> {
-  const response = await fetch("/api/session", { cache: "no-store" });
-  const body = await parse<{ authenticated: boolean }>(response);
-  return body.authenticated;
+export function hasSession(): Promise<boolean> {
+  return untilAwake(async () => {
+    const response = await fetch("/api/session", { cache: "no-store" });
+    const body = await parse<{ authenticated: boolean }>(response);
+    return body.authenticated;
+  });
 }
 
 /** End the guest session; the API deletes its uploads and everything made from them. */

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { WAKE_BUDGET_MS, fetchWithWake, isEdgeResponse } from "./upstream-retry.ts";
+import { WAKE_BUDGET_MS, fetchWithWake, isEdgeResponse, stillWakingDetails } from "./upstream-retry.ts";
 
 // A Render edge page while the instance spins up: HTML, no x-render-origin-server.
 const edge = (status: number) => () => new Response("<html>waking</html>", { status, headers: { "content-type": "text/html" } });
@@ -209,4 +209,72 @@ test("an exhausted wait reports what the host's edge last answered (metadata and
   assert.match(edge, /server=cloudflare/);
   assert.match(edge, /body="<html> <title>Service waking<\/title> please wait<\/html>"/);
   assert.doesNotMatch(edge, /secret/);
+});
+
+/** Fake clock where call n takes durations[n] ms (the last value repeats). */
+function timedHarness(script: Array<() => Response>, durations: number[], fallback?: () => Response) {
+  let clock = 0;
+  const starts: number[] = [];
+  const bodies: unknown[] = [];
+  const slept: number[] = [];
+  return {
+    starts,
+    bodies,
+    slept,
+    elapsed: () => clock,
+    opts: {
+      now: () => clock,
+      sleep: async (ms: number) => {
+        slept.push(ms);
+        clock += ms;
+      },
+      fetchImpl: async (_url: string, init: RequestInit) => {
+        starts.push(clock);
+        bodies.push(init.body);
+        clock += durations[Math.min(starts.length - 1, durations.length - 1)] ?? 0;
+        const step = script[starts.length - 1] ?? fallback;
+        if (!step) throw new Error(`unexpected call #${starts.length}`);
+        return step();
+      },
+    },
+  };
+}
+
+test("an edge 503 held ~83 s is still followed by retries: GET and session POST succeed on attempt 2", async () => {
+  for (const init of [{ method: "GET" }, { method: "POST", body: JSON.stringify({ turnstile_token: "t" }) }]) {
+    const h = timedHarness([edge(503), app(init.method === "GET" ? 200 : 201)], [83_000, 300]);
+    const r = await fetchWithWake("https://api/x", init, h.opts);
+    assert.equal(r.ok, true, init.method);
+    assert.equal(r.ok && r.response.status, init.method === "GET" ? 200 : 201);
+    assert.equal(r.attempts, 2);
+    assert.deepEqual(h.starts, [0, 84_000]);
+    assert.deepEqual(h.slept, [1_000]);
+    assert.deepEqual(h.bodies, [init.body, init.body]);
+  }
+});
+
+test("after an ~83 s edge 503 the wait still makes 2 more attempts (84 s, 86.3 s) before the 90 s budget", async () => {
+  for (const method of ["GET", "POST"]) {
+    const h = timedHarness([edge(503), edge(502), app(200)], [83_000, 300]);
+    const r = await fetchWithWake("https://api/x", { method, body: method === "POST" ? "{}" : undefined }, h.opts);
+    assert.equal(r.ok && r.response.status, 200, method);
+    assert.deepEqual(h.starts, [0, 84_000, 86_300]);
+  }
+});
+
+test("the 2026-12-30 13:46Z miss: fast edge 502s (~0.3 s) stop at 13 attempts after ~83 s, marked still_waking", async () => {
+  // Pauses 1+2+4+8×9 = 79 s plus 13 × 0.3 s = 82.9 s; one more 8 s pause would pass 90 s. Live: 503 after 82.8 s.
+  const h = timedHarness([], [300], edge(502));
+  const r = await fetchWithWake("https://api/x", { method: "GET" }, h.opts);
+  assert.equal(r.ok, false);
+  assert.equal(r.attempts, 13);
+  assert.equal(h.elapsed(), 82_900);
+  assert.deepEqual(!r.ok && stillWakingDetails(r), { attempts: 13, last_edge: (!r.ok && r.lastEdge) || null, still_waking: true });
+});
+
+test("stillWakingDetails: only when the edge answered last; never after a timeout or a dropped connection", () => {
+  assert.deepEqual(stillWakingDetails({ ok: false, attempts: 14, timedOut: false, lastStatus: 502, lastEdge: "edge 502" }),
+    { attempts: 14, last_edge: "edge 502", still_waking: true });
+  assert.equal(stillWakingDetails({ ok: false, attempts: 1, timedOut: true, lastStatus: null }), null);
+  assert.equal(stillWakingDetails({ ok: false, attempts: 2, timedOut: false, lastStatus: null }), null);
 });

@@ -12,7 +12,13 @@ import { INVITE_ONLY_SOLVING, SOLVING_LATER_VI, isSolvingApiPath, refusedByThisB
 import { LIMITS_UNAVAILABLE_REFUSAL, admitSolve, spentFromUsage, withTrustLabel } from "@/lib/server/invite";
 import { inviteStore } from "@/lib/server/invite-store";
 import { isInvited } from "@/lib/server/invite-request";
-import { ATTEMPT_TIMEOUT_MS, type WakeResult, fetchWithWake, logWake } from "@/lib/server/upstream-retry";
+import {
+  ATTEMPT_TIMEOUT_MS,
+  type WakeResult,
+  fetchWithWake,
+  logWake,
+  stillWakingDetails,
+} from "@/lib/server/upstream-retry";
 
 const FORWARD_REQUEST_HEADERS = ["content-type", "accept", "cf-access-jwt-assertion"];
 const FORWARD_RESPONSE_HEADERS = [
@@ -117,10 +123,10 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
 
 /** The host never produced an app response: still waking after the whole wait (edge 502/503), or unreachable. */
 function notAnswered(result: Extract<WakeResult, { ok: false }>): Response {
-  if (result.lastStatus !== null && !result.timedOut) {
+  const waking = stillWakingDetails(result);
+  if (waking) {
     return errorJson(503, "service_unavailable",
-      "Máy chủ đang khởi động hoặc tạm thời không phản hồi. Hãy thử lại sau ít phút.",
-      { attempts: result.attempts, last_edge: result.lastEdge ?? null });
+      "Máy chủ đang khởi động hoặc tạm thời không phản hồi. Hãy thử lại sau ít phút.", waking);
   }
   return errorJson(502, "api_unreachable", "Không kết nối được máy chủ. Hãy thử lại sau.");
 }

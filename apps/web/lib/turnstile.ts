@@ -72,7 +72,7 @@ export function scriptLoadProblem(): VerifyProblem {
 /** Shown while session creation or the session check is still waiting, after WAKING_AFTER_MS. */
 export const WAKING_AFTER_MS = 4_000;
 export const WAKING_VI =
-  "Đang khởi động máy chủ, vui lòng chờ… Lần đầu sau một lúc không dùng có thể mất khoảng một phút; trang sẽ tự tiếp tục.";
+  "Đang khởi động máy chủ, vui lòng chờ… Lần đầu sau một lúc không dùng có thể mất vài phút; trang sẽ tự tiếp tục.";
 
 /** Session creation (POST /api/session) failed after the widget produced a token. */
 export function describeSessionError(code: string, message: string): VerifyProblem {
@@ -90,7 +90,7 @@ export function describeSessionError(code: string, message: string): VerifyProbl
         code,
         siteSide: false,
         title: message,
-        hint: "Máy chủ của bản xem trước vẫn chưa khởi động xong dù đã chờ hơn một phút. Hãy chờ thêm một lúc rồi bấm “Xác minh lại”.",
+        hint: "Máy chủ của bản xem trước vẫn chưa khởi động xong dù đã chờ vài phút. Hãy chờ thêm một lúc rồi bấm “Xác minh lại”.",
       };
     case "rate_limited":
       return { code, siteSide: false, title: message, hint: "Mạng của bạn đã tạo quá nhiều phiên trong một giờ. Hãy thử lại sau." };

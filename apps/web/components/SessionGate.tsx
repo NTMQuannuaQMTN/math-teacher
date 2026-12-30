@@ -8,6 +8,7 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Landing } from "@/components/Landing";
 import { ApiError, ensureSession, hasSession } from "@/lib/api";
+import { prewarm } from "@/lib/wake";
 import {
   type VerifyProblem,
   WAKING_AFTER_MS,
@@ -78,7 +79,8 @@ export function SessionGate({
   const [phase, setPhase] = useState<Phase>(hasSessionCookie ? "checking" : turnstileSiteKey ? "challenge" : "creating");
   const [problem, setProblem] = useState<Problem | null>(null);
   const [scriptReady, setScriptReady] = useState(false);
-  // The server waits out a cold API (up to ~90 s); after a few seconds say so instead of a bare "Đang tạo phiên…".
+  // A cold API is waited out (≤ ~90 s per request, resent for up to ~4.7 min in all: lib/wake.ts); after a few
+  // seconds say so instead of a bare "Đang tạo phiên…".
   const [waking, setWaking] = useState(false);
   const widgetEl = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
@@ -125,8 +127,10 @@ export function SessionGate({
       });
   }, [create, fail, turnstileSiteKey]);
 
-  // First load: confirm an existing session, or start the right path for a new visitor.
+  // First load: confirm an existing session, or start the right path for a new visitor. A new visitor reads the
+  // landing and passes the challenge first, so wake a sleeping API now (the session check already does that).
   useEffect(() => {
+    if (!hasSessionCookie) prewarm();
     if (hasSessionCookie) check();
     else if (!turnstileSiteKey) void create(null);
   }, []); // once on mount: the server already told us whether a session cookie exists

@@ -11,6 +11,9 @@
 // - 4xx and every app-generated status pass straight through.
 // The wait is bounded: no new attempt starts once `budgetMs` has elapsed, so a request takes at most
 // budgetMs + attemptTimeoutMs. Pure (fetch, sleep and clock are injectable) so it is unit-tested without a network.
+// Render's edge answers a sleeping service fast (0.3–0.6 s, `x-render-routing: no-deploy`), but a Free cold start has
+// taken 2–3 min (2026-12-29/30), longer than one gateway request should be held. So when the wait ends with every
+// unsafe attempt answered by the edge, the 503 carries `still_waking: true` and the browser asks again (lib/wake.ts).
 
 export const WAKE_BUDGET_MS = 90_000;
 export const ATTEMPT_TIMEOUT_MS = 60_000;
@@ -103,4 +106,16 @@ export async function fetchWithWake(url: string, init: RequestInit, options: Wak
     options.onRetry?.(attempts, delay, retryReason);
     await sleep(delay);
   }
+}
+
+/**
+ * error.details for a wait that ended while the host's edge still answered for an app that was not up: the last
+ * attempt (and, for unsafe methods, every attempt) got an edge 502/503, so the app never saw the request and the browser
+ * may send it again. null when the last attempt timed out or could not connect (it may have reached the app).
+ */
+export function stillWakingDetails(
+  result: Extract<WakeResult, { ok: false }>,
+): { attempts: number; last_edge: string | null; still_waking: true } | null {
+  if (result.lastStatus === null || result.timedOut) return null;
+  return { attempts: result.attempts, last_edge: result.lastEdge ?? null, still_waking: true };
 }

@@ -10,14 +10,15 @@ import {
   sameOrigin,
   sessionCookie,
 } from "@/lib/server/gateway";
-import { fetchWithWake, logWake } from "@/lib/server/upstream-retry";
+import { type WakeResult, fetchWithWake, logWake, stillWakingDetails } from "@/lib/server/upstream-retry";
 
 const WAKING_VI = "Máy chủ đang khởi động hoặc tạm thời không phản hồi. Hãy thử lại sau ít phút.";
 
 /** The cold host never answered within the wake budget (an edge 502/503) or could not be reached at all. */
-function notAnswered(result: { lastStatus: number | null; attempts: number; lastEdge?: string }, unreachable: string): Response {
-  return result.lastStatus !== null
-    ? errorJson(503, "service_unavailable", WAKING_VI, { attempts: result.attempts, last_edge: result.lastEdge ?? null })
+function notAnswered(result: Extract<WakeResult, { ok: false }>, unreachable: string): Response {
+  const waking = stillWakingDetails(result);
+  return waking
+    ? errorJson(503, "service_unavailable", WAKING_VI, waking)
     : errorJson(502, "api_unreachable", unreachable);
 }
 
@@ -61,7 +62,8 @@ export async function POST(request: Request): Promise<Response> {
   if (target instanceof Response) return target;
   target.headers.set("Content-Type", "application/json");
   // Retried only while the host's edge answers for an app that is not up yet: the API has then not seen the
-  // single-use Turnstile token, so the same token is still valid (Turnstile tokens live 300 s, the wait is ≤ 90 s).
+  // single-use Turnstile token, so the same token is still valid. Turnstile tokens live 300 s: this wait is ≤ 90 s and
+  // the browser starts no new request after 190 s (lib/wake.ts), so the last attempt starts ≤ 280 s after the token.
   const result = await fetchWithWake(target.url, {
     method: "POST",
     headers: target.headers,
