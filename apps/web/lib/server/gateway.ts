@@ -56,6 +56,6 @@ export function clearedSessionCookie(): string {
   return `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
 }
 
-export function errorJson(status: number, code: string, message: string): Response {
-  return Response.json({ error: { code, message, request_id: null, details: null } }, { status });
+export function errorJson(status: number, code: string, message: string, details: unknown = null): Response {
+  return Response.json({ error: { code, message, request_id: null, details } }, { status });
 }

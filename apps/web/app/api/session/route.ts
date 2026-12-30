@@ -15,9 +15,9 @@ import { fetchWithWake, logWake } from "@/lib/server/upstream-retry";
 const WAKING_VI = "Máy chủ đang khởi động hoặc tạm thời không phản hồi. Hãy thử lại sau ít phút.";
 
 /** The cold host never answered within the wake budget (an edge 502/503) or could not be reached at all. */
-function notAnswered(result: { lastStatus: number | null }, unreachable: string): Response {
+function notAnswered(result: { lastStatus: number | null; attempts: number; lastEdge?: string }, unreachable: string): Response {
   return result.lastStatus !== null
-    ? errorJson(503, "service_unavailable", WAKING_VI)
+    ? errorJson(503, "service_unavailable", WAKING_VI, { attempts: result.attempts, last_edge: result.lastEdge ?? null })
     : errorJson(502, "api_unreachable", unreachable);
 }
 

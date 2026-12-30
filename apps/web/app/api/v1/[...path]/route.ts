@@ -119,7 +119,8 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
 function notAnswered(result: Extract<WakeResult, { ok: false }>): Response {
   if (result.lastStatus !== null && !result.timedOut) {
     return errorJson(503, "service_unavailable",
-      "Máy chủ đang khởi động hoặc tạm thời không phản hồi. Hãy thử lại sau ít phút.");
+      "Máy chủ đang khởi động hoặc tạm thời không phản hồi. Hãy thử lại sau ít phút.",
+      { attempts: result.attempts, last_edge: result.lastEdge ?? null });
   }
   return errorJson(502, "api_unreachable", "Không kết nối được máy chủ. Hãy thử lại sau.");
 }

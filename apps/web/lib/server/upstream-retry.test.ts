@@ -193,3 +193,20 @@ test("isEdgeResponse: only host pages without the origin header and not JSON", (
   assert.equal(isEdgeResponse(app(502)(), true), false);
   assert.equal(isEdgeResponse(new Response("", { status: 502, headers: { "x-render-origin-server": "uvicorn" } }), true), false);
 });
+
+test("an exhausted wait reports what the host's edge last answered (metadata and page start only)", async () => {
+  const page = () =>
+    new Response("<html>\n  <title>Service waking</title> please wait</html>", {
+      status: 502,
+      headers: { "content-type": "text/html", server: "cloudflare", "rndr-id": "abc-123", "set-cookie": "s=secret" },
+    });
+  const h = harness([], { fallback: page });
+  const r = await fetchWithWake("https://api/x", { method: "GET" }, h.opts);
+  assert.equal(r.ok, false);
+  const edge = !r.ok ? r.lastEdge ?? "" : "";
+  assert.match(edge, /^edge 502 ct=text\/html /);
+  assert.match(edge, /rndr-id=abc-123/);
+  assert.match(edge, /server=cloudflare/);
+  assert.match(edge, /body="<html> <title>Service waking<\/title> please wait<\/html>"/);
+  assert.doesNotMatch(edge, /secret/);
+});

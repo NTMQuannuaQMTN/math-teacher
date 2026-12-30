@@ -34,7 +34,7 @@ export type WakeOptions = {
 export type WakeResult =
   | { ok: true; response: Response; attempts: number }
   /** No usable response: `timedOut` when the last attempt hit its timeout (the job may have started upstream). */
-  | { ok: false; attempts: number; timedOut: boolean; lastStatus: number | null };
+  | { ok: false; attempts: number; timedOut: boolean; lastStatus: number | null; lastEdge?: string };
 
 export function isSafeMethod(method: string | undefined): boolean {
   const m = (method ?? "GET").toUpperCase();
@@ -85,12 +85,13 @@ export async function fetchWithWake(url: string, init: RequestInit, options: Wak
     attempts += 1;
     let retryReason: string;
     let lastStatus: number | null = null;
+    let lastEdge: string | undefined;
     let timedOut = false;
     try {
       const response = await fetchImpl(url, { ...init, signal: AbortSignal.timeout(attemptTimeoutMs) });
       if (!isEdgeResponse(response, safe)) return { ok: true, response, attempts };
       lastStatus = response.status;
-      retryReason = await describeEdge(response);
+      retryReason = lastEdge = await describeEdge(response);
     } catch (error) {
       timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
       // A request that may have reached the app is never sent twice unless it is safe to repeat.
@@ -98,7 +99,7 @@ export async function fetchWithWake(url: string, init: RequestInit, options: Wak
       retryReason = timedOut ? "timeout" : "network error";
     }
     const delay = backoff[Math.min(attempts - 1, backoff.length - 1)] ?? 0;
-    if (now() - started + delay > budgetMs) return { ok: false, attempts, timedOut, lastStatus };
+    if (now() - started + delay > budgetMs) return { ok: false, attempts, timedOut, lastStatus, lastEdge };
     options.onRetry?.(attempts, delay, retryReason);
     await sleep(delay);
   }
