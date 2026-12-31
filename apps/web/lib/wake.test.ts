@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CLIENT_WAKE_MS, isStillWaking, prewarm, untilAwake } from "./wake.ts";
+import { CLIENT_WAKE_MS, createPrewarm, isStillWaking, startGate, untilAwake } from "./wake.ts";
 
 // What lib/api.ts parse() throws for gateway errors (same shape as ApiError: status, code, details).
 class GatewayError extends Error {
@@ -119,11 +119,83 @@ test("prewarm: one GET /api/wake per page load, without cookies; a failure is sw
     calls.push({ url, init });
     throw new TypeError("offline");
   };
-  prewarm(fake);
-  prewarm(fake);
+  const prewarm = createPrewarm(fake);
+  prewarm();
+  prewarm();
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(calls.length, 1);
   assert.equal(calls[0]?.url, "/api/wake");
   assert.equal(calls[0]?.init.credentials, "omit");
   assert.equal(calls[0]?.init.method, undefined);
+});
+
+/** A visitor on a fake clock: the gate mounts at t = 0; `passChallenge` is the Turnstile callback with its token. */
+function visit(visitor: { hasSessionCookie: boolean; turnstileSiteKey: string }, wake: () => Promise<unknown>,
+  session: Array<{ ms: number; fail?: () => Error; value?: unknown }> = [{ ms: 400, value: "created" }]) {
+  let clock = 0;
+  const log: string[] = [];
+  const g = gateway(session);
+  const post = (token: string | null) => {
+    log.push(`${clock} session POST ${token}`);
+    return untilAwake(g.call(JSON.stringify({ turnstileToken: token })), g.opts);
+  };
+  const prewarm = createPrewarm((url, init) => {
+    log.push(`${clock} ${init.method ?? "GET"} ${url}`);
+    return wake();
+  });
+  const mount = () => startGate(visitor, {
+    prewarm,
+    check: () => void log.push(`${clock} session check`),
+    createWithoutToken: () => void post(null),
+  });
+  return {
+    log,
+    posts: g.sent,
+    mount,
+    passChallenge(atMs: number, token: string) {
+      clock = atMs;
+      log.push(`${clock} challenge passed`);
+      return post(token);
+    },
+  };
+}
+const newVisitor = { hasSessionCookie: false, turnstileSiteKey: "site-key" };
+
+test("gate mount: the wake goes out before the challenge is passed; then exactly one session POST", async () => {
+  const v = visit(newVisitor, () => new Promise(() => undefined)); // the wake never answers: nothing waits for it
+  v.mount();
+  assert.deepEqual(v.log, ["0 GET /api/wake"]);
+  assert.equal(await v.passChallenge(6_000, "tok-1"), "created");
+  assert.deepEqual(v.log, ["0 GET /api/wake", "6000 challenge passed", "6000 session POST tok-1"]);
+  assert.deepEqual(v.posts, [JSON.stringify({ turnstileToken: "tok-1" })]);
+});
+
+test("gate mount: a second mount, a 429 or a failed wake adds no wake and no session POST", async () => {
+  for (const wake of [async () => new Response(null, { status: 429 }), async () => { throw new TypeError("offline"); }]) {
+    const v = visit(newVisitor, wake);
+    v.mount();
+    v.mount();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(v.log, ["0 GET /api/wake"]);
+    await v.passChallenge(3_000, "tok-1");
+    assert.equal(v.posts.length, 1);
+    assert.equal(v.log.filter((l) => l.includes("/api/wake")).length, 1);
+  }
+});
+
+test("gate mount: after the wake, a still-waking session POST is still resent with the same token", async () => {
+  const v = visit(newVisitor, async () => undefined, [{ ms: 82_900, fail: waking }, { ms: 400, value: "created" }]);
+  v.mount();
+  assert.equal(await v.passChallenge(5_000, "tok-1"), "created");
+  assert.deepEqual(v.posts, Array(2).fill(JSON.stringify({ turnstileToken: "tok-1" })));
+  assert.equal(v.log.filter((l) => l.includes("/api/wake")).length, 1);
+});
+
+test("gate mount: a returning visitor only gets the session check; without a site key the session is created", () => {
+  const returning = visit({ hasSessionCookie: true, turnstileSiteKey: "site-key" }, async () => undefined);
+  returning.mount();
+  assert.deepEqual(returning.log, ["0 session check"]);
+  const dev = visit({ hasSessionCookie: false, turnstileSiteKey: "" }, async () => undefined);
+  dev.mount();
+  assert.deepEqual(dev.log, ["0 GET /api/wake", "0 session POST null"]);
 });

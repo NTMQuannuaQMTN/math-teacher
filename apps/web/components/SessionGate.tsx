@@ -8,7 +8,7 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Landing } from "@/components/Landing";
 import { ApiError, ensureSession, hasSession } from "@/lib/api";
-import { prewarm } from "@/lib/wake";
+import { prewarm, startGate } from "@/lib/wake";
 import {
   type VerifyProblem,
   WAKING_AFTER_MS,
@@ -130,9 +130,7 @@ export function SessionGate({
   // First load: confirm an existing session, or start the right path for a new visitor. A new visitor reads the
   // landing and passes the challenge first, so wake a sleeping API now (the session check already does that).
   useEffect(() => {
-    if (!hasSessionCookie) prewarm();
-    if (hasSessionCookie) check();
-    else if (!turnstileSiteKey) void create(null);
+    startGate({ hasSessionCookie, turnstileSiteKey }, { prewarm, check, createWithoutToken: () => void create(null) });
   }, []); // once on mount: the server already told us whether a session cookie exists
 
   useEffect(() => {

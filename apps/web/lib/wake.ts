@@ -46,15 +46,34 @@ export async function untilAwake<T>(call: () => Promise<T>, options: UntilAwakeO
   }
 }
 
-let prewarmed = false;
+type WakeFetch = (url: string, init: RequestInit) => Promise<unknown>;
 
 /**
- * Starts waking the API when the landing mounts, so it is (nearer to) up by the time the visitor has passed the
- * challenge. One GET /api/wake per page load: the Worker sends one GET /health (public, no database, not rate-limited,
- * no session, no cost). Fire and forget: a failure changes nothing.
+ * One GET /api/wake however often it is called: the Worker sends at most one GET /health (public, no database, no
+ * session, no cost). Fire and forget: a failure or a 429 changes nothing and is not retried.
  */
-export function prewarm(fetchImpl: (url: string, init: RequestInit) => Promise<unknown> = (u, i) => fetch(u, i)): void {
-  if (prewarmed) return;
-  prewarmed = true;
-  void fetchImpl("/api/wake", { cache: "no-store", credentials: "omit" }).catch(() => undefined);
+export function createPrewarm(fetchImpl: WakeFetch = (u, i) => fetch(u, i)): () => void {
+  let sent = false;
+  return () => {
+    if (sent) return;
+    sent = true;
+    void fetchImpl("/api/wake", { cache: "no-store", credentials: "omit" }).catch(() => undefined);
+  };
+}
+
+/** Once per page load. */
+export const prewarm = createPrewarm();
+
+/**
+ * What the gate does once on mount. A visitor without a session wakes the API here, before the Turnstile widget even
+ * loads; their session is created later, by the widget's token (at once only without a site key, in development).
+ * A returning visitor's session check already wakes the API, so no extra request is sent.
+ */
+export function startGate(
+  visitor: { hasSessionCookie: boolean; turnstileSiteKey: string },
+  actions: { prewarm: () => void; check: () => void; createWithoutToken: () => void },
+): void {
+  if (visitor.hasSessionCookie) return actions.check();
+  actions.prewarm();
+  if (!visitor.turnstileSiteKey) actions.createWithoutToken();
 }
