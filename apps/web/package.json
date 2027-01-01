@@ -9,7 +9,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "gen:api": "openapi-typescript ../../services/api/openapi.json -o lib/api-types.ts",
     "test:e2e": "playwright test",
-    "test:unit": "node --test ./lib/features.test.ts ./lib/server/invite.test.ts ./lib/geometry/engine.test.ts ./lib/math-insert.test.ts ./lib/math-symbols.test.ts ./lib/math.test.ts ./lib/server/origin.test.ts ./lib/server/upstream-retry.test.ts ./lib/server/wake-probe.test.ts ./lib/security-headers.test.ts ./lib/turnstile.test.ts ./lib/wake.test.ts ./scripts/check-preview-output.test.mjs ./scripts/preview-deploy-config.test.mjs ./scripts/secret-scan.test.mjs",
+    "test:unit": "node --test ./lib/features.test.ts ./lib/server/invite.test.ts ./lib/geometry/engine.test.ts ./lib/math-insert.test.ts ./lib/math-symbols.test.ts ./lib/math.test.ts ./lib/server/origin.test.ts ./lib/server/upstream-retry.test.ts ./lib/server/wake-limit.test.ts ./lib/server/wake-probe.test.ts ./lib/security-headers.test.ts ./lib/turnstile.test.ts ./lib/wake.test.ts ./scripts/check-preview-output.test.mjs ./scripts/preview-deploy-config.test.mjs ./scripts/secret-scan.test.mjs",
     "check:bundle": "node scripts/check-bundle-secrets.mjs",
     "dev:vinext": "vite dev --port 3001",
     "build:vinext": "vite build",

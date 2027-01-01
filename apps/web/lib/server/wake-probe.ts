@@ -1,5 +1,6 @@
 // The upstream half of /api/wake: one GET /health per call, unless the host recently answered 429. Then nothing is
 // sent until its Retry-After has passed, so page reloads cannot add to the limit the visitor's own requests share.
+// A caller-supplied `reserve` (lib/server/wake-limit.ts) is asked before anything is sent.
 // The probe is given only the API origin, so nothing from the visitor's request can be forwarded.
 // The pause is a timestamp in one Worker isolate (best effort; promises must not be shared between Worker requests).
 // Pure (fetch and clock injectable) so it is unit-tested without a network.
@@ -23,14 +24,21 @@ function pauseMs(retryAfter: string | null, now: number): number {
   return ms > 0 ? Math.min(ms, WAKE_PAUSE_MAX_MS) : WAKE_PAUSE_DEFAULT_MS;
 }
 
-export function createWakeProbe(options: ProbeOptions = {}): (origin: string) => Promise<ProbeResult> {
+/** Asked just before the upstream call: null to go ahead, else how long the caller must wait (ms). */
+export type Reserve = () => Promise<number | null>;
+
+export function createWakeProbe(
+  options: ProbeOptions = {},
+): (origin: string, reserve?: Reserve) => Promise<ProbeResult> {
   const fetchImpl = options.fetchImpl ?? ((u: string, i: RequestInit) => fetch(u, i));
   const now = options.now ?? Date.now;
   let pausedUntil = 0;
 
-  return async (origin) => {
+  return async (origin, reserve) => {
     const left = pausedUntil - now();
     if (left > 0) return { awake: false, retryAfterMs: left };
+    const wait = (await reserve?.()) ?? null;
+    if (wait !== null) return { awake: false, retryAfterMs: wait };
     try {
       const response = await fetchImpl(`${origin}/health`, {
         cache: "no-store",
