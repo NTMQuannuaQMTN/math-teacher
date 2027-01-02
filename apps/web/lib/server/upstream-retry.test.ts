@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CLIENT_WAKE_PAUSE_MS } from "../wake.ts";
-import { EDGE_QUIET_MS, WAKE_BUDGET_MS, fetchWithWake, isEdgeResponse, stillWakingDetails } from "./upstream-retry.ts";
+import { EDGE_PAUSE_MS, WAKE_BUDGET_MS, fetchWithWake, isEdgeResponse, stillWakingDetails } from "./upstream-retry.ts";
 
 // A Render edge page while the instance spins up: HTML, no x-render-origin-server.
 const edge = (status: number) => () => new Response("<html>waking</html>", { status, headers: { "content-type": "text/html" } });
@@ -45,13 +45,13 @@ function harness(script: Array<() => Response>, options: { callMs?: number; fall
   };
 }
 
-test("GET: an edge 502 or 429, one quiet pause, then 200 on the 2nd attempt", async () => {
+test("GET: an edge 502 or 429, one pause, then 200 on the 2nd attempt", async () => {
   for (const status of [502, 503, 429]) {
     const h = harness([edge(status), app(200)]);
     const r = await fetchWithWake("https://api/x", { method: "GET" }, h.opts);
     assert.equal(r.ok && r.response.status, 200, String(status));
     assert.equal(h.calls.length, 2);
-    assert.deepEqual(h.slept, [EDGE_QUIET_MS]);
+    assert.deepEqual(h.slept, [EDGE_PAUSE_MS]);
   }
 });
 
@@ -68,31 +68,29 @@ test("GET: network error and edge 503/504 are retried", async () => {
   const r = await fetchWithWake("https://api/x", { method: "GET" }, h.opts);
   assert.equal(r.ok && r.response.status, 200);
   assert.equal(h.calls.length, 4);
-  assert.deepEqual(h.slept, [1_000, 2_000, EDGE_QUIET_MS]);
+  assert.deepEqual(h.slept, [1_000, 2_000, EDGE_PAUSE_MS]);
 });
 
-test("a host that rejects while asked too often: one quiet pause, then the held request boots it (2027-01-02)", async () => {
-  // Rejects at once when the previous request was < 60 s ago or it was not ready; else holds the request ~39 s.
+test("a host that rejects for 60 s and then holds a request ~39 s: success inside one gateway request", async () => {
   let clock = 0;
   const calls: number[] = [];
   const r = await fetchWithWake("https://api/x", { method: "GET" }, {
     now: () => clock,
     sleep: async (ms) => void (clock += ms),
     fetchImpl: async () => {
-      const last = calls.at(-1);
       calls.push(clock);
-      if (last === undefined || clock - last < 60_000) return edge(502)();
+      if (clock < 60_000) return edge(502)();
       clock += 38_600;
       return app(200)();
     },
   });
   assert.equal(r.ok && r.response.status, 200);
-  assert.deepEqual(calls, [0, 65_000]);
-  assert.equal(clock, 103_600);
+  assert.deepEqual(calls, [0, 15_000, 30_000, 45_000, 60_000]);
+  assert.equal(clock, 98_600);
 });
 
-test("the browser keeps the same quiet time between its requests as the gateway", () => {
-  assert.equal(CLIENT_WAKE_PAUSE_MS, EDGE_QUIET_MS);
+test("the browser keeps the same pause between its requests as the gateway", () => {
+  assert.equal(CLIENT_WAKE_PAUSE_MS, EDGE_PAUSE_MS);
 });
 
 test("never retried: 401, 403, 404, the app's own 429 and app-generated 500/502/503 (JSON with request_id)", async () => {
@@ -126,13 +124,13 @@ test("plain 4xx/500 without the origin header (e.g. local dev) are not retried e
   }
 });
 
-test("POST (session creation, upload, solve): an edge 502/503/429 resends the same body once, after the quiet pause", async () => {
+test("POST (session creation, upload, solve): an edge 502/503/429 resends the same body once, after the pause", async () => {
   for (const status of [502, 503, 429]) {
     const h = harness([edge(status), app(201)]);
     const body = JSON.stringify({ turnstile_token: "t" });
     const r = await fetchWithWake("https://api/auth/guest", { method: "POST", body }, h.opts);
     assert.equal(r.ok && r.response.status, 201);
-    assert.deepEqual(h.calls, [{ method: "POST", body, at: 0 }, { method: "POST", body, at: EDGE_QUIET_MS }]);
+    assert.deepEqual(h.calls, [{ method: "POST", body, at: 0 }, { method: "POST", body, at: EDGE_PAUSE_MS }]);
   }
 });
 
@@ -165,7 +163,7 @@ test("POST: edge 502 then timeout stops at 2 attempts (the second may have reach
   assert.equal(h.calls.length, 2);
 });
 
-test("bounded: a host that never wakes gets exactly 2 attempts and one quiet pause (budget 90 s)", async () => {
+test("bounded: a host that never wakes gets exactly 7 attempts, 15 s apart (budget 90 s)", async () => {
   for (const method of ["GET", "POST"]) {
     for (const status of [502, 429]) {
       const h = harness([], { fallback: edge(status) });
@@ -173,8 +171,8 @@ test("bounded: a host that never wakes gets exactly 2 attempts and one quiet pau
       assert.equal(r.ok, false);
       assert.equal(!r.ok && r.lastStatus, status);
       assert.equal(!r.ok && r.timedOut, false);
-      assert.equal(h.calls.length, 2, method);
-      assert.deepEqual(h.slept, [EDGE_QUIET_MS]);
+      assert.equal(h.calls.length, 7, method);
+      assert.deepEqual(h.slept, Array(6).fill(EDGE_PAUSE_MS));
       assert.ok(h.elapsed() <= WAKE_BUDGET_MS);
       assert.equal(!r.ok && stillWakingDetails(r)?.still_waking, true);
     }
@@ -259,7 +257,7 @@ function timedHarness(script: Array<() => Response>, durations: number[], fallba
   };
 }
 
-test("an edge 503 held ~83 s leaves no room for a quiet pause: 1 attempt, marked still_waking for the browser", async () => {
+test("an edge 503 held ~83 s leaves no room for a pause: 1 attempt, marked still_waking for the browser", async () => {
   for (const method of ["GET", "POST"]) {
     const h = timedHarness([edge(503)], [83_000]);
     const r = await fetchWithWake("https://api/x", { method, body: method === "POST" ? "{}" : undefined }, h.opts);
@@ -269,12 +267,12 @@ test("an edge 503 held ~83 s leaves no room for a quiet pause: 1 attempt, marked
   }
 });
 
-test("fast edge 502s (~0.3 s) end the request after ~66 s, marked still_waking", async () => {
+test("fast edge 502s (~0.3 s) end the request after ~77 s, marked still_waking", async () => {
   const h = timedHarness([], [300], edge(502));
   const r = await fetchWithWake("https://api/x", { method: "GET" }, h.opts);
   assert.equal(r.ok, false);
-  assert.equal(h.elapsed(), 65_600);
-  assert.deepEqual(!r.ok && stillWakingDetails(r), { attempts: 2, last_edge: (!r.ok && r.lastEdge) || null, still_waking: true });
+  assert.equal(h.elapsed(), 76_800);
+  assert.deepEqual(!r.ok && stillWakingDetails(r), { attempts: 6, last_edge: (!r.ok && r.lastEdge) || null, still_waking: true });
 });
 
 test("stillWakingDetails: only when the edge answered last; never after a timeout or a dropped connection", () => {

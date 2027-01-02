@@ -1,10 +1,11 @@
 // Waits out a cold API host (Render Free spins the instance down) instead of showing the visitor
 // "service_unavailable" on the first try.
 //
-// How a cold start really behaves (measured 2027-01-02): Render either HOLDS the first request and answers it once
-// the app is up (~40 s), or its edge rejects it at once (502 `x-render-routing: no-deploy`, or a plain-text 429).
-// Bursts of retries after a rejection kept being rejected for minutes; one request after a quiet minute was held and
-// answered in 38.6 s. So after an edge rejection nothing is sent for EDGE_QUIET_MS, then one request is.
+// How a cold start behaves (measured 2027-01-02): Render either HOLDS the request and answers it once the app is up
+// (~40 s), or its edge rejects it at once (502 `x-render-routing: no-deploy`, or a plain-text 429), for the Worker and
+// for direct requests alike. The rejections lasted ~2 and ~6 min that day, whatever the spacing of the requests (a
+// 65 s pause did not end them; one request was accepted 7 s after a rejection). Why is unknown (host side). So this
+// wait cannot cover every cold start; it asks at an even EDGE_PAUSE_MS pace, which covers the time without a burst.
 //
 // What is retried, and why it cannot duplicate work:
 // - An "edge" response is a 429/502/503/504 that the app did not produce: Render marks every response that came from the
@@ -21,8 +22,8 @@
 
 export const WAKE_BUDGET_MS = 90_000;
 export const ATTEMPT_TIMEOUT_MS = 60_000;
-/** Quiet time after the edge rejected a request (429/502/503): retrying sooner keeps the rejections coming. */
-export const EDGE_QUIET_MS = 65_000;
+/** Pause after the edge rejected a request (429/502/503). */
+export const EDGE_PAUSE_MS = 15_000;
 /** Pause before attempt n+1 after a timeout, a network error or an edge 504 (safe requests only). */
 export const BACKOFF_MS = [1_000, 2_000, 4_000, 8_000];
 
@@ -33,7 +34,7 @@ export type WakeOptions = {
   budgetMs?: number;
   attemptTimeoutMs?: number;
   backoffMs?: readonly number[];
-  edgeQuietMs?: number;
+  edgePauseMs?: number;
   fetchImpl?: (url: string, init: RequestInit) => Promise<Response>;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
@@ -84,7 +85,7 @@ export async function fetchWithWake(url: string, init: RequestInit, options: Wak
   const budgetMs = options.budgetMs ?? WAKE_BUDGET_MS;
   const attemptTimeoutMs = options.attemptTimeoutMs ?? ATTEMPT_TIMEOUT_MS;
   const backoff = options.backoffMs ?? BACKOFF_MS;
-  const edgeQuietMs = options.edgeQuietMs ?? EDGE_QUIET_MS;
+  const edgePauseMs = options.edgePauseMs ?? EDGE_PAUSE_MS;
   const fetchImpl = options.fetchImpl ?? ((u: string, i: RequestInit) => fetch(u, i));
   const sleep = options.sleep ?? defaultSleep;
   const now = options.now ?? Date.now;
@@ -110,7 +111,7 @@ export async function fetchWithWake(url: string, init: RequestInit, options: Wak
       retryReason = timedOut ? "timeout" : "network error";
     }
     const rejected = lastStatus !== null && EDGE_STATUSES_UNSAFE.has(lastStatus);
-    const delay = rejected ? edgeQuietMs : (backoff[Math.min(attempts - 1, backoff.length - 1)] ?? 0);
+    const delay = rejected ? edgePauseMs : (backoff[Math.min(attempts - 1, backoff.length - 1)] ?? 0);
     if (now() - started + delay > budgetMs) return { ok: false, attempts, timedOut, lastStatus, lastEdge };
     options.onRetry?.(attempts, delay, retryReason);
     await sleep(delay);
