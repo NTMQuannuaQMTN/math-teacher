@@ -158,8 +158,8 @@ export const VERIFICATION_LABELS: Record<VerificationStatus, { label: string; he
 
 export type TrustLevel = SolutionOut["trust"];
 /**
- * "trust_not_assessed" is web-only: the gateway adds it (lib/server/invite.ts withTrustLabel) when the API predates the
- * trust label and sends none, so every such solution reads as best effort.
+ * "trust_not_assessed" is web-only: in invite-only solving the gateway puts it (lib/server/invite.ts withTrustLabel) in
+ * place of "verified" or a missing label, so every invited solution reads as best effort.
  */
 export type TrustReason = SolutionOut["trust_reasons"][number] | "trust_not_assessed";
 
@@ -188,7 +188,7 @@ export const TRUST_REASONS_VI: Record<TrustReason, string> = {
     "đề bài được nhận dạng từ ảnh, AI chưa chắc chắn ở vài chỗ và em đã xác nhận mà không sửa — hãy đối chiếu lại với đề gốc;",
   question_changed: "đề bài đã được sửa sau khi giải, nên lời giải này là của đề cũ;",
   trust_not_assessed:
-    "máy chủ đang chạy bản chưa có bước đánh giá độ tin cậy, nên mọi lời giải ở đây chỉ để tham khảo và chưa được giáo viên duyệt;",
+    "đây là chế độ thử nghiệm: phần giải bài chưa qua đợt đánh giá trước khi mở công khai, nên mọi lời giải chỉ để tham khảo và chưa được giáo viên duyệt;",
 };
 
 export const CURRICULUM_LABELS: Record<CurriculumStatus, string> = {

@@ -25,7 +25,8 @@ logger = logging.getLogger(__name__)
 Handler = Callable[[Container, Job], Awaitable[dict[str, Any]]]
 HANDLERS: dict[str, Handler] = {"ocr_document": run_ocr_job, "solve_question": run_solve_job,
                                 "figure_question": run_figure_job}
-# Jobs not run where their feature is off: solving behind the release gate (solvers.release_gate.solving_closed),
+# Jobs not run where their feature is off: solving behind the release gate (solvers.release_gate.solving_closed;
+# jobs queued for an invited tester, api.deps.invited_solving, are marked and run),
 # figures behind Settings.tutoring_available (never in the free preview).
 SOLVING_JOBS = frozenset({"solve_question"})
 TUTORING_JOBS = frozenset({"figure_question"})
@@ -54,7 +55,8 @@ class Worker:
                 job = await session.get(Job, job_id)
             if job is None:
                 return True
-            if (job.kind in SOLVING_JOBS and release_gate.solving_closed(self.c.settings, self.c.gateway)) or \
+            if (job.kind in SOLVING_JOBS and job.payload.get("invited") is not True
+                    and release_gate.solving_closed(self.c.settings, self.c.gateway)) or \
                     (job.kind in TUTORING_JOBS and not self.c.settings.tutoring_available):
                 # Queued before the free preview turned the feature off (or around the API): never spend on it.
                 await self._failed(job, "feature_disabled", FeatureDisabled.message, False)

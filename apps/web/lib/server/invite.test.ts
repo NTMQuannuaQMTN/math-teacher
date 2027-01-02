@@ -142,8 +142,15 @@ test("a solution from an API without trust labels reads best effort, never verif
   assert.equal(solve.solution.trust, "best_effort");
 });
 
-test("the API's own trust label is kept, and other bodies are untouched", () => {
-  const labelled = { ...OLD_SOLUTION, trust: "verified", trust_reasons: [], ocr_doubts: [] };
+test("invited solving never shows verified, even when the API says so", () => {
+  const verified = { ...OLD_SOLUTION, trust: "verified", trust_reasons: [], ocr_doubts: [] };
+  const shown = withTrustLabel(verified) as { trust: string; trust_reasons: string[] };
+  assert.equal(shown.trust, "best_effort");
+  assert.deepEqual(shown.trust_reasons, ["trust_not_assessed"]);
+});
+
+test("the API's own best-effort label is kept, and other bodies are untouched", () => {
+  const labelled = { ...OLD_SOLUTION, trust: "best_effort", trust_reasons: ["ocr_uncertain"], ocr_doubts: ["x"] };
   assert.equal(withTrustLabel(labelled), labelled);
   const error = { error: { code: "x" } };
   assert.equal(withTrustLabel(error), error);

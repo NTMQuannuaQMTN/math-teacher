@@ -11,6 +11,7 @@ from typing import Any
 
 import httpx
 import pytest
+from pydantic import SecretStr
 from sqlalchemy import func, select
 
 from app.container import Container
@@ -234,3 +235,70 @@ async def test_confirming_unchanged_text_keeps_the_ocr_doubt_and_the_solution_is
     assert "ocr_doubt_confirmed" not in {f["code"] for f in edited.json()["flags"]}
     solution = (await client.get(f"/api/v1/questions/{q['id']}/solution", headers=auth)).json()
     assert solution["trust"] == "best_effort" and solution["trust_reasons"] == ["question_changed"]
+
+
+# --- Invite-only solving while the gate is closed (api.deps.invited_solving) ---
+
+GATEWAY = {"X-Gateway-Secret": "g" * 40}
+INVITED = {**GATEWAY, "X-Solving-Invite": "1"}
+
+
+@pytest.fixture
+def invite_only(closed: Container) -> Container:
+    """The live preview: gate closed, PREVIEW_SOLVING_ENABLED off, reachable only through the web gateway."""
+    closed.settings.preview_solving_enabled = False
+    closed.settings.gateway_secret = SecretStr(GATEWAY["X-Gateway-Secret"])
+    return closed
+
+
+@pytest.fixture
+def via_gateway(invite_only: Container, client: httpx.AsyncClient) -> httpx.AsyncClient:
+    client.headers.update(GATEWAY)
+    return client
+
+
+async def test_an_invited_solve_runs_while_the_gate_is_closed_for_everyone_else(
+        invite_only: Container, via_gateway: httpx.AsyncClient, provider: ScriptedProvider) -> None:
+    auth = await new_user(via_gateway)
+    q = await confirmed_question(via_gateway, invite_only, provider, auth)
+    url = f"/api/v1/questions/{q['id']}"
+    for headers in (auth, {**auth, "X-Solving-Invite": "0"}, {**auth, "X-Solving-Invite": ""}):
+        assert (await via_gateway.post(f"{url}/solve", headers=headers, json={})).status_code == 403
+    provider.push(FORMAL_REPLY)
+    provider.push(GOOD)
+    invited = {**auth, **INVITED}
+    assert (await via_gateway.post(f"{url}/solve", headers=invited, json={})).status_code == 202
+    await drain(invite_only)
+    solution = await via_gateway.get(f"{url}/solution", headers=invited)
+    assert solution.status_code == 200 and solution.json()["status"] == "done"
+    assert (await via_gateway.get(f"{url}/solution", headers=auth)).status_code == 403  # the invite is per request
+
+
+async def test_the_invite_header_is_nothing_without_the_gateway_secret(
+        invite_only: Container, client: httpx.AsyncClient) -> None:
+    path = f"/api/v1/questions/{Q}/solution"
+    direct = await client.get(path, headers={"X-Solving-Invite": "1"})
+    assert direct.status_code == 403 and direct.json()["error"]["code"] == "forbidden"  # not from the gateway
+    invite_only.settings.gateway_secret = None  # no secret configured: the header cannot be trusted
+    open_api = await client.get(path, headers={"X-Solving-Invite": "1"})
+    assert open_api.status_code == 403 and open_api.json()["error"]["code"] == "feature_disabled"
+
+
+async def test_invited_solves_keep_the_daily_limits_and_never_open_figures(
+        invite_only: Container, via_gateway: httpx.AsyncClient, provider: ScriptedProvider) -> None:
+    auth = await new_user(via_gateway)
+    invited = {**auth, **INVITED}
+    q = await confirmed_question(via_gateway, invite_only, provider, auth)
+    url = f"/api/v1/questions/{q['id']}"
+    assert (await via_gateway.post(f"{url}/figure", headers=invited, json={})).status_code == 403
+    invite_only.settings.solving_daily_budget_sgd = Decimal("0.20")  # under one question's 0.30
+    refused = await via_gateway.post(f"{url}/solve", headers=invited, json={})
+    assert refused.status_code == 402 and refused.json()["error"]["code"] == "solving_budget_exceeded"
+    invite_only.settings.solving_daily_budget_sgd = Decimal("1.00")
+    invite_only.settings.rate_limit_solves_per_day = 1
+    provider.push(FORMAL_REPLY)
+    provider.push(GOOD)
+    assert (await via_gateway.post(f"{url}/solve", headers=invited, json={})).status_code == 202
+    await drain(invite_only)
+    again = await via_gateway.post(f"{url}/solve", headers=invited, json={"force": True})
+    assert again.status_code == 429

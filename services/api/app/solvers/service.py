@@ -61,9 +61,11 @@ async def latest_solution(session: AsyncSession, question_id: uuid.UUID) -> Solu
 
 
 async def request_solve(c: Container, session: AsyncSession, owner_id: uuid.UUID, question_id: uuid.UUID,
-                        force: bool, before_new_job: Callable[[], Awaitable[None]] | None = None) -> SolveRequest:
+                        force: bool, before_new_job: Callable[[], Awaitable[None]] | None = None,
+                        invited: bool = False) -> SolveRequest:
     """Return the running/finished solution, a cache copy, or queue a new solve job (calling `before_new_job`
-    first, e.g. a rate limit, so refused requests create nothing)."""
+    first, e.g. a rate limit, so refused requests create nothing). `invited` marks the job so that the worker runs it
+    while the preview's release gate is closed (api.deps.invited_solving)."""
     question = await get_owned_question(session, owner_id, question_id)
     if question.review_status != "confirmed":
         raise Conflict("Hãy xác nhận đề bài đúng trước khi giải.", code="question_not_confirmed")
@@ -110,8 +112,8 @@ async def request_solve(c: Container, session: AsyncSession, owner_id: uuid.UUID
     await session.flush()
     # One attempt: the gateway already retries transient provider errors, and re-running a whole solve (which may
     # include a multi-minute reasoning call) would double its cost. The student can press "Giải lại".
-    job = enqueue(session, kind=SOLVE_JOB, owner_id=owner_id, payload={"solution_id": str(solution.id)},
-                  max_attempts=1)
+    payload = {"solution_id": str(solution.id), **({"invited": True} if invited else {})}
+    job = enqueue(session, kind=SOLVE_JOB, owner_id=owner_id, payload=payload, max_attempts=1)
     await session.flush()
     solution.job_id = job.id
     await session.commit()

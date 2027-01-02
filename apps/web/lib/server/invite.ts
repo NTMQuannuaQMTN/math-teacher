@@ -12,6 +12,8 @@
 // Pure (WebCrypto only, no "server-only"): unit-tested in lib/server/invite.test.ts.
 
 export const INVITE_COOKIE = "mt_invite";
+/** Gateway → API: this request's browser holds a valid invite. Keep in step with services/api/app/api/deps.py. */
+export const INVITED_HEADER = "X-Solving-Invite";
 export const INVITE_TTL_SECONDS = 14 * 24 * 3600;
 export const MAX_SOLVES_PER_DAY = 3;
 export const DAILY_SOLVING_SGD = 1.0;
@@ -174,12 +176,14 @@ export function spentFromUsage(body: unknown): number {
   return value;
 }
 
-// --- Trust label for APIs that predate it ------------------------------------------------------------------------
+// --- Trust label of invited solving: never "verified" --------------------------------------------------------------
 
 type SolutionLike = { status?: unknown; trust?: unknown; trust_reasons?: unknown; ocr_doubts?: unknown };
 
 function labelled<T extends SolutionLike>(solution: T): T {
-  if (typeof solution.trust === "string") return solution; // the API's own trust label (verification/trust.py)
+  // The API's own label (verification/trust.py) stands, except "verified": the release gate that backs that label is
+  // closed while solving is invite-only.
+  if (typeof solution.trust === "string" && solution.trust !== "verified") return solution;
   return {
     ...solution,
     trust: solution.status === "done" ? "best_effort" : "none",
@@ -189,8 +193,8 @@ function labelled<T extends SolutionLike>(solution: T): T {
 }
 
 /**
- * Fill in the trust label when the API sends none (an API older than services/api/app/verification/trust.py): a
- * finished solution is "best_effort" with the reason "trust_not_assessed", never "verified". Handles both SolutionOut
+ * Make every finished solution "best_effort": when the API sends no label (older than services/api/app/verification/
+ * trust.py) or says "verified", the reason is "trust_not_assessed". Handles both SolutionOut
  * and SolveRequestOut ({ solution, job, cached }). Leaves anything else untouched.
  */
 export function withTrustLabel(body: unknown): unknown {

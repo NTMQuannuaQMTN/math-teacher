@@ -281,9 +281,12 @@ Render Free: a solve keeps the instance awake only while its page polls (§8); t
 
 ## 11. Invite-only solving (owner testing) — the public gate stays closed
 
-For the owner to try solving before the release gate (§10) passes, without opening it to anyone else. Nothing in the
-API changes: `release_gate.json` stays closed and `PREVIEW_SOLVING_ENABLED` is untouched. The Worker alone decides who
-reaches the solving routes (`apps/web/lib/server/invite.ts`, gateway `app/api/v1/[...path]/route.ts`).
+For the owner to try solving before the release gate (§10) passes, without opening it to anyone else. `release_gate.json`
+stays closed and `PREVIEW_SOLVING_ENABLED` is untouched. The Worker decides who reaches the solving routes
+(`apps/web/lib/server/invite.ts`, gateway `app/api/v1/[...path]/route.ts`) and sends `X-Solving-Invite: 1` for a verified
+invite. The API (`api/deps.invited_solving`) accepts that header only under the free-preview profile with
+`GATEWAY_SECRET` set (only the Worker can then call it), and marks the queued job so the job worker runs it. All API
+limits of §10 still apply.
 
 - **Public:** the build ships the solving screens but shows them only to an invited browser. Everyone else sees the
   "not in the preview yet" copy; the gateway answers solve/solution/hints with 403 `feature_disabled` before any call
@@ -294,8 +297,8 @@ reaches the solving routes (`apps/web/lib/server/invite.ts`, gateway `app/api/v1
   new solves a day for all invited browsers together (Singapore day, Workers KV `INVITE_KV`; a cached answer or a
   refusal gives the count back), and a new solve only while the user's AI spend today (`GET /api/v1/usage`) leaves
   SGD 0.30 under SGD 1.00. Without the secret or the KV binding nothing opens (503 / 403, fail closed).
-- **Label:** an API older than `verification/trust.py` sends no trust label; the gateway then labels every finished
-  solution "Tham khảo — chưa kiểm chứng đầy đủ" with the reason `trust_not_assessed`, never "Đã kiểm chứng".
+- **Label:** the gateway labels every finished solution "Tham khảo — chưa kiểm chứng đầy đủ", never "Đã kiểm chứng",
+  even when the API says verified (reason `trust_not_assessed`): no release evaluation covers this code yet.
 - **Not enforced by an API that predates b2a32fd/7e43c97:** the SGD 45 monthly ceiling, session-only deletion on
   logout and the retention sweep. Invited solving adds at most 3 solves a day (≤ about SGD 0.90 at the per-question cap).
 

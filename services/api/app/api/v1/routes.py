@@ -22,7 +22,7 @@ from ...security.turnstile import verify_turnstile
 from ...solvers import service as solve_service
 from ...storage.store import StorageError
 from ...tutoring import service as tutoring_service
-from ..deps import SOLVING, TUTORING, AdminDep, ContainerDep, SessionDep, UserDep, bearer_token, client_ip
+from ..deps import SOLVING, TUTORING, AdminDep, ContainerDep, InvitedDep, SessionDep, UserDep, bearer_token, client_ip
 from . import schemas as s
 from .serialize import document_out, document_summary, job_out, question_out, solution_view_out
 
@@ -219,7 +219,7 @@ async def create_question(document_id: uuid.UUID, body: s.QuestionCreateIn, user
 @router.post("/questions/{question_id}/solve", response_model=s.SolveRequestOut, status_code=202,
              tags=["solutions"], dependencies=SOLVING)
 async def solve_question(question_id: uuid.UUID, user_id: UserDep, c: ContainerDep, session: SessionDep,
-                         response: Response, body: s.SolveIn | None = None) -> s.SolveRequestOut:
+                         invited: InvitedDep, response: Response, body: s.SolveIn | None = None) -> s.SolveRequestOut:
     async def before_new_job() -> None:
         # The shared allowance first, so a refusal there costs the student none of their own limits. Same session
         # as the job insert: the admission lock is held until the job is committed.
@@ -232,7 +232,7 @@ async def solve_question(question_id: uuid.UUID, user_id: UserDep, c: ContainerD
                                      "Hãy quay lại vào ngày mai.")
 
     request = await solve_service.request_solve(c, session, user_id, question_id, force=bool(body and body.force),
-                                                before_new_job=before_new_job)
+                                                before_new_job=before_new_job, invited=invited)
     if request.job is None:
         response.status_code = 200
     view = await solve_service.solution_view(c, session, user_id, question_id)

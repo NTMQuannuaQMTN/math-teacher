@@ -9,7 +9,7 @@ import {
   sameOrigin,
 } from "@/lib/server/gateway";
 import { INVITE_ONLY_SOLVING, SOLVING_LATER_VI, isSolvingApiPath, refusedByThisBuild } from "@/lib/features";
-import { LIMITS_UNAVAILABLE_REFUSAL, admitSolve, spentFromUsage, withTrustLabel } from "@/lib/server/invite";
+import { INVITED_HEADER, LIMITS_UNAVAILABLE_REFUSAL, admitSolve, spentFromUsage, withTrustLabel } from "@/lib/server/invite";
 import { inviteStore } from "@/lib/server/invite-store";
 import { isInvited } from "@/lib/server/invite-request";
 import {
@@ -71,6 +71,9 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
   }
   const token = readCookie(request, SESSION_COOKIE);
   if (token) headers.set("Authorization", `Bearer ${token}`);
+  // Only after the invite cookie verified: the API then lets this request past its closed release gate
+  // (services/api/app/api/deps.py invited_solving). `headers` starts empty, so a visitor cannot send it.
+  if (invited) headers.set(INVITED_HEADER, "1");
   // Development convenience only: the API refuses dev admin tokens when ENVIRONMENT=production,
   // and production deployments must not set ADMIN_DEV_TOKEN (Cloudflare Access is used instead).
   if (path[0] === "admin" && process.env.ADMIN_DEV_TOKEN) {
@@ -114,7 +117,7 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
   if (release && upstream.status !== 202) await release();
 
   if (inviteSolving && upstream.ok && upstream.headers.get("content-type")?.includes("application/json")) {
-    // The live API may predate the trust label: then every finished solution reads "Tham khảo" (best effort).
+    // No release evaluation covers what runs here, so every finished solution reads "Tham khảo" (best effort).
     const body = withTrustLabel(await upstream.json());
     return Response.json(body, { status: upstream.status, headers: forwardedHeaders(upstream) });
   }

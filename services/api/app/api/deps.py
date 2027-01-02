@@ -53,11 +53,25 @@ async def current_user(c: ContainerDep, session: SessionDep,
 UserDep = Annotated[uuid.UUID, Depends(current_user)]
 
 
-def require_solving(c: ContainerDep) -> None:
+def invited_solving(c: ContainerDep, x_solving_invite: Annotated[str | None, Header(include_in_schema=False)] = None
+                    ) -> bool:
+    """Owner testing in the free preview while the release gate is closed: the web gateway says this browser holds a
+    valid invite (apps/web/lib/server/invite.ts; RUNBOOK §11). The header counts only where GATEWAY_SECRET is set:
+    the middleware (main.py) then already refused every caller but the gateway, which never forwards a visitor's own
+    headers of this name. Every limit of a public solve still applies."""
+    return (x_solving_invite == "1" and c.settings.deployment_profile == "free-preview"
+            and c.settings.gateway_secret is not None)
+
+
+InvitedDep = Annotated[bool, Depends(invited_solving)]
+
+
+def require_solving(c: ContainerDep, invited: InvitedDep) -> None:
     """Solving, hints and full solutions: in the free preview only when PREVIEW_SOLVING_ENABLED=true and the release
-    gate is open (solvers.release_gate). `details.gate` says why it is closed (operator diagnostics, no secrets)."""
+    gate is open (solvers.release_gate), or for an invited tester (`invited_solving`). `details.gate` says why it is
+    closed (operator diagnostics, no secrets)."""
     closed = release_gate.solving_closed(c.settings, c.gateway)
-    if closed:
+    if closed and not invited:
         raise FeatureDisabled(details={"gate": closed})
 
 
