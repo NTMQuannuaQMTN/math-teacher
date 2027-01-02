@@ -14,7 +14,7 @@ class GatewayError extends Error {
     this.details = details;
   }
 }
-const waking = () => new GatewayError(503, "service_unavailable", { attempts: 13, last_edge: "edge 502", still_waking: true });
+const waking = () => new GatewayError(503, "service_unavailable", { attempts: 2, last_edge: "edge 502", still_waking: true });
 
 /**
  * A gateway on a fake clock: each call takes `ms` and then answers with the scripted outcome. Records what the
@@ -45,37 +45,38 @@ function gateway(script: Array<{ ms: number; fail?: () => Error; value?: unknown
   };
 }
 
-test("GET (documents / session check): gateway gives up after ~83 s still waking, the 2nd request gets 200", async () => {
-  const g = gateway([{ ms: 82_900, fail: waking }, { ms: 400, value: { authenticated: true } }]);
+test("GET (documents / session check): gateway gives up after ~66 s still waking, the 2nd request gets 200", async () => {
+  const g = gateway([{ ms: 65_600, fail: waking }, { ms: 400, value: { authenticated: true } }]);
   const r = await untilAwake(g.call("GET /api/session"), g.opts);
   assert.deepEqual(r, { authenticated: true });
-  assert.deepEqual(g.starts, [0, 84_900]);
-  assert.deepEqual(g.slept, [2_000]);
+  assert.deepEqual(g.starts, [0, 130_600]);
+  assert.deepEqual(g.slept, [65_000]);
 });
 
 test("session POST: the same Turnstile token is resent only after a still-waking 503; 2nd request creates it", async () => {
   const body = JSON.stringify({ turnstileToken: "tok-1" });
-  const g = gateway([{ ms: 82_900, fail: waking }, { ms: 600, value: "created" }]);
+  const g = gateway([{ ms: 65_600, fail: waking }, { ms: 600, value: "created" }]);
   assert.equal(await untilAwake(g.call(body), g.opts), "created");
   assert.equal(g.starts.length, 2);
   assert.deepEqual(g.sent, [body, body]);
 });
 
-test("at least two more requests after a long still-waking wait: success on the 3rd at t = 171.8 s", async () => {
-  const g = gateway([{ ms: 84_900, fail: waking }, { ms: 82_900, fail: waking }, { ms: 300, value: "ok" }]);
+test("a request that outlasts the gateway's first wait: the 2nd one can still be held ~40 s inside the token's life", async () => {
+  const g = gateway([{ ms: 65_600, fail: waking }, { ms: 65_300 + 40_000, value: "ok" }]);
   assert.equal(await untilAwake(g.call("POST"), g.opts), "ok");
-  assert.deepEqual(g.starts, [0, 86_900, 171_800]);
+  assert.deepEqual(g.starts, [0, 130_600]);
+  assert.ok(g.elapsed() < 300_000);
 });
 
-test("bounded: an API that never wakes gets 3 requests, none started after 190 s; the last attempt starts < 300 s", async () => {
-  // Each gateway request is the full ~88 s of edge replies (budget 90 s). Starts 0, 90 s, 180 s; 268 + 2 > 190: stop.
-  const g = gateway([{ ms: 88_000, fail: waking }]);
+test("bounded: an API that never wakes gets 2 requests, none started after 190 s; the last attempt starts < 300 s", async () => {
+  // Each gateway request is 2 rejections around its quiet pause (~66 s). Starts 0, 130.6 s; 196.2 + 65 > 190: stop.
+  const g = gateway([{ ms: 65_600, fail: waking }]);
   await assert.rejects(untilAwake(g.call("POST"), g.opts), (e: unknown) => isStillWaking(e));
-  assert.deepEqual(g.starts, [0, 90_000, 180_000]);
+  assert.deepEqual(g.starts, [0, 130_600]);
   assert.ok(g.starts.every((t) => t <= CLIENT_WAKE_MS));
-  assert.equal(g.elapsed(), 268_000);
-  // The gateway starts no attempt more than 90 s into a request, so the token is last offered at ≤ 180 + 90 s.
-  assert.ok((g.starts.at(-1) ?? Infinity) + 90_000 < 300_000);
+  assert.equal(g.elapsed(), 196_200);
+  // The gateway starts no attempt more than 90 s into a request, so the token is last offered at ≤ 190 + 90 s.
+  assert.ok(CLIENT_WAKE_MS + 90_000 < 300_000);
 });
 
 test("never resent: app errors, 4xx, 429, a 503 without still_waking (edge 504 / app 5xx), unreachable, offline", async () => {
@@ -184,7 +185,7 @@ test("gate mount: a second mount, a 429 or a failed wake adds no wake and no ses
 });
 
 test("gate mount: after the wake, a still-waking session POST is still resent with the same token", async () => {
-  const v = visit(newVisitor, async () => undefined, [{ ms: 82_900, fail: waking }, { ms: 400, value: "created" }]);
+  const v = visit(newVisitor, async () => undefined, [{ ms: 65_600, fail: waking }, { ms: 400, value: "created" }]);
   v.mount();
   assert.equal(await v.passChallenge(5_000, "tok-1"), "created");
   assert.deepEqual(v.posts, Array(2).fill(JSON.stringify({ turnstileToken: "tok-1" })));

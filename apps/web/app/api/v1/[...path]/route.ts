@@ -94,7 +94,7 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
 
   const hasBody = !["GET", "HEAD"].includes(request.method);
   // Read once so a cold-start retry can resend it. GETs wait out a waking host; a POST is resent only when the
-  // host's edge answered 502/503 for an app that was not up (it never saw the request), so no job runs twice.
+  // host's edge answered 429/502/503 for an app that was not up (it never saw the request), so no job runs twice.
   const body = hasBody ? await request.arrayBuffer() : undefined;
   const result = await fetchWithWake(target, {
     method: request.method,
@@ -105,7 +105,7 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
   }, { attemptTimeoutMs: TIMEOUT_MS, onRetry: logWake });
   if (!result.ok) {
     // No 202 reached us. A timeout may still have started the job upstream: keep the solve counted (fail closed);
-    // an edge 502/503 to the end means the app never received it, so the admitted solve is given back.
+    // an edge 429/502/503 to the end means the app never received it, so the admitted solve is given back.
     if (release && !result.timedOut && result.lastStatus !== null) await release();
     return notAnswered(result);
   }
@@ -121,7 +121,7 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
   return passThrough(upstream);
 }
 
-/** The host never produced an app response: still waking after the whole wait (edge 502/503), or unreachable. */
+/** The host never produced an app response: still waking after the whole wait (edge 429/502/503), or unreachable. */
 function notAnswered(result: Extract<WakeResult, { ok: false }>): Response {
   const waking = stillWakingDetails(result);
   if (waking) {

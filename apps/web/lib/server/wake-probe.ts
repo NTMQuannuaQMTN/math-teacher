@@ -5,7 +5,8 @@
 // The pause is a timestamp in one Worker isolate (best effort; promises must not be shared between Worker requests).
 // Pure (fetch and clock injectable) so it is unit-tested without a network.
 
-export const WAKE_PROBE_TIMEOUT_MS = 10_000;
+/** Render holds the request that starts a boot until the app answers (~40 s seen), so do not hang up on it early. */
+export const WAKE_PROBE_TIMEOUT_MS = 60_000;
 /** Pause after a 429 without a usable Retry-After, and the longest pause a Retry-After can ask for. */
 export const WAKE_PAUSE_DEFAULT_MS = 30_000;
 export const WAKE_PAUSE_MAX_MS = 300_000;

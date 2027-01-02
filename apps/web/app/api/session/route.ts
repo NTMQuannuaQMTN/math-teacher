@@ -14,7 +14,7 @@ import { type WakeResult, fetchWithWake, logWake, stillWakingDetails } from "@/l
 
 const WAKING_VI = "Máy chủ đang khởi động hoặc tạm thời không phản hồi. Hãy thử lại sau ít phút.";
 
-/** The cold host never answered within the wake budget (an edge 502/503) or could not be reached at all. */
+/** The cold host never answered within the wake budget (an edge 429/502/503) or could not be reached at all. */
 function notAnswered(result: Extract<WakeResult, { ok: false }>, unreachable: string): Response {
   const waking = stillWakingDetails(result);
   return waking

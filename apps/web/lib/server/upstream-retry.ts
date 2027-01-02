@@ -1,32 +1,39 @@
-// Waits out a cold API host (Render Free spins the instance down; for the first ~30–60 s its edge answers 502/503
-// before the app is up) instead of showing the visitor "service_unavailable" on the first try.
+// Waits out a cold API host (Render Free spins the instance down) instead of showing the visitor
+// "service_unavailable" on the first try.
+//
+// How a cold start really behaves (measured 2027-01-02): Render either HOLDS the first request and answers it once
+// the app is up (~40 s), or its edge rejects it at once (502 `x-render-routing: no-deploy`, or a plain-text 429).
+// Bursts of retries after a rejection kept being rejected for minutes; one request after a quiet minute was held and
+// answered in 38.6 s. So after an edge rejection nothing is sent for EDGE_QUIET_MS, then one request is.
 //
 // What is retried, and why it cannot duplicate work:
-// - An "edge" response is a 502/503/504 that the app did not produce: Render marks every response that came from the
+// - An "edge" response is a 429/502/503/504 that the app did not produce: Render marks every response that came from the
 //   app with `x-render-origin-server`, and the app's own errors are JSON with a request_id. Neither is retried.
-// - Safe requests (GET/HEAD): edge 502/503/504, attempt timeouts and network errors are retried.
-// - Anything else (POST/PUT/PATCH/DELETE: session creation, uploads, solves): only an edge 502/503, i.e. the host
+// - Safe requests (GET/HEAD): edge 429/502/503/504, attempt timeouts and network errors are retried.
+// - Anything else (POST/PUT/PATCH/DELETE: session creation, uploads, solves): only an edge 429/502/503, i.e. the host
 //   had no app to hand the request to. A 504, a timeout or a dropped connection may mean the app already started the
 //   work (a paid solve, an OCR job, a spent Turnstile token), so those fail at once, as before.
-// - 4xx and every app-generated status pass straight through.
+// - Other 4xx and every app-generated status (its own 429 is JSON) pass straight through.
 // The wait is bounded: no new attempt starts once `budgetMs` has elapsed, so a request takes at most
 // budgetMs + attemptTimeoutMs. Pure (fetch, sleep and clock are injectable) so it is unit-tested without a network.
-// Render's edge answers a sleeping service fast (0.3–0.6 s, `x-render-routing: no-deploy`), but a Free cold start has
-// taken 2–3 min (2026-12-29/30), longer than one gateway request should be held. So when the wait ends with every
+// A rejected host can need longer than one gateway request should be held. So when the wait ends with every
 // unsafe attempt answered by the edge, the 503 carries `still_waking: true` and the browser asks again (lib/wake.ts).
 
 export const WAKE_BUDGET_MS = 90_000;
 export const ATTEMPT_TIMEOUT_MS = 60_000;
-/** Pause before attempt n+1: 1, 2, 4, 8, 8, … s (capped), so a ~60 s cold start costs about 10 upstream calls. */
+/** Quiet time after the edge rejected a request (429/502/503): retrying sooner keeps the rejections coming. */
+export const EDGE_QUIET_MS = 65_000;
+/** Pause before attempt n+1 after a timeout, a network error or an edge 504 (safe requests only). */
 export const BACKOFF_MS = [1_000, 2_000, 4_000, 8_000];
 
-const EDGE_STATUSES_SAFE = new Set([502, 503, 504]);
-const EDGE_STATUSES_UNSAFE = new Set([502, 503]);
+const EDGE_STATUSES_SAFE = new Set([429, 502, 503, 504]);
+const EDGE_STATUSES_UNSAFE = new Set([429, 502, 503]);
 
 export type WakeOptions = {
   budgetMs?: number;
   attemptTimeoutMs?: number;
   backoffMs?: readonly number[];
+  edgeQuietMs?: number;
   fetchImpl?: (url: string, init: RequestInit) => Promise<Response>;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
@@ -77,6 +84,7 @@ export async function fetchWithWake(url: string, init: RequestInit, options: Wak
   const budgetMs = options.budgetMs ?? WAKE_BUDGET_MS;
   const attemptTimeoutMs = options.attemptTimeoutMs ?? ATTEMPT_TIMEOUT_MS;
   const backoff = options.backoffMs ?? BACKOFF_MS;
+  const edgeQuietMs = options.edgeQuietMs ?? EDGE_QUIET_MS;
   const fetchImpl = options.fetchImpl ?? ((u: string, i: RequestInit) => fetch(u, i));
   const sleep = options.sleep ?? defaultSleep;
   const now = options.now ?? Date.now;
@@ -101,7 +109,8 @@ export async function fetchWithWake(url: string, init: RequestInit, options: Wak
       if (!safe) return { ok: false, attempts, timedOut, lastStatus: null };
       retryReason = timedOut ? "timeout" : "network error";
     }
-    const delay = backoff[Math.min(attempts - 1, backoff.length - 1)] ?? 0;
+    const rejected = lastStatus !== null && EDGE_STATUSES_UNSAFE.has(lastStatus);
+    const delay = rejected ? edgeQuietMs : (backoff[Math.min(attempts - 1, backoff.length - 1)] ?? 0);
     if (now() - started + delay > budgetMs) return { ok: false, attempts, timedOut, lastStatus, lastEdge };
     options.onRetry?.(attempts, delay, retryReason);
     await sleep(delay);
@@ -110,7 +119,7 @@ export async function fetchWithWake(url: string, init: RequestInit, options: Wak
 
 /**
  * error.details for a wait that ended while the host's edge still answered for an app that was not up: the last
- * attempt (and, for unsafe methods, every attempt) got an edge 502/503, so the app never saw the request and the browser
+ * attempt (and, for unsafe methods, every attempt) got an edge 429/502/503, so the app never saw the request and the browser
  * may send it again. null when the last attempt timed out or could not connect (it may have reached the app).
  */
 export function stillWakingDetails(

@@ -1,7 +1,8 @@
-// Browser side of the cold-start wait. Render Free spins the API down; its cold start has taken 2–3 min
-// (2026-12-29/30), but one gateway request waits at most ~90 s (lib/server/upstream-retry.ts), the longest that has
+// Browser side of the cold-start wait. Render Free spins the API down and its edge can reject requests
+// for a while before it holds one and boots (lib/server/upstream-retry.ts), but one gateway request waits at most ~90 s (lib/server/upstream-retry.ts), the longest that has
 // been seen to come back through Cloudflare. When the gateway gives up with `details.still_waking` (every attempt was
-// answered by Render's edge, so the API never saw the request), the same request is sent again.
+// answered by Render's edge, so the API never saw the request), the same request is sent again, after the same quiet time the gateway keeps
+// after a rejection: asking sooner keeps the rejections coming.
 //
 // Bounds: no new request starts once CLIENT_WAKE_MS has passed since the first one, so the last upstream attempt starts
 // ≤ 190 + 90 = 280 s after the first call: inside the 300 s life of a Turnstile token, which the API has not yet seen.
@@ -10,7 +11,7 @@
 // Pure (call, sleep, clock injectable) so it is unit-tested without a network; no imports, safe for client bundles.
 
 export const CLIENT_WAKE_MS = 190_000;
-export const CLIENT_WAKE_PAUSE_MS = 2_000;
+export const CLIENT_WAKE_PAUSE_MS = 65_000; // = EDGE_QUIET_MS (a test keeps them equal)
 
 /** True for the gateway's 503 that says the API never received the request (safe to send again, even a POST). */
 export function isStillWaking(error: unknown): boolean {
